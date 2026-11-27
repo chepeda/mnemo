@@ -59,8 +59,8 @@ const REVIEWED_SOUNDS: Record<MajorSystemLanguage, Record<string, readonly strin
 };
 
 /**
- * Known letter names / syllables and non-visual words that an LLM may
- * incorrectly propose as a mnemonic. This is a safety net, not a full
+ * Known letter names, syllables and non-visual words that should not
+ * be accepted as mnemonics. This is a safety net, not a full
  * German/English dictionary or a substitute for manual word review.
  */
 const POOR_MNEMONIC_WORDS = new Set([
@@ -70,21 +70,6 @@ const POOR_MNEMONIC_WORDS = new Set([
 export function isPoorMajorMnemonic(word: string): boolean {
   return POOR_MNEMONIC_WORDS.has(word.trim().normalize("NFC").toLocaleLowerCase());
 }
-
-/** Verified examples only; suggestions are recalculated with the user's
- * current editable phonetic mapping before being considered. */
-export function reviewedMajorFallbacks(
-  target: number,
-  language: MajorSystemLanguage,
-  digits: MajorAssignmentDigits,
-): string[] {
-  return Object.keys(REVIEWED_SOUNDS[language]).filter((word) => {
-    if (isPoorMajorMnemonic(word)) return false;
-    const result = validateMajorCandidate(word, target, language, digits);
-    return result.decision === "accepted";
-  });
-}
-
 
 /** Curated MJ nouns with dictionary/estimated phonemes. Independently of the
  * editable numeric assignments, a word keeps the same pronunciation sequence.
@@ -237,7 +222,7 @@ export function encodeMajorWord(
 
 /**
  * 0–999, ohne führende Nullen; Priorität 2 (Präfix) NUR bei drei Ziffern.
- * Ein unbestätigter Treffer darf die M6-KI nicht automatisch als gültig speichern.
+ * Ein unbestätigter Treffer erfordert eine manuelle Ausspracheprüfung.
  */
 export function validateMajorCandidate(
   word: string,

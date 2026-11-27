@@ -3,6 +3,29 @@
 This file records notable changes to Mnemo. Version numbers in this file
 refer to development milestones, not to public app-store releases.
 
+## [1.0.1] - Major System cleanup and manual sound-code exceptions
+
+### Changed
+- Allow manual Major System entries to be saved even when their sound code
+  does not match the assigned number. The editor retains a visible warning,
+  including after reopening the saved list.
+- Preserve duplicate checks and compatibility with previously saved entries.
+- Keep the predefined 0 to 999 catalog, local phonetic validation, and manual
+  editing independent of the backend and AI services.
+
+### Removed
+- Remove the unused Major System dictionary generation endpoint, client API,
+  and background generation logic.
+- Remove redundant server-side dictionaries and obsolete generation tests.
+  Retain the frontend pronunciation data and its license notice.
+
+### Verification
+- Update regression tests for manual sound-code exceptions and saved entries.
+- Verify that the six regular backend routes remain registered and that the
+  removed Major System route is absent.
+- Use the existing `npm test` and `npx --no-install tsc --noEmit` commands
+  from `mnemo_app` to validate this milestone.
+
 ## [1.0.0] - Mode 1 milestone
 
 ### Added

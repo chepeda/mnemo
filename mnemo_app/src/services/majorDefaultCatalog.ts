@@ -23,8 +23,8 @@ export type MajorDefaultImportReport = {
 };
 
 const keyOf = (word: string): string => word.trim().normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ");
-// V10 records two explicitly documented segmentation exceptions. They stay
-// unreviewed and are NOT used to relax validation for user-typed replacements.
+// V10 records two explicitly documented segmentation exceptions for catalogue
+// imports. Manual replacements have their own advisory phonetic check.
 const documentedBoundaryExceptions: Record<number, string> = {
   216: "Handschuh", 416: "Radschraube",
 };

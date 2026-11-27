@@ -69,8 +69,60 @@ const init=evaluate('src/services/majorDefaultInitialization.ts',{
   const pair=manual.buildManualMajorEntry('Mumie + Oma',333,'de',de,'en',enDigits);
   assert.equal(pair.kind,'two_word_reserve');
   assert.deepEqual(Array.from(pair.parts,part=>part.value),[33,3]);
-  assert.equal(manual.buildManualMajorEntry('Mumie + Henne',333,'de',de,'en',enDigits),null,'wrong second anchor rejected');
-  assert.equal(manual.buildManualMajorEntry('ink',27,'de',de,null,null),null,'fallback disabled means EN word invalid');
+  const assess=(word,value,secondaryLanguage='en',secondary=enDigits)=>
+    manual.assessManualMajorEntry(word,value,'de',de,secondaryLanguage,secondary);
+  assert.equal(assess('Nonne',22).soundMatches,true);
+  assert.equal(assess('ink',27).soundMatches,true);
+  assert.equal(assess('Mumie + Oma',333).soundMatches,true);
+  const wrongPair=assess('Mumie + Henne',333);
+  assert.equal(wrongPair.soundMatches,false,'wrong second anchor warns');
+  assert.equal(wrongPair.entry.kind,'two_word_reserve');
+  assert.equal(wrongPair.entry.symbol,'Mumie + Henne');
+  assert.deepEqual(Array.from(wrongPair.entry.parts,part=>part.value),[33,3]);
+  const exception=assess('ink',27,null,null);
+  assert.equal(exception.soundMatches,false,'disabled fallback still warns');
+  assert.equal(exception.entry.symbol,'ink');
+  assert.equal(exception.entry.wordLanguage,'de');
+  assert.equal(manual.buildManualMajorEntry('ink',27,'de',de,null,null).symbol,'ink');
+  assert.equal(assess('Nonne',21).soundMatches,false);
+  assert.equal(assess('Nonne',21).entry.symbol,'Nonne');
+  assert.equal(assess('Mumie +',333).entry.kind,'single','incomplete pair keeps the typed text');
+  assert.equal(assess('Mumie +',333).soundMatches,false);
+  assert.equal(assess('   ',21),null);
+  assert.equal(assess('Nonne',1000),null);
+
+  // Exercise the real storage implementation and reload manual exceptions.
+  const actualStore=evaluate('src/services/majorListStorage.ts',{
+    '@react-native-async-storage/async-storage':storage,
+  });
+  await actualStore.updateMajorList('de',previous=>({...previous,
+    '27':exception.entry,'333':wrongPair.entry,
+  }));
+  const reloaded=await actualStore.loadMajorList('de');
+  assert.equal(reloaded['27'].symbol,'ink');
+  assert.equal(reloaded['333'].symbol,'Mumie + Henne');
+  assert.equal(assess(reloaded['27'].symbol,27,null,null).soundMatches,false);
+  assert.equal(assess(reloaded['333'].symbol,333).soundMatches,false);
+  assert.equal(actualStore.majorSymbolConflict('INK','28',reloaded,new Set()),true);
+  assert.equal(actualStore.majorSymbolConflict('ink','27',reloaded,new Set()),false);
+  assert.equal(actualStore.majorSymbolConflict('ink','27',reloaded,new Set(['ink'])),true);
+
+  // Also check the real local sound encoder, not only the stub above.
+  const realPhonetics=evaluate('src/utils/majorPhonetics.ts',{
+    '../data/majorLexiconData.js':{__esModule:true,default:require('../src/data/majorLexiconData.js')},
+    '../data/majorLexiconExtraData.js':{__esModule:true,default:require('../src/data/majorLexiconExtraData.js')},
+  });
+  const realManual=evaluate('src/services/majorManualEntry.ts',{
+    '../utils/majorPhonetics':realPhonetics,
+  });
+  const realAssess=(word,value)=>realManual.assessManualMajorEntry(word,value,'de',de,null,null);
+  assert.equal(realAssess('Puppe',99).soundMatches,true);
+  const realException=realAssess('Puppe',21);
+  assert.equal(realException.soundMatches,false);
+  await actualStore.updateMajorList('de',previous=>({...previous,'21':realException.entry}));
+  const persisted=await actualStore.loadMajorList('de');
+  assert.equal(persisted['21'].symbol,'Puppe');
+  assert.equal(realAssess(persisted['21'].symbol,21).soundMatches,false);
 
   const ui=fs.readFileSync(path.join(root,'src/app/major/list.tsx'),'utf8');
   for(const disallowed of ['startMajorGenerationJob','cancelMajorGenerationJob','generationJob','mode1.fillRemaining','major.listNew','mode1.regenerateList','major.reportShow']){
@@ -79,5 +131,10 @@ const init=evaluate('src/services/majorDefaultInitialization.ts',{
   assert.match(ui,/major\.catalogRestoreConfirm/,'explicit reset confirmation remains');
   assert.match(ui,/initializeMajorDefaultsOnce/,'standard list loaded on first visit');
   assert.match(ui,/major\.listBlockCount/,'saved-word counter remains');
+  assert.match(ui,/existing\?\.source === "manual"/,'saved manual exceptions keep the warning');
+  assert.match(ui,/assessManualMajorEntry\(candidate, item, language, profile,/);
+  assert.match(ui,/\?\.soundMatches/);
+  assert.match(ui,/const proposed = manualEntry\(symbol, Number\(key\), assignment\);/);
+  assert.match(ui,/next\[key\] = proposed;/);
   console.log('M7.15: default initialization, manual edits, two-word reserves and AI-free MJ UI passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -117,9 +117,8 @@ export function majorSymbolConflict(
     .some((entry) => entry.value !== value && majorWordKey(entry.symbol) === key);
 }
 
-/** Serialize MJ writes across the editor and the app-wide generation job.
- * Reread immediately before modifying, so a late dictionary result cannot overwrite
- * a newer manual edit. The queue is per language. */
+/** Serialize MJ writes per language. Reread immediately before modifying
+ * to preserve edits made by an earlier queued operation. */
 const writeQueues: Partial<Record<MajorSystemLanguage, Promise<unknown>>> = {};
 
 export async function updateMajorList(

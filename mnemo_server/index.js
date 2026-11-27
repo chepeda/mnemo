@@ -3,7 +3,6 @@ import cors from "cors";
 import dotenv from "dotenv";
 import OpenAI from "openai";
 import { getMnemonicLanguageInstruction, normalizeMnemonicLanguage } from "./aiLanguage.js";
-import { majorWordKey, parseMajorGenerationRequest, findMajorDictionaryCandidatePools } from "./majorGeneration.js";
 
 dotenv.config();
 
@@ -3200,46 +3199,6 @@ app.post(
     }
   }
 );
-
-
-// ====================================================
-// MAJOR SYSTEM: separate suggestions, no inheritance and no normal-list mutation.
-// Every result is merely a suggestion; phonetic approval happens in the app (M5).
-// ====================================================
-app.post("/api/major/generate", async (req, res) => {
-  let request;
-  try {
-    request = parseMajorGenerationRequest(req.body);
-  } catch (error) {
-    return res.status(400).json({ error: error.message });
-  }
-
-  const forbidden = new Set(request.excludedSymbols.map(majorWordKey).filter(Boolean));
-
-  // Primary-language words come first. The fallback language is consulted
-  // only for still-uncovered numbers, not used to overwrite a German option.
-  const primary = findMajorDictionaryCandidatePools(request, forbidden);
-  const items = [...primary.items];
-  const remaining = primary.missing;
-  if (request.secondaryLanguage && remaining.length) {
-    const fallback = findMajorDictionaryCandidatePools({
-      language: request.secondaryLanguage, digits: request.secondaryDigits, values: remaining,
-    }, forbidden);
-    items.push(...fallback.items);
-  }
-
-  // No external fallback: uncovered values are returned as unfilled.
-  const withCandidates = new Set(items.map((item) => item.value));
-  return res.json({
-    items, unfilled: request.values.map(String).filter((v) => !withCandidates.has(v)),
-    diagnostics: {
-      dictionaryCandidates: items.filter((item) => item.source === "dictionary").length,
-      // Legacy diagnostic fields retained for older clients.
-      aiCandidates: 0,
-      aiCalls: 0,
-    },
-  });
-});
 
 
 // ====================================================

@@ -16,15 +16,16 @@ function choose(word: string, value: number, choices: AssignmentChoice[]) {
   return null;
 }
 
-/** Returns null when a replacement cannot be validated in either active language. */
-export function buildManualMajorEntry(
+/** Build a manual entry and report phonetic validity independently of storage.
+ * A mismatch is a warning, not a reason to discard the user's own symbol. */
+export function assessManualMajorEntry(
   symbol: string,
   value: number,
   primaryLanguage: MajorSystemLanguage,
   primary: MajorAssignmentProfile,
   secondaryLanguage: MajorSystemLanguage | null,
   secondary: MajorAssignmentProfile | null,
-): MajorListEntry | null {
+): { entry: MajorListEntry; soundMatches: boolean } | null {
   const raw = symbol.trim();
   if (!raw || !Number.isInteger(value) || value < 0 || value > 999) return null;
   const choices: AssignmentChoice[] = [{ language: primaryLanguage, profile: primary }];
@@ -38,24 +39,36 @@ export function buildManualMajorEntry(
     const right = value % 10;
     const firstChoice = choose(first, left, choices);
     const secondChoice = choose(second, right, choices);
-    if (!firstChoice || !secondChoice) return null;
     const savedParts: [MajorListPart, MajorListPart] = [
-      { value: left, symbol: first, wordLanguage: firstChoice.language },
-      { value: right, symbol: second, wordLanguage: secondChoice.language },
+      { value: left, symbol: first, wordLanguage: firstChoice?.language ?? primaryLanguage },
+      { value: right, symbol: second, wordLanguage: secondChoice?.language ?? primaryLanguage },
     ];
     return {
-      value: String(value), symbol: `${first} + ${second}`,
-      kind: "two_word_reserve", parts: savedParts,
-      wordLanguage: primaryLanguage, assignmentRevision: primary.revision,
-      source: "manual", reviewed: true,
+      soundMatches: Boolean(firstChoice && secondChoice),
+      entry: {
+        value: String(value), symbol: `${first} + ${second}`,
+        kind: "two_word_reserve", parts: savedParts,
+        wordLanguage: primaryLanguage, assignmentRevision: primary.revision,
+        source: "manual", reviewed: true,
+      },
     };
   }
-  if (parts.length !== 1) return null;
-  const selected = choose(raw, value, choices);
-  if (!selected) return null;
+  // Other input is preserved as plain text, without invalid reserve metadata.
+  const selected = parts.length === 1 ? choose(raw, value, choices) : null;
   return {
-    value: String(value), symbol: raw, kind: "single",
-    wordLanguage: selected.language, assignmentRevision: selected.profile.revision,
-    source: "manual", reviewed: true,
+    soundMatches: selected !== null,
+    entry: {
+      value: String(value), symbol: raw, kind: "single",
+      wordLanguage: selected?.language ?? primaryLanguage,
+      assignmentRevision: selected?.profile.revision ?? primary.revision,
+      source: "manual", reviewed: true,
+    },
   };
+}
+
+/** Only empty input or an invalid numeric position prevents construction. */
+export function buildManualMajorEntry(
+  ...args: Parameters<typeof assessManualMajorEntry>
+): MajorListEntry | null {
+  return assessManualMajorEntry(...args)?.entry ?? null;
 }

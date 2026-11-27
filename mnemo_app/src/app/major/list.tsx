@@ -17,7 +17,7 @@ import {
   majorNumberSymbolSet, majorSymbolConflict, majorWordKey, loadMajorList, updateMajorList,
   type MajorListEntries, type MajorListEntry,
 } from "../../services/majorListStorage";
-import { buildManualMajorEntry } from "../../services/majorManualEntry";
+import { assessManualMajorEntry, buildManualMajorEntry } from "../../services/majorManualEntry";
 import { loadStoredLists } from "../../services/listStorage";
 import { typography } from "../../styles/typography";
 import { useThemePalette } from "../../theme/useThemeStyles";
@@ -423,8 +423,12 @@ export default function MajorListScreen() {
           (usesEnglish && (!secondaryProfile || !isDefaultMajorAssignment(
             secondaryProfile.digits, defaultMajorAssignments("en"))))
         );
-        const invalidDraft = drafts[key] !== undefined && Boolean(candidate.trim()) &&
-          !manualEntry(candidate, item, profile);
+        // Recheck saved manual choices as well as drafts, so a warning remains
+        // visible after autosave, reloading, or changing the sound assignment.
+        const checkManual = drafts[key] !== undefined || existing?.source === "manual";
+        const invalidManual = checkManual && Boolean(candidate.trim()) &&
+          !assessManualMajorEntry(candidate, item, language, profile,
+            secondaryLanguage, secondaryProfile)?.soundMatches;
         const conflict = Boolean(candidate.trim()) && (
           majorSymbolConflict(candidate, key, entries, numberSymbols) ||
           Object.entries(drafts).some(([other, word]) =>
@@ -433,7 +437,7 @@ export default function MajorListScreen() {
         return (
           <MajorRow
             value={item} entry={existing} conflict={conflict}
-            invalid={Boolean(catalogStale || invalidDraft)} busy={busy}
+            invalid={Boolean((drafts[key] === undefined && catalogStale) || invalidManual)} busy={busy}
             draft={drafts[key]} onEdit={editWord} onBlur={flushOnBlur}
             t={t} palette={palette}
           />

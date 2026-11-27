@@ -3,7 +3,7 @@
 */
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { encodeMajorWord, validateMajorCandidate, reviewedMajorFallbacks, isPoorMajorMnemonic } = require(path.resolve(__dirname, "../src/utils/majorPhonetics.ts"));
+const { encodeMajorWord, validateMajorCandidate, isPoorMajorMnemonic } = require(path.resolve(__dirname, "../src/utils/majorPhonetics.ts"));
   const de = [["S","Z","ẞ"],["T","D"],["N"],["M"],["R"],["L"],["SCH","CH","J"],["K","G","CK"],["F","V","W"],["P","B"]];
   const en = [["S","Z"],["T","D"],["N"],["M"],["R"],["L"],["SH","CH","J"],["K","G","CK","Q"],["F","V"],["P","B"]];
   for (const word of ["Po", "Papa", "Puppe", "Pappe", "Suppe", "Papier", "Mappe"]) {
@@ -33,14 +33,4 @@ const { encodeMajorWord, validateMajorCandidate, reviewedMajorFallbacks, isPoorM
   assert.equal(isPoorMajorMnemonic("Em"), true);
   assert.equal(validateMajorCandidate("em", 3, "de", de).decision, "rejected");
   assert.equal(validateMajorCandidate("en", 2, "de", de).decision, "rejected");
-  assert.ok(reviewedMajorFallbacks(2, "de", de).includes("henne"));
-  assert.ok(reviewedMajorFallbacks(3, "de", de).includes("heim"));
-  assert.ok(reviewedMajorFallbacks(10, "de", de).includes("tasse"));
-  assert.ok(!reviewedMajorFallbacks(10, "en", en).includes("tasse"));
-  for (let number = 0; number <= 9; number++) {
-    assert.ok(reviewedMajorFallbacks(number, "de", de).length > 0, `German fallback ${number}`);
-  }
-  assert.ok(reviewedMajorFallbacks(11, "de", de).includes("tüte"));
-  const swapped = de.map(row => [...row]); swapped[0] = swapped[0].filter(t => t !== "S"); swapped[5].push("S");
-  assert.ok(!reviewedMajorFallbacks(10, "de", swapped).includes("tasse"));
   console.log("M5/M6.1: alle Tests bestanden.");
