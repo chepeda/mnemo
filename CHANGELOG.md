@@ -1,0 +1,56 @@
+# Changelog
+
+This file records notable changes to Mnemo. Version numbers in this file
+refer to development milestones, not to public app-store releases.
+
+## [1.0.0] - Mode 1 milestone
+
+### Added
+- Symbol-list creation and editing for numbers, letters, scientific notation,
+  and IT-related symbols.
+- Optional AI-assisted generation for regular symbol lists, including individual
+  symbol regeneration and completion of partially populated lists.
+- Multiple mnemonic symbols per supported element, configurable inheritance,
+  and local saving and reopening of lists.
+- Major System support with a predefined 0 to 999 catalog, phonetic assignments,
+  manual editing, local persistence, and phonetic validation.
+- German and English interfaces, four visual themes, and configurable settings.
+- Drawer navigation, contextual help, and informational pages about the project,
+  learning methods, and research.
+- Responsive layouts for the web and mobile interfaces.
+
+### Changed
+- Refactored list generation, validation, storage, and navigation into dedicated
+  components and services.
+- Refined mobile and web list editors, including regeneration controls,
+  inheritance indicators, and aligned inputs for multiple symbols.
+- Established the planned mode order: Symbol Lists (Mode 1), Training (Mode 2),
+  and Dreamscape (Mode 3).
+- Updated regression tests to reflect the current settings, navigation, help,
+  and editor behavior.
+
+### Removed
+- Removed the AI fallback from the legacy Major System generation endpoint.
+  Major System generation and validation use non-AI logic; previously saved
+  data remains readable.
+
+### Verification
+- From `mnemo_app`, run `npm test` for the frontend and backend regression suite.
+- Run `npm run test:frontend` or `npm run test:backend` for separate suites.
+- Run `npx --no-install tsc --noEmit` for the frontend type check.
+- The aggregate legacy test script is skipped to avoid duplicate execution.
+
+### Known limitations
+- This is a local development milestone, not a public production release.
+- Training (Mode 2) and Dreamscape (Mode 3) are planned, not implemented.
+- User accounts, cloud storage, and cross-device synchronization are not yet
+  available. Saved lists and settings are stored locally.
+- The regular AI-assisted generation features require the separately running
+  backend and a valid server-side API configuration.
+- Some Expo SDK 57 patch updates were recommended during validation; dependency
+  upgrades are deferred to a separately tested development step.
+- Production hosting, security hardening, and app-store distribution are pending.
+
+## [0.1.0] - Initial development baseline
+
+- Earlier frozen development state, before the B6g generation refactor.

@@ -1,17 +1,22 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    ListSubtype,
+  ListSubtype,
 } from "../../types/lists";
-
 
 type Props = {
   selectedSubtype: ListSubtype;
+
+  disabledSubtypes:
+    Set<ListSubtype>;
 
   onSelect:
     (
@@ -19,12 +24,13 @@ type Props = {
     ) => void;
 };
 
-
-export default function
-LetterSubtypeSelector({
+export default function LetterSubtypeSelector({
   selectedSubtype,
+  disabledSubtypes,
   onSelect,
 }: Props) {
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.letterGrid}>
       <Pressable
@@ -34,7 +40,17 @@ LetterSubtypeSelector({
           selectedSubtype ===
             "latinUppercase" &&
             styles.modeButtonSelected,
+
+          disabledSubtypes.has(
+            "latinUppercase"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "latinUppercase"
+          )
+        }
         onPress={() =>
           onSelect(
             "latinUppercase"
@@ -50,7 +66,7 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Latein Uppercase
+          {t("mode1.latinUppercase")}
         </Text>
 
         <Text
@@ -66,7 +82,6 @@ LetterSubtypeSelector({
         </Text>
       </Pressable>
 
-
       <Pressable
         style={[
           styles.letterButton,
@@ -74,7 +89,16 @@ LetterSubtypeSelector({
           selectedSubtype ===
             "latinLowercase" &&
             styles.modeButtonSelected,
+          disabledSubtypes.has(
+            "latinLowercase"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "latinLowercase"
+          )
+        }
         onPress={() =>
           onSelect(
             "latinLowercase"
@@ -90,7 +114,7 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Latein Lowercase
+          {t("mode1.latinLowercase")}
         </Text>
 
         <Text
@@ -106,7 +130,6 @@ LetterSubtypeSelector({
         </Text>
       </Pressable>
 
-
       <Pressable
         style={[
           styles.letterButton,
@@ -114,7 +137,16 @@ LetterSubtypeSelector({
           selectedSubtype ===
             "greekUppercase" &&
             styles.modeButtonSelected,
+          disabledSubtypes.has(
+            "greekUppercase"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "greekUppercase"
+          )
+        }
         onPress={() =>
           onSelect(
             "greekUppercase"
@@ -130,7 +162,7 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Griechisch Uppercase
+          {t("mode1.greekUppercase")}
         </Text>
 
         <Text
@@ -146,7 +178,6 @@ LetterSubtypeSelector({
         </Text>
       </Pressable>
 
-
       <Pressable
         style={[
           styles.letterButton,
@@ -154,7 +185,16 @@ LetterSubtypeSelector({
           selectedSubtype ===
             "greekLowercase" &&
             styles.modeButtonSelected,
+          disabledSubtypes.has(
+            "greekLowercase"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "greekLowercase"
+          )
+        }
         onPress={() =>
           onSelect(
             "greekLowercase"
@@ -170,7 +210,7 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Griechisch Lowercase
+          {t("mode1.greekLowercase")}
         </Text>
 
         <Text
@@ -185,7 +225,6 @@ LetterSubtypeSelector({
           α – ω
         </Text>
       </Pressable>
-
 
       <Pressable
         style={[
@@ -210,7 +249,7 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Hebräisch
+          {t("mode1.hebrew")}
         </Text>
 
         <Text
@@ -222,16 +261,14 @@ LetterSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          22 Buchstaben + 5 Finalformen
+          {t("mode1.hebrewSubtitle")}
         </Text>
       </Pressable>
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     letterGrid: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -243,10 +280,10 @@ const styles =
       flexGrow: 1,
       flexBasis: "45%",
       padding: 16,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: "#cccccc",
       backgroundColor: "white",
-      borderRadius: 12,
+      borderRadius: 25,
       alignItems: "center",
       justifyContent: "center",
       minHeight: 90,
@@ -258,16 +295,23 @@ const styles =
     },
 
     modeTitle: {
-      fontSize: 17,
-      fontWeight: "700",
+
+      ...typography.bodyStrong,
+
     },
 
     modeSubtitle: {
+
+      ...typography.caption,
       marginTop: 4,
       opacity: 0.7,
     },
 
     selectedText: {
       color: "white",
+    },
+
+    disabled: {
+      opacity: 0.4,
     },
   });

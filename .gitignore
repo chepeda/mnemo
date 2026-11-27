@@ -23,3 +23,25 @@ coverage/
 # OS files
 .DS_Store
 Thumbs.db
+# Mnemo local development artifacts
+backups/
+*.patch
+*.bak
+*.zip
+
+# Local editor settings
+.vscode/
+
+# TypeScript build artifacts
+*.tsbuildinfo
+
+# Private keys and certificates
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# Local Major System diagnostics
+/mnemo_app/Mnemo_MJ_Diagnose.json

@@ -1,17 +1,26 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    ListSubtype,
+  ListSubtype,
 } from "../../types/lists";
 
+import {
+  isSciencePathComplete,
+} from "../../config/scienceListStructure";
 
 type Props = {
   selectedSubtype: ListSubtype;
+
+  disabledSubtypes:
+    Set<ListSubtype>;
 
   onSelect:
     (
@@ -22,10 +31,9 @@ type Props = {
     () => void;
 };
 
-
-export default function
-ScienceSubtypeSelector({
+export default function ScienceSubtypeSelector({
   selectedSubtype,
+  disabledSubtypes,
   onSelect,
   onSelectIT,
 }: Props) {
@@ -35,10 +43,38 @@ ScienceSubtypeSelector({
     selectedSubtype ===
       "bashCommands" ||
     selectedSubtype ===
+      "gitBashCommands" ||
+    selectedSubtype ===
       "pythonFunctions" ||
     selectedSubtype ===
       "codingSyntax";
 
+    const mathematicsComplete =
+      isSciencePathComplete(
+        ["mathematics"],
+        disabledSubtypes
+      );
+
+    const physicsComplete =
+      isSciencePathComplete(
+        ["physics"],
+        disabledSubtypes
+      );
+
+    const chemistryComplete =
+      isSciencePathComplete(
+        ["chemistry"],
+        disabledSubtypes
+      );
+
+    const itComplete =
+      isSciencePathComplete(
+        ["it"],
+        disabledSubtypes
+      );
+
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.letterGrid}>
       <Pressable
@@ -48,7 +84,12 @@ ScienceSubtypeSelector({
           selectedSubtype ===
             "mathematicalSymbols" &&
             styles.modeButtonSelected,
+          mathematicsComplete &&
+            styles.disabled,
         ]}
+        disabled={
+          mathematicsComplete
+        }
         onPress={() =>
           onSelect(
             "mathematicalSymbols"
@@ -64,7 +105,7 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Mathematik
+          {t("mode1.math")}
         </Text>
 
         <Text
@@ -76,10 +117,9 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Operatoren und Zeichen
+          {t("mode1.mathSubtitle")}
         </Text>
       </Pressable>
-
 
       <Pressable
         style={[
@@ -88,7 +128,12 @@ ScienceSubtypeSelector({
           selectedSubtype ===
             "physicalSymbols" &&
             styles.modeButtonSelected,
+          physicsComplete &&
+            styles.disabled,
         ]}
+        disabled={
+          physicsComplete
+        }
         onPress={() =>
           onSelect(
             "physicalSymbols"
@@ -104,7 +149,7 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Physik
+          {t("mode1.physics")}
         </Text>
 
         <Text
@@ -116,10 +161,9 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Physikalische Größen
+          {t("mode1.physicsSubtitle")}
         </Text>
       </Pressable>
-
 
       <Pressable
         style={[
@@ -128,7 +172,12 @@ ScienceSubtypeSelector({
           selectedSubtype ===
             "chemicalSymbols" &&
             styles.modeButtonSelected,
+          chemistryComplete &&
+            styles.disabled,
         ]}
+        disabled={
+          chemistryComplete
+        }
         onPress={() =>
           onSelect(
             "chemicalSymbols"
@@ -144,7 +193,7 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Chemie
+          {t("mode1.chemistry")}
         </Text>
 
         <Text
@@ -156,10 +205,9 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Elementsymbole
+          {t("mode1.chemistrySubtitle")}
         </Text>
       </Pressable>
-
 
       <Pressable
         style={[
@@ -167,7 +215,12 @@ ScienceSubtypeSelector({
 
           itSelected &&
             styles.modeButtonSelected,
+          itComplete &&
+            styles.disabled,
         ]}
+        disabled={
+          itComplete
+        }
         onPress={
           onSelectIT
         }
@@ -191,16 +244,14 @@ ScienceSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          Operatoren, Shells und Sprachen
+          {t("mode1.itSubtitle")}
         </Text>
       </Pressable>
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     letterGrid: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -212,10 +263,10 @@ const styles =
       flexGrow: 1,
       flexBasis: "45%",
       padding: 16,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: "#cccccc",
       backgroundColor: "white",
-      borderRadius: 12,
+      borderRadius: 25,
       alignItems: "center",
       justifyContent: "center",
       minHeight: 90,
@@ -227,16 +278,23 @@ const styles =
     },
 
     modeTitle: {
-      fontSize: 17,
-      fontWeight: "700",
+
+      ...typography.bodyStrong,
+
     },
 
     modeSubtitle: {
+
+      ...typography.caption,
       marginTop: 4,
       opacity: 0.7,
     },
 
     selectedText: {
       color: "white",
+    },
+
+    disabled: {
+      opacity: 0.4,
     },
   });

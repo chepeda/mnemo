@@ -1,17 +1,28 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    ListType,
+  ListType,
 } from "../../types/lists";
-
 
 type Props = {
   selectedListType: ListType;
+
+  expanded: boolean;
+  onToggleExpanded: () => void;
+
+  disabledListTypes: {
+    numbers: boolean;
+    letters: boolean;
+    science: boolean;
+  };
 
   onSelect:
     (
@@ -19,27 +30,38 @@ type Props = {
     ) => void;
 };
 
-
 export default function
 ListTypeSelector({
   selectedListType,
   onSelect,
+  disabledListTypes,
+  expanded,
+  onToggleExpanded,
 }: Props) {
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <>
-      <Text
-        style={
-          styles.typeHeading
-        }
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("mode1.listType")}
+        accessibilityState={{ expanded }}
+        onPress={onToggleExpanded}
+        style={styles.headingButton}
       >
-        List-type
-      </Text>
+        <View
+          style={[
+            styles.headingChevron,
+            expanded && styles.headingChevronExpanded,
+          ]}
+        />
+        <Text style={styles.typeHeading}>
+          {t("mode1.listType")}
+        </Text>
+      </Pressable>
 
-      <View
-        style={
-          styles.typeRow
-        }
-      >
+      {expanded && (
+        <View style={styles.typeRow}>
         <Pressable
           style={[
             styles.typeButton,
@@ -47,7 +69,13 @@ ListTypeSelector({
             selectedListType ===
               "numbers" &&
               styles.typeButtonSelected,
+
+            disabledListTypes.numbers &&
+              styles.disabled,
           ]}
+          disabled={
+            disabledListTypes.numbers
+          }
           onPress={() =>
             onSelect(
               "numbers"
@@ -63,10 +91,9 @@ ListTypeSelector({
                 styles.selectedText,
             ]}
           >
-            Zahlen
+            {t("mode1.numbers")}
           </Text>
         </Pressable>
-
 
         <Pressable
           style={[
@@ -75,7 +102,13 @@ ListTypeSelector({
             selectedListType ===
               "letters" &&
               styles.typeButtonSelected,
+
+            disabledListTypes.letters &&
+              styles.disabled,
           ]}
+          disabled={
+            disabledListTypes.letters
+          }
           onPress={() =>
             onSelect(
               "letters"
@@ -91,10 +124,9 @@ ListTypeSelector({
                 styles.selectedText,
             ]}
           >
-            Buchstaben
+            {t("mode1.letters")}
           </Text>
         </Pressable>
-
 
         <Pressable
           style={[
@@ -103,7 +135,12 @@ ListTypeSelector({
             selectedListType ===
               "science" &&
               styles.typeButtonSelected,
+            disabledListTypes.science &&
+              styles.disabled,
           ]}
+          disabled={
+            disabledListTypes.science
+          }
           onPress={() =>
             onSelect(
               "science"
@@ -119,21 +156,44 @@ ListTypeSelector({
                 styles.selectedText,
             ]}
           >
-            Wissenschaft
+            {t("mode1.science")}
           </Text>
         </Pressable>
-      </View>
+        </View>
+      )}
     </>
   );
 }
 
+const baseStyles = StyleSheet.create({
+    headingButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 40,
+      marginBottom: 7,
+      alignSelf: "flex-start",
+      paddingRight: 14,
+    },
 
-const styles =
-  StyleSheet.create({
+    headingChevron: {
+      width: 9,
+      height: 9,
+      borderTopWidth: 2,
+      borderRightWidth: 2,
+      borderColor: "#555555",
+      transform: [{ rotate: "45deg" }],
+      marginLeft: 3,
+    },
+
+    headingChevronExpanded: {
+      transform: [{ rotate: "135deg" }],
+    },
+
     typeHeading: {
-      fontSize: 18,
-      fontWeight: "700",
-      marginBottom: 10,
+
+      ...typography.sectionTitle,
+
     },
 
     typeRow: {
@@ -147,10 +207,10 @@ const styles =
       minHeight: 54,
       paddingHorizontal: 8,
       paddingVertical: 12,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: "#cccccc",
       backgroundColor: "white",
-      borderRadius: 12,
+      borderRadius: 25,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -161,12 +221,17 @@ const styles =
     },
 
     typeTitle: {
-      fontSize: 14,
-      fontWeight: "700",
+
+      ...typography.bodyStrong,
+
       textAlign: "center",
     },
 
     selectedText: {
       color: "white",
+    },
+
+    disabled: {
+      opacity: 0.4,
     },
   });

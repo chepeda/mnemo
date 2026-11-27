@@ -1,0 +1,730 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { usePathname, useRouter } from "expo-router";
+import { type PropsWithChildren, useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useI18n } from "../../i18n";
+import { useAppSettings } from "../../context/AppSettingsContext";
+import HelpSpot from "../help/HelpSpot";
+import { useHelp } from "../../context/HelpContext";
+import { MODE1_DRAWER_TREE, drawerExpandedForSubtype, drawerPathForMajorRoute, drawerPathForSubtype, type MajorDrawerRoute, type Mode1DrawerNode } from "../../config/mode1DrawerTree";
+import { useMode1DrawerNavigation } from "../../context/Mode1DrawerNavigationContext";
+
+// Auf breiten Fenstern bleibt der Drawer neben der Seite stehen.
+// Auf schmalen Fenstern öffnet er sich über dem Inhalt.
+const DESKTOP_BREAKPOINT = 820;
+const DRAWER_WIDTH = 274;
+
+type NavigationItemProps = {
+  title: string;
+  symbol: string;
+  selected?: boolean;
+  disabled?: boolean;
+  onPress?: () => void;
+};
+
+function NavigationItem({
+  title,
+  symbol,
+  selected = false,
+  disabled = false,
+  onPress,
+}: NavigationItemProps) {
+  const styles = useThemedStyles(baseStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.navigationItem,
+        selected && styles.navigationItemSelected,
+        pressed && !disabled && styles.navigationItemPressed,
+        disabled && styles.navigationItemDisabled,
+      ]}
+    >
+      <Text style={styles.navigationSymbol}>{symbol}</Text>
+      <Text style={[styles.navigationText, selected && styles.navigationTextSelected]}>
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+type TreeNodeProps = {
+  node: Mode1DrawerNode;
+  depth: number;
+  expanded: Readonly<Record<string, boolean>>;
+  activePath: readonly string[];
+  selectedSubtype: string;
+  selectedMajorRoute: MajorDrawerRoute | null;
+  majorSystemEnabled: boolean;
+  onToggle: (id: string) => void;
+  onSelect: (node: Mode1DrawerNode) => void;
+  titleFor: (node: Mode1DrawerNode) => string;
+};
+
+function DrawerTreeNode({
+  node, depth, expanded, activePath, selectedSubtype, selectedMajorRoute, majorSystemEnabled, onToggle, onSelect, titleFor,
+}: TreeNodeProps) {
+  const styles = useThemedStyles(baseStyles);
+  const isFolder = Boolean(node.children?.length);
+  const isExpanded = Boolean(expanded[node.id]);
+  const selected = node.route
+    ? node.route === selectedMajorRoute
+    : Boolean(node.subtype && node.subtype === selectedSubtype);
+  const inActivePath = activePath.includes(node.id);
+  const title = titleFor(node);
+
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ selected, expanded: isFolder ? isExpanded : undefined }}
+        onPress={() => isFolder ? onToggle(node.id) : onSelect(node)}
+        style={({ pressed }) => [
+          styles.treeItem,
+          { paddingLeft: 9 + depth * 13 },
+          selected && styles.treeItemSelected,
+          pressed && styles.navigationItemPressed,
+        ]}
+      >
+        <View style={styles.treeChevron}>
+          {isFolder && (
+            <View
+              style={[
+                styles.treeChevronMark,
+                isExpanded && styles.treeChevronExpanded,
+                inActivePath && styles.treeChevronActive,
+              ]}
+            />
+          )}
+        </View>
+        <Text
+          numberOfLines={1}
+          style={[styles.treeText, depth === 0 && styles.treeRootText, depth === 1 && styles.treeBranchText, selected && styles.treeSelectedText, inActivePath && styles.treeActiveText]}
+        >
+          {title}
+        </Text>
+      </Pressable>
+      {isFolder && isExpanded && node.children?.filter(child => !child.requiresMajorSystem || majorSystemEnabled).map(child => (
+        <DrawerTreeNode
+          key={child.id}
+          node={child}
+          depth={depth + 1}
+          expanded={expanded}
+          activePath={activePath}
+          selectedSubtype={selectedSubtype}
+          selectedMajorRoute={selectedMajorRoute}
+          majorSystemEnabled={majorSystemEnabled}
+          onToggle={onToggle}
+          onSelect={onSelect}
+          titleFor={titleFor}
+        />
+      ))}
+    </View>
+  );
+}
+
+export default function MnemoDrawer({ children }: PropsWithChildren) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t } = useI18n();
+  const { settings, isLoaded: settingsLoaded } = useAppSettings();
+  const styles = useThemedStyles(baseStyles);
+  const { selectedHelpId, selectHelp } = useHelp();
+  const { active, requestList } = useMode1DrawerNavigation();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isDesktop = width >= DESKTOP_BREAKPOINT;
+  const compactNative = Platform.OS !== "web" && width < 600;
+  const [desktopExpanded, setDesktopExpanded] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [aboutExpanded, setAboutExpanded] = useState(() => pathname.startsWith("/about/"));
+  // Navigation links und Markenname sind voneinander entkoppelt.
+  const drawerOffset = isDesktop && desktopExpanded ? DRAWER_WIDTH : 0;
+  const mainWidth = width - drawerOffset;
+  const narrowHeader = mainWidth < 520;
+  // Die Position wird wie bei GESCHLOSSENEM Drawer aus der gesamten
+  // Fensterbreite berechnet. Das Umschalten des Drawers veraendert sie nicht.
+  const brandOutside = isDesktop && width >= 1200;
+  const selectedMajorRoute: MajorDrawerRoute | null = pathname === "/major/assignment" || pathname === "/major/list"
+    ? pathname : null;
+  const isMode1 = pathname === "/" || selectedMajorRoute !== null;
+  const activePath = selectedMajorRoute
+    ? drawerPathForMajorRoute(selectedMajorRoute)
+    : drawerPathForSubtype(active.subtype);
+  const activeListKey = `${active.listType}:${active.subtype}`;
+  // Einstellungs- und Infoseiten duerfen den aufgeklappten Pfad nicht veraendern.
+  const selectedDestinationKey = selectedMajorRoute ?? (pathname === "/" ? activeListKey : null);
+  const previousSelectionKey = useRef<string | null>(selectedDestinationKey);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(
+    () => drawerExpandedForSubtype(active.subtype)
+  );
+
+  useEffect(() => {
+    if (!selectedDestinationKey || previousSelectionKey.current === selectedDestinationKey) return;
+    previousSelectionKey.current = selectedDestinationKey;
+    const path = selectedMajorRoute
+      ? drawerPathForMajorRoute(selectedMajorRoute)
+      : drawerPathForSubtype(active.subtype);
+    setExpanded(Object.fromEntries(path.map(id => [id, true])));
+  }, [selectedDestinationKey, selectedMajorRoute, active.subtype]);
+
+  const toggleBranch = (id: string) => {
+    setExpanded(current => ({ ...current, [id]: !current[id] }));
+  };
+
+  const titleFor = (node: Mode1DrawerNode): string => {
+    if (node.label === "IT" || node.label === "Bash" || node.label === "Git Bash" || node.label === "Python" || node.label === "0 – 100") {
+      return node.label;
+    }
+    return t(node.label);
+  };
+
+  // Beim Wechsel zwischen Browserfenster- und Handybreite kein Overlay behalten.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [isDesktop]);
+
+  // Das Android-Zurücksignal schließt zuerst das geöffnete Seitenmenü.
+  useEffect(() => {
+    if (Platform.OS !== "android" || isDesktop || !mobileOpen) return;
+
+    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
+      setMobileOpen(false);
+      return true;
+    });
+
+    return () => listener.remove();
+  }, [isDesktop, mobileOpen]);
+
+  const isSettings = pathname === "/settings";
+  const isAbout = pathname.startsWith("/about/");
+  const pageTitle = compactNative && isMode1
+    ? t("navigation.mode1").split(" · ")[0]
+    : isSettings
+    ? t("navigation.settings")
+    : pathname === "/about/method" ? t("navigation.aboutMethod")
+    : pathname === "/about/research" ? t("navigation.aboutResearch")
+    : pathname === "/about/project" ? t("navigation.aboutProject")
+    : t("navigation.mode1");
+
+  // Unterseiten bleiben erkennbar, auch bei direktem Aufruf einer URL.
+  useEffect(() => {
+    if (isAbout) setAboutExpanded(true);
+  }, [isAbout, pathname]);
+
+  const openDrawer = () => {
+    selectHelp(null); // Die alte Karte hat nach dem Layoutwechsel keinen gueltigen Anker.
+    if (isDesktop) {
+      setDesktopExpanded(true);
+    } else {
+      setMobileOpen(true);
+    }
+  };
+
+  const closeDrawer = () => {
+    selectHelp(null);
+    if (isDesktop) {
+      setDesktopExpanded(false);
+    } else {
+      setMobileOpen(false);
+    }
+  };
+
+  const navigateTo = (destination: "/" | "/settings" | "/about/method" | "/about/research" | "/about/project" | MajorDrawerRoute) => {
+    selectHelp(null);
+    setMobileOpen(false);
+    if (pathname !== destination) {
+      // navigate() kehrt zu einer vorhandenen Stack-Seite zurück, wenn möglich.
+      // So bleibt der Editor beim kurzen Öffnen der Einstellungen erhalten.
+      router.navigate(destination);
+    }
+  };
+
+  const selectDrawerLeaf = (node: Mode1DrawerNode) => {
+    if (node.route) {
+      if (settingsLoaded && settings.majorSystemEnabled) navigateTo(node.route);
+      return;
+    }
+    if (!node.subtype) return;
+    selectHelp(null); // Neue Liste -> evtl. alter Hilfepunkt ist ungueltig.
+    requestList(node.listType, node.subtype);
+    navigateTo("/");
+  };
+
+  const drawerContents = (
+    <View style={[styles.drawerInner, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14 }]}>
+      <View style={styles.drawerTopRow}>
+        <View style={styles.drawerHelpAnchor}>
+          <Text style={styles.brand}>{t("navigation.menu")}</Text>
+          <HelpSpot id="navigation.drawer" />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("navigation.closeDrawer")}
+          onPress={closeDrawer}
+          hitSlop={8}
+          style={styles.iconButton}
+        >
+          <Text style={styles.iconButtonText}>‹</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.menuSection}>
+        <ScrollView
+          style={styles.menuScroll}
+          contentContainerStyle={styles.menuScrollContent}
+          showsVerticalScrollIndicator
+          nestedScrollEnabled
+          scrollEventThrottle={32}
+          onScroll={() => { if (selectedHelpId) selectHelp(null); }}
+        >
+          <Text style={styles.sectionTitle}>{t("navigation.modes")}</Text>
+          <NavigationItem
+            title={t("navigation.mode1")}
+            symbol="▤"
+            selected={isMode1}
+            onPress={() => navigateTo("/")}
+          />
+
+          <View style={styles.treeRoot}>
+            {MODE1_DRAWER_TREE.filter(node => !node.requiresMajorSystem || (settingsLoaded && settings.majorSystemEnabled)).map(node => (
+              <DrawerTreeNode
+                key={node.id}
+                node={node}
+                depth={0}
+                expanded={expanded}
+                activePath={activePath}
+                selectedSubtype={pathname === "/" ? active.subtype : ""}
+                selectedMajorRoute={selectedMajorRoute}
+                majorSystemEnabled={settingsLoaded && settings.majorSystemEnabled}
+                onToggle={toggleBranch}
+                onSelect={selectDrawerLeaf}
+                titleFor={titleFor}
+              />
+            ))}
+          </View>
+
+          <NavigationItem title={t("navigation.mode2")} symbol="◷" disabled />
+          <NavigationItem title={t("navigation.mode3")} symbol="◇" disabled />
+          <Text style={styles.comingSoon}>{t("navigation.comingSoon")}</Text>
+
+          {/* Informationsbereich ist kein vierter Lernmodus. */}
+          <View style={[styles.separator, styles.aboutSeparator]} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("navigation.about")}
+            accessibilityState={{ expanded: aboutExpanded, selected: isAbout }}
+            onPress={() => setAboutExpanded(value => !value)}
+            style={({ pressed }) => [
+              styles.treeItem,
+              styles.aboutTreeItem,
+              isAbout && styles.treeItemSelected,
+              pressed && styles.navigationItemPressed,
+            ]}
+          >
+            <View style={styles.treeChevron}>
+              <View style={[styles.treeChevronMark, aboutExpanded && styles.treeChevronExpanded]} />
+            </View>
+            <Text style={[styles.treeText, styles.treeRootText, isAbout && styles.treeActiveText]}>
+              {t("navigation.about")}
+            </Text>
+          </Pressable>
+          {aboutExpanded && (
+            <View style={styles.aboutChildren}>
+              <NavigationItem
+                title={t("navigation.aboutProject")}
+                symbol="ⓘ"
+                selected={pathname === "/about/project"}
+                onPress={() => navigateTo("/about/project")}
+              />
+              <NavigationItem
+                title={t("navigation.aboutMethod")}
+                symbol="◈"
+                selected={pathname === "/about/method"}
+                onPress={() => navigateTo("/about/method")}
+              />
+              <NavigationItem
+                title={t("navigation.aboutResearch")}
+                symbol="⌕"
+                selected={pathname === "/about/research"}
+                onPress={() => navigateTo("/about/research")}
+              />
+            </View>
+          )}
+        </ScrollView>
+      </View>
+
+      <View style={styles.drawerBottom}>
+        <View style={styles.separator} />
+        <NavigationItem
+          title={t("navigation.settings")}
+          symbol="⚙"
+          selected={isSettings}
+          onPress={() => navigateTo("/settings")}
+        />
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={styles.shell}>
+      {isDesktop && desktopExpanded && (
+        <View style={[styles.desktopDrawer, { width: DRAWER_WIDTH }]}>
+          {drawerContents}
+        </View>
+      )}
+
+      <View style={styles.main}>
+        <View style={[styles.header, { paddingTop: insets.top + 9 }]}>
+          <View style={[styles.headerLeft, narrowHeader && { maxWidth: Math.max(160, mainWidth - 140) }, compactNative && styles.nativeHeaderLeft]}>
+            {(!isDesktop || !desktopExpanded) && (
+              <View style={styles.drawerHelpAnchor}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("navigation.openDrawer")}
+                onPress={openDrawer}
+                hitSlop={8}
+                style={styles.iconButton}
+              >
+                <Text style={styles.menuIconText}>☰</Text>
+              </Pressable>
+              <HelpSpot id="navigation.drawer" />
+              </View>
+            )}
+            <Text numberOfLines={1} style={styles.pageTitle}>
+              {pageTitle}
+            </Text>
+          </View>
+          {/* Virtuelle Kopfzeile in VOLLER Fensterbreite, auch bei offenem Drawer.
+              Sie wird um die Drawer-Breite zurueckversetzt, sodass "Mnemo"
+              an derselben Bildschirm-X-Position wie bei geschlossenem Drawer steht. */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.headerBrandRail,
+              { top: insets.top + 9, left: -drawerOffset, width },
+            ]}
+          >
+            <View style={[styles.headerBrandContent, compactNative && styles.nativeBrandContent]}>
+              {brandOutside ? (
+                <View style={styles.headerBrandOutside}>
+                  <Text numberOfLines={1} style={styles.headerBrand}>Mnemo</Text>
+                </View>
+              ) : compactNative ? (
+                <Text numberOfLines={1} style={[styles.headerBrand, styles.nativeBrand]}>Mnemo</Text>
+              ) : (
+                <Text numberOfLines={1} style={styles.headerBrand}>Mnemo</Text>
+              )}
+            </View>
+          </View>
+        </View>
+        <View style={[styles.content, compactNative && { paddingBottom: insets.bottom }]}>{children}</View>
+      </View>
+
+      {!isDesktop && mobileOpen && (
+        <View style={styles.mobileOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("navigation.closeDrawer")}
+            onPress={closeDrawer}
+            style={styles.backdrop}
+          />
+          <View style={[styles.mobileDrawer, { width: Math.min(DRAWER_WIDTH, width * 0.88) }]}>
+            {drawerContents}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const baseStyles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: "#f4f4f4",
+  },
+  desktopDrawer: {
+    backgroundColor: "#f9f9f9",
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: "#dddddd",
+  },
+  drawerInner: {
+    flex: 1,
+    paddingHorizontal: 12,
+  },
+  drawerHelpAnchor: {
+    position: "relative",
+  },
+  drawerTopRow: {
+    height: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+  },
+  brand: {
+    ...typography.brand,
+    color: "#171717",
+
+  },
+  iconButton: {
+    height: 38,
+    width: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+  },
+  iconButtonText: {
+    color: "#303030",
+    fontSize: 33,
+    lineHeight: 36,
+  },
+  menuSection: {
+    flex: 1,
+    minHeight: 0,
+    marginTop: 20,
+  },
+  menuScroll: {
+    flex: 1,
+  },
+  menuScrollContent: {
+    paddingBottom: 14,
+  },
+  treeRoot: {
+    marginTop: 5,
+    marginBottom: 14,
+    paddingLeft: 13,
+    gap: 1,
+  },
+  treeItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 37,
+    borderRadius: 10,
+    paddingRight: 6,
+    gap: 4,
+  },
+  treeItemSelected: {
+    backgroundColor: "#e8e8e8",
+  },
+  treeChevron: {
+    width: 16,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  treeChevronMark: {
+    width: 8,
+    height: 8,
+    borderTopWidth: 1.6,
+    borderRightWidth: 1.6,
+    borderColor: "#747474",
+    transform: [{ rotate: "45deg" }],
+  },
+  treeChevronExpanded: {
+    transform: [{ rotate: "135deg" }],
+  },
+  treeChevronActive: {
+    borderColor: "#222222",
+  },
+  treeText: {
+    ...typography.caption,
+    flex: 1,
+    color: "#444444",
+
+  },
+  treeRootText: {
+    ...typography.category,
+  },
+  treeBranchText: {
+    ...typography.label,
+  },
+  treeSelectedText: {
+    fontFamily: typography.labelStrong.fontFamily,
+  },
+  treeActiveText: {
+    fontFamily: typography.labelStrong.fontFamily,
+    color: "#222222",
+
+  },
+  sectionTitle: {
+    ...typography.overline,
+    color: "#808080",
+
+    letterSpacing: 1,
+    paddingHorizontal: 14,
+    marginBottom: 8,
+  },
+  navigationItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: 13,
+    gap: 12,
+  },
+  navigationItemSelected: {
+    backgroundColor: "#e8e8e8",
+  },
+  navigationItemPressed: {
+    backgroundColor: "#ededed",
+  },
+  navigationItemDisabled: {
+    opacity: 0.43,
+  },
+  navigationSymbol: {
+    width: 19,
+    color: "#333333",
+    fontSize: 19,
+    textAlign: "center",
+  },
+  navigationText: {
+    ...typography.label,
+    flexShrink: 1,
+    color: "#333333",
+
+  },
+  navigationTextSelected: {
+    ...typography.labelStrong,
+  },
+  comingSoon: {
+    ...typography.tiny,
+    color: "#888888",
+
+    paddingHorizontal: 14,
+    marginTop: 6,
+  },
+  aboutSeparator: {
+    marginTop: 14,
+    marginBottom: 9,
+  },
+  aboutTreeItem: {
+    paddingLeft: 13,
+  },
+  aboutChildren: {
+    paddingLeft: 21,
+    marginTop: 3,
+    gap: 2,
+  },
+  drawerBottom: {
+    marginTop: 8,
+    gap: 10,
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#dddddd",
+    marginHorizontal: 6,
+  },
+  main: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: "#f4f4f4",
+  },
+  header: {
+    minHeight: 61,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#e3e3e3",
+    backgroundColor: "#f4f4f4",
+  },
+  nativeHeaderLeft: { paddingHorizontal: 10 },
+  nativeBrandContent: { paddingRight: 14 },
+  nativeBrand: { fontSize: 23, lineHeight: 32 },
+  // Links wieder die alte, randnahe Navigation (wie vor der Zentrierung).
+  headerLeft: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  // Ein rein visueller Layer. Seine Breite und sein X-Versatz kommen
+  // aus dem Fenster, NICHT aus der aktuellen Groesse des Hauptbereichs.
+  headerBrandRail: {
+    position: "absolute",
+    height: 38,
+    justifyContent: "center",
+  },
+  // Exakt dieselbe Breite und horizontale Polsterung wie der Listen-Editor.
+  headerBrandContent: {
+    width: "100%",
+    maxWidth: 900,
+    height: 38,
+    paddingHorizontal: 20,
+    alignSelf: "center",
+    justifyContent: "center",
+    alignItems: "flex-end",
+  },
+  // Bei reichlich Platz: geschlossene Position an der Editor-Inhaltskante.
+  // Diese bleibt auch beim Oeffnen des Drawers dieselbe Bildschirmposition.
+  headerBrandOutside: {
+    position: "absolute",
+    left: "100%",
+    marginLeft: -20,
+    top: 0,
+    height: 38,
+    justifyContent: "center",
+  },
+  menuIconText: {
+    color: "#303030",
+    fontSize: 22,
+    lineHeight: 27,
+  },
+  pageTitle: {
+    ...typography.labelStrong,
+    color: "#303030",
+
+    flexShrink: 1,
+  },
+  // Identische Schrift wie im Drawer; natuerliche Textbreite ohne Clamping.
+  headerBrand: {
+    ...typography.brand,
+    color: "#171717",
+    flexShrink: 0,
+  },
+  content: {
+    flex: 1,
+  },
+  mobileOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
+    flexDirection: "row",
+  },
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.32)",
+  },
+  mobileDrawer: {
+    zIndex: 1,
+    height: "100%",
+    backgroundColor: "#f9f9f9",
+    borderRightColor: "#dddddd",
+    borderRightWidth: StyleSheet.hairlineWidth,
+  },
+});

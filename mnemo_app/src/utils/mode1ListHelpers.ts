@@ -1,7 +1,9 @@
 import type {
-    AssociationItem,
-    SavedList,
+  AssociationItem,
+  SavedList,
 } from "../types/lists";
+import type { InheritanceMode } from "../types/settings";
+import { isSharedInheritanceEnabled } from "./inheritanceMode";
 
 
 export function getSavedMnemonics(
@@ -19,13 +21,15 @@ export function getSavedMnemonics(
 
 export function getSharedOperatorMnemonics(
   sharedOperatorKey: string,
-  lists: SavedList[]
+  lists: SavedList[],
+  inheritanceMode: InheritanceMode
 ): string[] | null {
   for (const list of lists) {
     for (const item of list.items) {
       if (
         item.sharedOperatorKey ===
-        sharedOperatorKey
+          sharedOperatorKey &&
+        isSharedInheritanceEnabled(item, inheritanceMode)
       ) {
         const usableMnemonics =
           item.mnemonics
@@ -52,20 +56,22 @@ export function getSharedOperatorMnemonics(
 
 export function inheritSharedOperatorMnemonics(
   currentItems: AssociationItem[],
-  lists: SavedList[]
+  lists: SavedList[],
+  inheritanceMode: InheritanceMode
 ): AssociationItem[] {
   return currentItems.map(
     (item) => {
       if (
-        !item.sharedOperatorKey
+        !isSharedInheritanceEnabled(item, inheritanceMode)
       ) {
         return item;
       }
 
       const inheritedMnemonics =
         getSharedOperatorMnemonics(
-          item.sharedOperatorKey,
-          lists
+          item.sharedOperatorKey!,
+          lists,
+          inheritanceMode
         );
 
       if (
@@ -98,8 +104,11 @@ export function itemHasMnemonic(
 
 export function synchronizeSharedOperators(
   lists: SavedList[],
-  sourceItems: AssociationItem[]
+  sourceItems: AssociationItem[],
+  inheritanceMode: InheritanceMode
 ): SavedList[] {
+  // Der globale Modus sperrt die Synchronisierung vollständig.
+  if (inheritanceMode === "allOff") return lists;
   const mnemonicsBySharedKey =
     new Map<
       string,
@@ -110,7 +119,8 @@ export function synchronizeSharedOperators(
     const item of sourceItems
   ) {
     if (
-      !item.sharedOperatorKey
+      !item.sharedOperatorKey ||
+      !isSharedInheritanceEnabled(item, inheritanceMode)
     ) {
       continue;
     }
@@ -150,7 +160,8 @@ export function synchronizeSharedOperators(
         list.items.map(
           (item) => {
             if (
-              !item.sharedOperatorKey
+              !item.sharedOperatorKey ||
+              !isSharedInheritanceEnabled(item, inheritanceMode)
             ) {
               return item;
             }

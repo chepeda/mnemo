@@ -1,29 +1,35 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    Mode1View,
+  Mode1View,
 } from "../../types/mode1";
-
 
 type Props = {
   selection: Mode1View;
+
+  disabled: boolean;
 
   onCreatePress: () => void;
 
   onSavedPress: () => void;
 };
 
-
 export default function Mode1Navigation({
   selection,
   onCreatePress,
   onSavedPress,
+  disabled,
 }: Props) {
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.mode1NavRow}>
       <Pressable
@@ -32,7 +38,13 @@ export default function Mode1Navigation({
 
           selection === "create" &&
             styles.mode1NavButtonSelected,
+
+          disabled &&
+            styles.disabled,
         ]}
+        disabled={
+          disabled
+        }
         onPress={
           onCreatePress
         }
@@ -45,10 +57,9 @@ export default function Mode1Navigation({
               styles.selectedText,
           ]}
         >
-          Neue Liste erstellen
+          {t("mode1.createList")}
         </Text>
       </Pressable>
-
 
       <Pressable
         style={[
@@ -56,7 +67,13 @@ export default function Mode1Navigation({
 
           selection === "saved" &&
             styles.mode1NavButtonSelected,
+
+          disabled &&
+            styles.disabled,
         ]}
+        disabled={
+          disabled
+        }
         onPress={
           onSavedPress
         }
@@ -69,16 +86,14 @@ export default function Mode1Navigation({
               styles.selectedText,
           ]}
         >
-          Gespeicherte Listen
+          {t("mode1.savedLists")}
         </Text>
       </Pressable>
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     mode1NavRow: {
       flexDirection: "row",
       gap: 10,
@@ -101,9 +116,14 @@ const styles =
       borderColor: "#222222",
     },
 
+    disabled: {
+      opacity: 0.4,
+    },
+
     mode1NavText: {
-      fontSize: 16,
-      fontWeight: "700",
+
+      ...typography.bodyStrong,
+
       textAlign: "center",
     },
 

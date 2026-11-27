@@ -19,11 +19,20 @@ export type ListSubtype =
   | "hebrew"
 
   // Wissenschaft
+  // Wissenschaft > Mathe
   | "mathematicalSymbols"
+
+
+  // Wissenschaft > Physik
   | "physicalSymbols"
+
+  // Wissenschaft > Chemie
   | "chemicalSymbols"
+
+  // Wissenschaft > IT
   | "itSymbols"
   | "bashCommands"
+  | "gitBashCommands"
   | "pythonFunctions"
   | "codingSyntax";
 
@@ -47,6 +56,8 @@ export type AssociationItem = {
   meaning?: string;
 
   sharedOperatorKey?: string;
+
+  sharedInheritanceEnabled?: boolean;
 
   groupId?: string;
 

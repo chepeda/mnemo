@@ -1,39 +1,47 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
+import { useHelp } from "../../context/HelpContext";
+import HelpSpot from "../help/HelpSpot";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
-import type {
-    SymbolCategory,
-} from "../../types/lists";
+import type { TranslationKey } from "../../i18n";
 
+import type {
+  SymbolCategory,
+} from "../../types/lists";
 
 const CATEGORY_OPTIONS: {
   key: SymbolCategory;
-  label: string;
+  labelKey: TranslationKey;
 }[] = [
   {
     key: "general",
-    label: "Allgemein",
+    labelKey: "mode1.category.general",
   },
   {
     key: "famousPeople",
-    label: "Bekannte Personen",
+    labelKey: "mode1.category.famousPeople",
   },
   {
     key: "fictionalCharacters",
-    label: "Fiktive Figuren",
+    labelKey: "mode1.category.fictionalCharacters",
   },
   {
     key: "superheroes",
-    label: "Superhelden",
+    labelKey: "mode1.category.superheroes",
   },
 ];
 
-
 type Props = {
+  expanded: boolean;
+  onToggleExpanded: () => void;
+
   enabledCategories:
     SymbolCategory[];
 
@@ -43,26 +51,44 @@ type Props = {
     ) => void;
 };
 
-
 export default function
 SymbolCategorySelector({
+  expanded,
+  onToggleExpanded,
   enabledCategories,
   onToggle,
 }: Props) {
+  const { t } = useI18n();
+  const { isHelpMode } = useHelp();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View
       style={
         styles.categoryArea
       }
     >
-      <Text
-        style={
-          styles.categoryHeading
-        }
+      <View style={styles.headingAnchor}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("mode1.symbolTypes")}
+        accessibilityState={{ expanded }}
+        onPress={isHelpMode ? undefined : onToggleExpanded}
+        style={styles.categoryHeadingButton}
       >
-        Symbol-Typen
-      </Text>
+        <View
+          style={[
+            styles.headingChevron,
+            expanded && styles.headingChevronExpanded,
+          ]}
+        />
+        <Text style={styles.categoryHeading}>
+          {t("mode1.symbolTypes")}
+        </Text>
+      </Pressable>
+      <HelpSpot id="mode1.categories" />
+      </View>
 
+{/*
       <Text
         style={
           styles.categoryDescription
@@ -73,7 +99,9 @@ SymbolCategorySelector({
         Alltagsbereichen. Zusätzliche
         Symbol-Typen können aktiviert werden.
       </Text>
+*/}
 
+      {expanded && (
       <View
         style={
           styles.categoryGrid
@@ -97,6 +125,7 @@ SymbolCategorySelector({
                   selected &&
                     styles.categoryButtonSelected,
                 ]}
+                disabled={isHelpMode}
                 onPress={() =>
                   onToggle(
                     category.key
@@ -111,32 +140,55 @@ SymbolCategorySelector({
                       styles.categoryButtonTextSelected,
                   ]}
                 >
-                  {category.label}
+                  {t(category.labelKey)}
                 </Text>
               </Pressable>
             );
           }
         )}
       </View>
+      )}
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
+    headingAnchor: { alignSelf: "flex-start", position: "relative" },
     categoryArea: {
       marginBottom: 18,
     },
 
+    categoryHeadingButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 40,
+      marginBottom: 7,
+      alignSelf: "flex-start",
+      paddingRight: 14,
+    },
+
+    headingChevron: {
+      width: 9,
+      height: 9,
+      borderTopWidth: 2,
+      borderRightWidth: 2,
+      borderColor: "#555555",
+      transform: [{ rotate: "45deg" }],
+      marginLeft: 3,
+    },
+
+    headingChevronExpanded: {
+      transform: [{ rotate: "135deg" }],
+    },
+
     categoryHeading: {
-      fontSize: 18,
-      fontWeight: "700",
-      marginBottom: 4,
+      ...typography.sectionTitle,
     },
 
     categoryDescription: {
-      fontSize: 14,
+
+      ...typography.label,
       opacity: 0.65,
       marginBottom: 10,
     },
@@ -162,8 +214,9 @@ const styles =
     },
 
     categoryButtonText: {
-      fontSize: 14,
-      fontWeight: "600",
+
+      ...typography.captionStrong,
+
     },
 
     categoryButtonTextSelected: {

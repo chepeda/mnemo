@@ -1,11 +1,17 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
+import { useHelp } from "../../context/HelpContext";
+import HelpSpot from "../help/HelpSpot";
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  Platform,
+  useWindowDimensions,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
-
 
 type Props = {
   loading: boolean;
@@ -26,8 +32,13 @@ type Props = {
 
   onFillRemainingPress:
     () => void;
-};
 
+  onCancelGeneration:
+    () => void;
+
+  onClearList:
+    () => void;
+};
 
 export default function
 ListGenerationControls({
@@ -37,32 +48,50 @@ ListGenerationControls({
   hasEmptyItems,
   onFillAllPress,
   onFillRemainingPress,
+  onCancelGeneration,
+  onClearList,
 }: Props) {
   const remainingDisabled =
     loading ||
     !hasAssignedMnemonics ||
     !hasEmptyItems;
 
+  const { t } = useI18n();
+  const { isHelpMode } = useHelp();
+  const styles = useThemedStyles(baseStyles);
+  const { width } = useWindowDimensions();
+  const compactNative = Platform.OS !== "web" && width < 600;
   return (
     <View
-      style={
-        styles.generateButtonRow
-      }
+      style={[styles.generateButtonRow, compactNative && styles.nativeGenerateButtonRow]}
     >
+      <View style={[styles.generateSlot, compactNative && styles.nativeGenerateSlot]}>
       <Pressable
         style={[
           styles.generateButton,
+          compactNative && styles.nativeButton,
 
           loading &&
+            fillLoadingMode !==
+              "all" &&
             styles.disabled,
         ]}
-        disabled={loading}
+        disabled={isHelpMode || (
+          loading &&
+          fillLoadingMode !==
+            "all"
+        )}
         onPress={
-          onFillAllPress
+          loading &&
+          fillLoadingMode ===
+            "all"
+            ? onCancelGeneration
+            : onFillAllPress
         }
       >
-        {fillLoadingMode ===
-        "all" ? (
+        {loading &&
+        fillLoadingMode ===
+          "all" ? (
           <View
             style={
               styles.loadingRow
@@ -77,7 +106,7 @@ ListGenerationControls({
                 styles.generateText
               }
             >
-              Liste wird erstellt...
+              {t("common.cancel")}
             </Text>
           </View>
         ) : (
@@ -87,29 +116,61 @@ ListGenerationControls({
             }
           >
             {hasAssignedMnemonics
-              ? "Liste neu erstellen"
-              : "Liste erstellen"}
+              ? t("mode1.regenerateList")
+              : t("mode1.generateList")}
           </Text>
         )}
       </Pressable>
+      <HelpSpot id="mode1.generate" />
+      </View>
 
-
+      <View style={[styles.generateSlot, compactNative && styles.nativeGenerateSlot]}>
       <Pressable
         style={[
           styles.generateButton,
+          compactNative && styles.nativeButton,
 
-          remainingDisabled &&
+          (
+            (
+              loading &&
+              fillLoadingMode !==
+                "remaining"
+            ) ||
+            (
+              !loading &&
+              (
+                !hasAssignedMnemonics ||
+                !hasEmptyItems
+              )
+            )
+          ) &&
             styles.disabled,
         ]}
-        disabled={
-          remainingDisabled
-        }
+        disabled={isHelpMode || (
+          (
+            loading &&
+            fillLoadingMode !==
+              "remaining"
+          ) ||
+          (
+            !loading &&
+            (
+              !hasAssignedMnemonics ||
+              !hasEmptyItems
+            )
+          )
+        )}
         onPress={
-          onFillRemainingPress
+          loading &&
+          fillLoadingMode ===
+            "remaining"
+            ? onCancelGeneration
+            : onFillRemainingPress
         }
       >
-        {fillLoadingMode ===
-        "remaining" ? (
+        {loading &&
+        fillLoadingMode ===
+          "remaining" ? (
           <View
             style={
               styles.loadingRow
@@ -124,8 +185,7 @@ ListGenerationControls({
                 styles.generateText
               }
             >
-              Restliche Liste
-              wird belegt...
+              {t("common.cancel")}
             </Text>
           </View>
         ) : (
@@ -134,36 +194,70 @@ ListGenerationControls({
               styles.generateText
             }
           >
-            Restliche Liste
-            belegen
+            {t("mode1.fillRemaining")}
           </Text>
         )}
       </Pressable>
+      <HelpSpot id="mode1.remaining" />
+      </View>
+
+      <View style={[styles.clearSlot, compactNative && styles.nativeClearSlot]}>
+      <Pressable
+        style={[
+          styles.generateButton,
+          compactNative && styles.nativeButton,
+          styles.clearButton,
+          compactNative && styles.nativeClearButton,
+
+          (loading || !hasAssignedMnemonics) &&
+            styles.disabled,
+        ]}
+        disabled={isHelpMode || loading || !hasAssignedMnemonics}
+        onPress={
+          onClearList
+        }
+      >
+        <Text
+          style={
+            styles.clearButtonText
+          }
+        >
+          {t("mode1.clear")}
+        </Text>
+      </Pressable>
+      <HelpSpot id="mode1.clear" />
+      </View>
+
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
+    generateSlot: { flex: 1, minHeight: 54, position: "relative" },
+    nativeGenerateSlot: { flex: 0, width: "48%", minHeight: 48 },
+    nativeClearSlot: { flex: 0, width: "100%", minHeight: 44 },
+    nativeGenerateButtonRow: { flexWrap: "wrap", gap: 8 },
+    nativeButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 9 },
+    nativeClearButton: { minHeight: 44 },
+    clearSlot: { flex: 0.25, minHeight: 54, position: "relative" },
     generateButtonRow: {
       flexDirection: "row",
-      gap: 10,
-      marginBottom: 16,
+      gap: 8,
     },
 
     generateButton: {
       flex: 1,
       backgroundColor: "#333333",
-      borderRadius: 12,
+      borderRadius: 6,
       padding: 16,
       alignItems: "center",
     },
 
     generateText: {
+
+      ...typography.button,
       color: "white",
-      fontSize: 16,
-      fontWeight: "700",
+
       textAlign: "center",
     },
 
@@ -175,5 +269,21 @@ const styles =
 
     disabled: {
       opacity: 0.5,
+    },
+
+    clearButton: {
+      flex: 1,
+      backgroundColor: "transparent",
+      borderWidth: 1,
+      borderColor: "#333333",
+      borderRadius: 6,
+    },
+
+    clearButtonText: {
+
+      ...typography.button,
+
+      color: "#333333",
+      textAlign: "center",
     },
   });

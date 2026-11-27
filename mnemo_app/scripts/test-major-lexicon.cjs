@@ -1,0 +1,21 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const lex = require(path.resolve(__dirname,'../src/data/majorLexiconData.js'));
+const server = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../mnemo_server/majorLexiconData.json'),'utf8'));
+assert.deepEqual(lex, server, 'App/server pronunciation inventories must match');
+const extraClient = require(path.resolve(__dirname,'../src/data/majorLexiconExtraData.js'));
+const extraServer = JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../mnemo_server/majorLexiconExtraData.json'),'utf8'));
+assert.deepEqual(extraClient, extraServer, 'Supplementary inventories must match');
+assert.ok(extraClient.en.length >= 500 && extraClient.de.length >= 300);
+
+const { validateMajorCandidate }=require(path.resolve(__dirname,'../src/utils/majorPhonetics.ts'));
+const de = [['S','Z','ẞ'],['T','D'],['N'],['M'],['R'],['L'],['SCH','CH','J'],['K','G','CK'],['F','V','W'],['P','B']];
+assert.equal(validateMajorCandidate('Nonne',22,'de',de).decision,'accepted');
+assert.equal(validateMajorCandidate('Tasse',10,'de',de).decision,'accepted');
+const swapped=de.map(x=>[...x]); swapped[2]=['R'];swapped[4]=['N'];
+assert.equal(validateMajorCandidate('Nonne',44,'de',swapped).decision,'accepted');
+assert.equal(validateMajorCandidate('Nonne',22,'de',swapped).match,'none');
+const entry=lex.en.find(row=>row[0]==='phone');
+assert.deepEqual(entry[1], ['F','N']);
+console.log('M7.4: shared curated inventory and assignment-dependent client validation passed.');

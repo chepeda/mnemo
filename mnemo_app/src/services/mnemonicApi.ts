@@ -1,3 +1,5 @@
+import type { AppLanguage } from "../types/settings";
+
 import type {
     ListSubtype,
     SymbolCategory,
@@ -71,7 +73,8 @@ export async function requestGeneratedList(
   values: string[],
   enabledCategories:
     SymbolCategory[],
-  excludedSymbols: string[]
+  excludedSymbols: string[],
+  language: AppLanguage
 ): Promise<ApiGeneratedItem[]> {
   const response =
     await fetch(
@@ -89,6 +92,7 @@ export async function requestGeneratedList(
           values,
           enabledCategories,
           excludedSymbols,
+          language,
         }),
       }
     );
@@ -118,7 +122,8 @@ export async function requestMnemonicPair(
   closingValue: string,
   existingSymbols: string[],
   enabledCategories:
-    SymbolCategory[]
+    SymbolCategory[],
+  language: AppLanguage
 ) {
   const response =
     await fetch(
@@ -136,6 +141,7 @@ export async function requestMnemonicPair(
           closingValue,
           existingSymbols,
           enabledCategories,
+          language,
         }),
       }
     );
@@ -170,7 +176,8 @@ requestMnemonicPairPartner(
   missingValue: string,
   existingSymbols: string[],
   enabledCategories:
-    SymbolCategory[]
+    SymbolCategory[],
+  language: AppLanguage
 ): Promise<string> {
   const response =
     await fetch(
@@ -188,6 +195,7 @@ requestMnemonicPairPartner(
           missingValue,
           existingSymbols,
           enabledCategories,
+          language,
         }),
       }
     );
@@ -213,7 +221,8 @@ requestRegeneratedMnemonic(
   value: string,
   existingSymbols: string[],
   enabledCategories:
-    SymbolCategory[]
+    SymbolCategory[],
+  language: AppLanguage
 ): Promise<string> {
   const response =
     await fetch(
@@ -230,6 +239,7 @@ requestRegeneratedMnemonic(
           value,
           existingSymbols,
           enabledCategories,
+          language,
         }),
       }
     );

@@ -1,33 +1,28 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { getLocalizedListName } from "../../utils/listName";
+import { useI18n } from "../../i18n";
 import {
-    Modal,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    SavedList,
-    SavedListOrder,
+  SavedList,
 } from "../../types/lists";
 
-
 type Props = {
-  unsavedDialogVisible: boolean;
-
-  unsavedDialogCanSave: boolean;
-
-  onUnsavedCancel:
-    () => void;
-
-  onUnsavedNo:
-    () => void;
-
-  onUnsavedYes:
-    () => void;
-
+  clearDialogVisible: boolean;
+  onClearNo: () => void;
+  onClearYes: () => void;
 
   reassignDialogVisible:
+    boolean;
+
+  reassignHasEmptyItems:
     boolean;
 
   onReassignCancel:
@@ -38,7 +33,6 @@ type Props = {
 
   onReassignAll:
     () => void;
-
 
   deleteDialogVisible:
     boolean;
@@ -51,31 +45,16 @@ type Props = {
 
   onDeleteYes:
     () => void;
-
-
-  orderDeleteDialogVisible:
-    boolean;
-
-  orderPendingDelete:
-    SavedListOrder | null;
-
-  onOrderDeleteCancel:
-    () => void;
-
-  onOrderDeleteConfirm:
-    () => void;
 };
-
 
 export default function
 Mode1Dialogs({
-  unsavedDialogVisible,
-  unsavedDialogCanSave,
-  onUnsavedCancel,
-  onUnsavedNo,
-  onUnsavedYes,
+  clearDialogVisible,
+  onClearNo,
+  onClearYes,
 
   reassignDialogVisible,
+  reassignHasEmptyItems,
   onReassignCancel,
   onReassignRemaining,
   onReassignAll,
@@ -84,114 +63,46 @@ Mode1Dialogs({
   listPendingDelete,
   onDeleteNo,
   onDeleteYes,
-
-  orderDeleteDialogVisible,
-  orderPendingDelete,
-  onOrderDeleteCancel,
-  onOrderDeleteConfirm,
 }: Props) {
+  const { t, language } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <>
       <Modal
-        visible={
-          unsavedDialogVisible
-        }
+        visible={clearDialogVisible}
         transparent
         animationType="fade"
-        onRequestClose={
-          onUnsavedCancel
-        }
+        onRequestClose={onClearNo}
       >
-        <View
-          style={
-            styles.dialogOverlay
-          }
-        >
-          <View
-            style={
-              styles.dialogBox
-            }
-          >
-            <Text
-              style={
-                styles.dialogTitle
-              }
-            >
-              Ungespeicherte Änderungen
+        <View style={styles.dialogOverlay}>
+          <View style={styles.dialogBox}>
+            <Text style={styles.dialogTitle}>
+              {t("mode1.clearConfirmTitle")}
             </Text>
-
-            <Text
-              style={
-                styles.dialogText
-              }
-            >
-              {unsavedDialogCanSave
-                ? "Möchtest du die Änderungen speichern?"
-                : "Die Liste kann in diesem Zustand nicht gespeichert werden. Möchtest du die Änderungen verwerfen?"}
+            <Text style={styles.dialogText}>
+              {t("mode1.clearConfirmBody")}
             </Text>
-
-            <View
-              style={
-                styles.dialogButtons
-              }
-            >
+            <View style={styles.dialogButtons}>
               <Pressable
-                style={
-                  styles.dialogNoButton
-                }
-                onPress={
-                  onUnsavedCancel
-                }
+                style={styles.dialogNoButton}
+                onPress={onClearNo}
               >
-                <Text
-                  style={
-                    styles.dialogNoText
-                  }
-                >
-                  Abbrechen
+                <Text style={styles.dialogNoText}>
+                  {t("common.cancel")}
                 </Text>
               </Pressable>
-
-
               <Pressable
-                style={
-                  styles.dialogNoButton
-                }
-                onPress={
-                  onUnsavedNo
-                }
+                style={styles.dialogYesButton}
+                onPress={onClearYes}
               >
-                <Text
-                  style={
-                    styles.dialogNoText
-                  }
-                >
-                  Nein
-                </Text>
-              </Pressable>
-
-
-              <Pressable
-                style={
-                  styles.dialogYesButton
-                }
-                onPress={
-                  onUnsavedYes
-                }
-              >
-                <Text
-                  style={
-                    styles.dialogYesText
-                  }
-                >
-                  Ja
+                <Text style={styles.dialogYesText}>
+                  {t("mode1.clear")}
                 </Text>
               </Pressable>
             </View>
           </View>
         </View>
       </Modal>
-
 
       <Modal
         visible={
@@ -218,7 +129,7 @@ Mode1Dialogs({
                 styles.dialogTitle
               }
             >
-              Liste neu belegen
+              {t("mode1.reassignTitle")}
             </Text>
 
             <Text
@@ -226,12 +137,9 @@ Mode1Dialogs({
                 styles.dialogText
               }
             >
-              Sämtliche bereits belegte
-              Symbole gehen bei einer
-              Neubelegung verloren.
-              Möchten Sie fortfahren oder
-              nur die restlichen Symbole
-              neu belegen?
+              {reassignHasEmptyItems
+                ? t("mode1.reassignWithEmpty")
+                : t("mode1.reassignWithoutEmpty")}
             </Text>
 
             <View
@@ -252,28 +160,28 @@ Mode1Dialogs({
                     styles.dialogNoText
                   }
                 >
-                  Abbrechen
+                  {t("common.cancel")}
                 </Text>
               </Pressable>
 
-
-              <Pressable
-                style={
-                  styles.dialogNoButton
-                }
-                onPress={
-                  onReassignRemaining
-                }
-              >
-                <Text
+              {reassignHasEmptyItems && (
+                <Pressable
                   style={
-                    styles.dialogNoText
+                    styles.dialogNoButton
+                  }
+                  onPress={
+                    onReassignRemaining
                   }
                 >
-                  Restliche Liste belegen
-                </Text>
-              </Pressable>
-
+                  <Text
+                    style={
+                      styles.dialogNoText
+                    }
+                  >
+                    {t("mode1.fillRemaining")}
+                  </Text>
+                </Pressable>
+              )}
 
               <Pressable
                 style={
@@ -288,14 +196,13 @@ Mode1Dialogs({
                     styles.dialogYesText
                   }
                 >
-                  Fortfahren und neu belegen
+                  {t("mode1.reassignConfirm")}
                 </Text>
               </Pressable>
             </View>
           </View>
         </View>
       </Modal>
-
 
       <Modal
         visible={
@@ -322,7 +229,7 @@ Mode1Dialogs({
                 styles.dialogTitle
               }
             >
-              Liste löschen
+              {t("mode1.deleteListTitle")}
             </Text>
 
             <Text
@@ -331,8 +238,8 @@ Mode1Dialogs({
               }
             >
               {listPendingDelete
-                ? `"${listPendingDelete.name}" wirklich löschen?`
-                : "Diese Liste wirklich löschen?"}
+                ? t("mode1.deleteNamedList", { name: getLocalizedListName(listPendingDelete.name, listPendingDelete.subtype, language) })
+                : t("mode1.deleteCurrentList")}
             </Text>
 
             <View
@@ -353,10 +260,9 @@ Mode1Dialogs({
                     styles.dialogNoText
                   }
                 >
-                  Nein
+                  {t("common.no")}
                 </Text>
               </Pressable>
-
 
               <Pressable
                 style={
@@ -371,90 +277,7 @@ Mode1Dialogs({
                     styles.dialogYesText
                   }
                 >
-                  Ja
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-
-      <Modal
-        visible={
-          orderDeleteDialogVisible
-        }
-        transparent
-        animationType="fade"
-        onRequestClose={
-          onOrderDeleteCancel
-        }
-      >
-        <View
-          style={
-            styles.dialogOverlay
-          }
-        >
-          <View
-            style={
-              styles.dialogBox
-            }
-          >
-            <Text
-              style={
-                styles.dialogTitle
-              }
-            >
-              Reihenfolge löschen
-            </Text>
-
-            <Text
-              style={
-                styles.dialogText
-              }
-            >
-              {orderPendingDelete
-                ? `"${orderPendingDelete.name}" wirklich löschen?`
-                : "Diese Reihenfolge wirklich löschen?"}
-            </Text>
-
-            <View
-              style={
-                styles.dialogButtons
-              }
-            >
-              <Pressable
-                style={
-                  styles.dialogNoButton
-                }
-                onPress={
-                  onOrderDeleteCancel
-                }
-              >
-                <Text
-                  style={
-                    styles.dialogNoText
-                  }
-                >
-                  Abbrechen
-                </Text>
-              </Pressable>
-
-
-              <Pressable
-                style={
-                  styles.dialogYesButton
-                }
-                onPress={
-                  onOrderDeleteConfirm
-                }
-              >
-                <Text
-                  style={
-                    styles.dialogYesText
-                  }
-                >
-                  Löschen
+                  {t("common.yes")}
                 </Text>
               </Pressable>
             </View>
@@ -465,9 +288,7 @@ Mode1Dialogs({
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     dialogOverlay: {
       flex: 1,
       backgroundColor:
@@ -486,14 +307,16 @@ const styles =
     },
 
     dialogTitle: {
-      fontSize: 20,
-      fontWeight: "700",
+
+      ...typography.sectionTitle,
+
       marginBottom: 10,
     },
 
     dialogText: {
-      fontSize: 16,
-      lineHeight: 22,
+
+      ...typography.body,
+
       marginBottom: 20,
     },
 
@@ -512,7 +335,8 @@ const styles =
     },
 
     dialogNoText: {
-      fontWeight: "700",
+
+      ...typography.button,
     },
 
     dialogYesButton: {
@@ -523,7 +347,9 @@ const styles =
     },
 
     dialogYesText: {
+
+      ...typography.button,
       color: "white",
-      fontWeight: "700",
+
     },
   });

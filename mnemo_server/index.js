@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import OpenAI from "openai";
+import { getMnemonicLanguageInstruction, normalizeMnemonicLanguage } from "./aiLanguage.js";
+import { majorWordKey, parseMajorGenerationRequest, findMajorDictionaryCandidatePools } from "./majorGeneration.js";
 
 dotenv.config();
 
@@ -50,6 +52,161 @@ const PORT =
 //
 // hinzukommen.
 // ====================================================
+
+const GIT_BASH_COMMANDS = [
+  {
+    value: "git --version",
+    meaning: "Git-Version anzeigen",
+  },
+  {
+    value: "git init",
+    meaning: "Repository initialisieren",
+  },
+  {
+    value: "git clone <repository>",
+    meaning: "Repository klonen",
+  },
+  {
+    value: "git status",
+    meaning: "Arbeitsstatus anzeigen",
+  },
+  {
+    value: "git add <file>",
+    meaning: "Datei vormerken",
+  },
+  {
+    value: "git add .",
+    meaning: "Alle Änderungen vormerken",
+  },
+  {
+    value: "git commit -m <message>",
+    meaning: "Commit erstellen",
+  },
+  {
+    value: "git log",
+    meaning: "Commit-Verlauf anzeigen",
+  },
+  {
+    value: "git log --oneline",
+    meaning: "Kurzen Commit-Verlauf anzeigen",
+  },
+  {
+    value: "git diff",
+    meaning: "Änderungen anzeigen",
+  },
+  {
+    value: "git branch",
+    meaning: "Branches anzeigen",
+  },
+  {
+    value: "git branch <name>",
+    meaning: "Branch erstellen",
+  },
+  {
+    value: "git switch <branch>",
+    meaning: "Branch wechseln",
+  },
+  {
+    value: "git switch -c <branch>",
+    meaning: "Branch erstellen und wechseln",
+  },
+  {
+    value: "git checkout <branch>",
+    meaning: "Branch auschecken",
+  },
+  {
+    value: "git merge <branch>",
+    meaning: "Branch zusammenführen",
+  },
+  {
+    value: "git rebase <branch>",
+    meaning: "Commits neu aufbauen",
+  },
+  {
+    value: "git remote -v",
+    meaning: "Remote-Repositories anzeigen",
+  },
+  {
+    value: "git remote add origin <url>",
+    meaning: "Remote origin hinzufügen",
+  },
+  {
+    value: "git fetch",
+    meaning: "Remote-Daten abrufen",
+  },
+  {
+    value: "git pull",
+    meaning: "Remote-Änderungen holen",
+  },
+  {
+    value: "git push",
+    meaning: "Commits hochladen",
+  },
+  {
+    value: "git push -u origin <branch>",
+    meaning: "Branch hochladen und verknüpfen",
+  },
+  {
+    value: "git stash",
+    meaning: "Änderungen zwischenlagern",
+  },
+  {
+    value: "git stash pop",
+    meaning: "Zwischengelagerte Änderungen anwenden",
+  },
+  {
+    value: "git tag",
+    meaning: "Tags anzeigen",
+  },
+  {
+    value: "git tag <name>",
+    meaning: "Tag erstellen",
+  },
+  {
+    value: "git restore <file>",
+    meaning: "Dateiänderungen zurücksetzen",
+  },
+  {
+    value: "git reset <file>",
+    meaning: "Datei aus Staging entfernen",
+  },
+  {
+    value: "git reset --hard",
+    meaning: "Änderungen vollständig verwerfen",
+  },
+  {
+    value: "git rm <file>",
+    meaning: "Datei aus Git entfernen",
+  },
+  {
+    value: "git mv <old> <new>",
+    meaning: "Datei in Git verschieben",
+  },
+  {
+    value: "git show",
+    meaning: "Commit-Details anzeigen",
+  },
+  {
+    value: "git reflog",
+    meaning: "Referenzverlauf anzeigen",
+  },
+  {
+    value: "git config --list",
+    meaning: "Git-Konfiguration anzeigen",
+  },
+  {
+    value: "git clean -fd",
+    meaning: "Unversionierte Dateien entfernen",
+  },
+  {
+    value: "git blame <file>",
+    meaning: "Zeilenherkunft anzeigen",
+  },
+  {
+    value: "git cherry-pick <commit>",
+    meaning: "Einzelnen Commit übernehmen",
+  },
+];
 
 const BASH_COMMANDS = [
   // ==================================================
@@ -1385,7 +1542,6 @@ const LIST_DEFINITIONS = {
 
       "==": {
         meaning: "Gleichheitsvergleich",
-        sharedOperatorKey: "equals",
       },
 
       "!=": {
@@ -1497,6 +1653,28 @@ const LIST_DEFINITIONS = {
       ),
   },
 
+  gitBashCommands: {
+    listType: "science",
+
+    values:
+      GIT_BASH_COMMANDS.map(
+        (item) => item.value
+      ),
+
+    metadataByValue:
+      Object.fromEntries(
+        GIT_BASH_COMMANDS.map(
+          (item) => [
+            item.value,
+            {
+              meaning:
+                item.meaning,
+            },
+          ]
+        )
+      ),
+  },
+
   pythonFunctions: {
     listType: "science",
 
@@ -1562,6 +1740,7 @@ const BATCH_SIZES = {
   itSymbols: 11,
 
   bashCommands: 20,
+  gitBashCommands: 20,
   pythonFunctions: 20,
   codingSyntax: 20,
 };
@@ -1764,7 +1943,8 @@ async function askAIForSymbols(
   values,
   excludedSymbols = [],
   enabledCategories =
-    DEFAULT_ENABLED_CATEGORIES
+    DEFAULT_ENABLED_CATEGORIES,
+  language = "de"
 ) {
   const categoryPlan =
     createCategoryPlan(
@@ -1890,6 +2070,8 @@ Halte dich an diese Kategorie.
 Erlaubte Kategorien:
 
 ${categoryDescriptions}
+
+${getMnemonicLanguageInstruction(language)}
 
 Gib exakt für jeden angeforderten Lernwert einen Eintrag zurück.
           `.trim(),
@@ -2022,7 +2204,8 @@ async function askAIForMnemonicPair(
   closingValue,
   excludedSymbols = [],
   enabledCategories =
-    DEFAULT_ENABLED_CATEGORIES
+    DEFAULT_ENABLED_CATEGORIES,
+  language = "de"
 ) {
 
   const categoryDescriptions =
@@ -2087,6 +2270,8 @@ Regeln:
   folgenden erlaubten Kategorien stammen:
 
         ${categoryDescriptions}
+
+${getMnemonicLanguageInstruction(language)}
           `.trim(),
         },
 
@@ -2156,7 +2341,8 @@ async function askAIForMnemonicPartner(
   missingValue,
   excludedSymbols = [],
   enabledCategories =
-    DEFAULT_ENABLED_CATEGORIES
+    DEFAULT_ENABLED_CATEGORIES,
+  language = "de"
 ) {
   const categoryDescriptions =
     enabledCategories
@@ -2217,6 +2403,8 @@ Regeln:
 - Verwende eine der erlaubten Kategorien:
 
 ${categoryDescriptions}
+
+${getMnemonicLanguageInstruction(language)}
           `.trim(),
         },
 
@@ -2278,7 +2466,8 @@ async function generateUniqueMnemonicPair(
   openingValue,
   closingValue,
   excludedSymbols = [],
-  requestedCategories
+  requestedCategories,
+  language = "de"
 ) {
   const enabledCategories =
     resolveEnabledCategories(
@@ -2300,7 +2489,8 @@ async function generateUniqueMnemonicPair(
         openingValue,
         closingValue,
         currentExcludedSymbols,
-        enabledCategories
+        enabledCategories,
+        language
       );
 
     const normalizedOpening =
@@ -2351,7 +2541,8 @@ async function generateUniqueMnemonicPartner(
   fixedSymbol,
   missingValue,
   excludedSymbols = [],
-  requestedCategories
+  requestedCategories,
+  language = "de"
 ) {
   const enabledCategories =
     resolveEnabledCategories(
@@ -2379,7 +2570,8 @@ async function generateUniqueMnemonicPartner(
         fixedSymbol,
         missingValue,
         currentExcludedSymbols,
-        enabledCategories
+        enabledCategories,
+        language
       );
 
     const normalized =
@@ -2424,7 +2616,8 @@ async function generateUniqueBatch(
   values,
   excludedSymbols = [],
   enabledCategories =
-    DEFAULT_ENABLED_CATEGORIES
+    DEFAULT_ENABLED_CATEGORIES,
+  language = "de"
 ) {
   const acceptedItems =
     new Map();
@@ -2461,7 +2654,8 @@ async function generateUniqueBatch(
       await askAIForSymbols(
         remainingValues,
         currentExcludedSymbols,
-        enabledCategories
+        enabledCategories,
+        language
       );
 
     const retryValues =
@@ -2592,7 +2786,8 @@ async function generateFullList(
   subtype,
   excludedSymbols = [],
   requestedCategories,
-  requestedValues
+  requestedValues,
+  language = "de"
 ) {
   const definition =
     LIST_DEFINITIONS[
@@ -2697,7 +2892,8 @@ async function generateFullList(
       await generateUniqueBatch(
         batchValues,
         runningExcludedSymbols,
-        enabledCategories
+        enabledCategories,
+        language
       );
 
     completeList.push(
@@ -2792,6 +2988,7 @@ app.post(
         excludedSymbols = [],
         enabledCategories,
         values,
+        language: requestedLanguage,
       } = req.body;
 
       if (
@@ -2812,7 +3009,8 @@ app.post(
           subtype,
           excludedSymbols,
           enabledCategories,
-          values
+          values,
+          normalizeMnemonicLanguage(requestedLanguage)
         );
 
       res.json({
@@ -2846,6 +3044,7 @@ app.post(
         missingValue,
         existingSymbols = [],
         enabledCategories,
+        language: requestedLanguage,
       } = req.body;
 
       if (
@@ -2869,7 +3068,8 @@ app.post(
           String(fixedSymbol),
           String(missingValue),
           existingSymbols,
-          enabledCategories
+          enabledCategories,
+          normalizeMnemonicLanguage(requestedLanguage)
         );
 
       res.json({
@@ -2895,6 +3095,7 @@ app.post(
         closingValue,
         existingSymbols = [],
         enabledCategories,
+        language: requestedLanguage,
       } = req.body;
 
       if (
@@ -2920,7 +3121,8 @@ app.post(
           String(openingValue),
           String(closingValue),
           existingSymbols,
-          enabledCategories
+          enabledCategories,
+          normalizeMnemonicLanguage(requestedLanguage)
         );
 
       res.json(pair);
@@ -2948,6 +3150,7 @@ app.post(
         value,
         existingSymbols = [],
         enabledCategories,
+        language: requestedLanguage,
       } = req.body;
 
       if (
@@ -2975,7 +3178,8 @@ app.post(
             String(value),
           ],
           existingSymbols,
-          categories
+          categories,
+          normalizeMnemonicLanguage(requestedLanguage)
         );
 
       res.json(
@@ -2996,6 +3200,46 @@ app.post(
     }
   }
 );
+
+
+// ====================================================
+// MAJOR SYSTEM: separate suggestions, no inheritance and no normal-list mutation.
+// Every result is merely a suggestion; phonetic approval happens in the app (M5).
+// ====================================================
+app.post("/api/major/generate", async (req, res) => {
+  let request;
+  try {
+    request = parseMajorGenerationRequest(req.body);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+
+  const forbidden = new Set(request.excludedSymbols.map(majorWordKey).filter(Boolean));
+
+  // Primary-language words come first. The fallback language is consulted
+  // only for still-uncovered numbers, not used to overwrite a German option.
+  const primary = findMajorDictionaryCandidatePools(request, forbidden);
+  const items = [...primary.items];
+  const remaining = primary.missing;
+  if (request.secondaryLanguage && remaining.length) {
+    const fallback = findMajorDictionaryCandidatePools({
+      language: request.secondaryLanguage, digits: request.secondaryDigits, values: remaining,
+    }, forbidden);
+    items.push(...fallback.items);
+  }
+
+  // No external fallback: uncovered values are returned as unfilled.
+  const withCandidates = new Set(items.map((item) => item.value));
+  return res.json({
+    items, unfilled: request.values.map(String).filter((v) => !withCandidates.has(v)),
+    diagnostics: {
+      dictionaryCandidates: items.filter((item) => item.source === "dictionary").length,
+      // Legacy diagnostic fields retained for older clients.
+      aiCandidates: 0,
+      aiCalls: 0,
+    },
+  });
+});
 
 
 // ====================================================

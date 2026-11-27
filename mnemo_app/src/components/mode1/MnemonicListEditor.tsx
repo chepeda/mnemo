@@ -1,40 +1,55 @@
+import { useThemedStyles, useThemePalette } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
+import { useHelp } from "../../context/HelpContext";
+import HelpSpot from "../help/HelpSpot";
+import { getLocalizedItemDescription } from "../../i18n/scienceMetadata";
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Platform,
+  useWindowDimensions,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
+import type { InheritanceMode, AppLanguage } from "../../types/settings";
+import {
+  canChangeIndividualInheritance,
+  isSharedInheritanceEnabled,
+} from "../../utils/inheritanceMode";
+
 import type {
-    AssociationItem,
-    ListSubtype,
-    ListType,
-    SavedList,
+  AssociationItem,
+  ListSubtype,
+  ListType,
+  SavedList,
 } from "../../types/lists";
 
 import {
-    getMnemonicConflict,
+  getMnemonicConflict,
 } from "../../utils/mnemonicValidation";
-
 
 type Props = {
   items: AssociationItem[];
+
+  inheritanceMode: InheritanceMode;
+  settingsLoaded: boolean;
 
   selectedListType: ListType;
 
   selectedSubtype: ListSubtype;
 
   savedLists: SavedList[];
+  majorSymbols: ReadonlySet<string>;
 
   editingListId:
     | string
     | null;
 
-  regeneratingItemId:
-    | string
-    | null;
+  regeneratingItemIds: ReadonlySet<string>;
 
   loading: boolean;
 
@@ -61,38 +76,99 @@ type Props = {
     (
       itemId: string
     ) => void;
+
+    onToggleSharedInheritance:
+      (
+        itemId: string
+      ) => void;
+
 };
 
-
 function formatValue(
-  value: string
+  value: string, language: AppLanguage
 ) {
   if (/^-?\d+$/.test(value)) {
     return Number(
       value
     ).toLocaleString(
-      "de-DE"
+      language === "en" ? "en-US" : "de-DE"
     );
   }
 
   return value;
 }
 
-
 export default function
 MnemonicListEditor({
   items,
+  inheritanceMode,
+  settingsLoaded,
   selectedListType,
   selectedSubtype,
   savedLists,
+  majorSymbols,
   editingListId,
-  regeneratingItemId,
+  regeneratingItemIds,
   loading,
   onChangeMnemonic,
   onRegenerateMnemonic,
   onRemoveMnemonic,
   onAddMnemonic,
-}: Props) {
+  onToggleSharedInheritance,
+  }: Props) {
+
+  function isInheritedSharedMnemonic(
+    item: AssociationItem,
+    mnemonic: string
+  ) {
+    if (
+      !isSharedInheritanceEnabled(item, inheritanceMode) ||
+      !mnemonic.trim()
+    ) {
+      return false;
+    }
+
+    const normalizedMnemonic =
+      mnemonic
+        .trim()
+        .toLowerCase();
+
+    const sourceLists =
+      editingListId
+        ? savedLists.filter(
+            (savedList) =>
+              savedList.id !==
+              editingListId
+          )
+        : savedLists;
+
+    return sourceLists.some(
+      (savedList) =>
+        savedList.items.some(
+          (savedItem) =>
+            savedItem.sharedOperatorKey ===
+              item.sharedOperatorKey &&
+            isSharedInheritanceEnabled(savedItem, inheritanceMode) &&
+            savedItem.mnemonics.some(
+              (savedMnemonic) =>
+                savedMnemonic
+                  .trim()
+                  .toLowerCase() ===
+                normalizedMnemonic
+            )
+        )
+    );
+  }
+  const { t, language } = useI18n();
+  const styles = useThemedStyles(baseStyles);
+  const { width } = useWindowDimensions();
+  const compactNative = Platform.OS !== "web" && width < 600;
+  const palette = useThemePalette();
+  const { isHelpMode } = useHelp();
+  // Zeilenbezogene Hilfe nur einmal je Aktion zeigen – auch bei langen Listen.
+  const helpExampleId = items[0]?.id;
+  const helpInheritanceId = items.find(item => Boolean(item.sharedOperatorKey))?.id;
+  const helpRemoveId = items.find(item => item.mnemonics.length > 1)?.id;
   return (
     <View
       style={
@@ -106,93 +182,185 @@ MnemonicListEditor({
             styles.emptyText
           }
         >
-          Noch keine Liste erstellt.
+          {t("mode1.noList")}
         </Text>
       ) : (
         items.map((item) => {
           const valueDescription =
-            item.transcription ??
-            item.meaning;
+            getLocalizedItemDescription(item, selectedSubtype, language);
 
           const isCodeSubtype =
             selectedSubtype ===
               "bashCommands" ||
             selectedSubtype ===
+              "gitBashCommands" ||
+            selectedSubtype ===
               "pythonFunctions" ||
             selectedSubtype ===
               "codingSyntax";
 
+          const nativeNonNumber = compactNative && selectedListType !== "numbers";
+          const inlineAddMnemonic = nativeNonNumber && item.mnemonics.length > 0;
+          const nativeHeaderInheritance = nativeNonNumber && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
+          const webAlignedMnemonics = Platform.OS === "web" && selectedListType !== "numbers" && item.mnemonics.length > 1;
+          const webFooterInheritance = Platform.OS === "web" && selectedListType !== "numbers" && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
+          const addMnemonicControl = selectedListType !== "numbers" && (
+            <View style={[styles.addHelpAnchor, inlineAddMnemonic && styles.nativeInlineAddAnchor, webFooterInheritance && styles.webFooterAddAnchor]}>
+            <Pressable
+              style={[styles.addMnemonicButton, inlineAddMnemonic && styles.nativeInlineAddButton]}
+              disabled={isHelpMode}
+              onPress={() =>
+                onAddMnemonic(
+                  item.id
+                )
+              }
+            >
+              <Text
+                style={
+                  styles.addMnemonicText
+                }
+              >
+                {t("mode1.addMnemonic")}
+              </Text>
+            </Pressable>
+            {item.id === helpExampleId && (
+              <HelpSpot id="mode1.addMnemonic" />
+            )}
+            </View>
+          );
+
+          const inheritanceEnabled = isSharedInheritanceEnabled(item, inheritanceMode);
+          const inheritanceBorderColor = inheritanceEnabled
+            ? (palette.id === "classicInverted" || palette.id === "nightBlue" ? "#86EFAC" : "#15803D")
+            : palette.danger;
+          const inheritanceStatusLabel = t("mode1.inheritanceStatus", {
+            status: inheritanceEnabled ? t("mode1.on") : t("mode1.off"),
+            global: inheritanceMode !== "custom" ? t("mode1.globalSuffix") : "",
+          });
+          const inheritanceControl = Boolean(item.sharedOperatorKey) &&
+            item.mnemonics.length > 0 && (
+              <View style={[styles.actionHelpAnchor, webFooterInheritance && styles.webFooterInheritanceAnchor]}>
+              <Pressable
+                style={[
+                  styles.inheritanceButton,
+
+                  !nativeNonNumber && inheritanceEnabled &&
+                    styles.inheritanceButtonEnabled,
+
+                  // Inline semantic colors bypass the theme's generic border remapping.
+                  nativeNonNumber && {
+                    borderWidth: 1.5,
+                    borderColor: inheritanceBorderColor,
+                    backgroundColor: "transparent",
+                  },
+
+                  (!settingsLoaded || !canChangeIndividualInheritance(inheritanceMode)) &&
+                    styles.disabled,
+                ]}
+                disabled={isHelpMode || !settingsLoaded || !canChangeIndividualInheritance(inheritanceMode)}
+                accessibilityLabel={nativeNonNumber ? inheritanceStatusLabel : undefined}
+                accessibilityState={{ disabled: !settingsLoaded || !canChangeIndividualInheritance(inheritanceMode) }}
+                onPress={() =>
+                  onToggleSharedInheritance(
+                    item.id
+                  )
+                }
+              >
+                <Text
+                  style={[
+                    styles.inheritanceButtonText,
+
+                    !nativeNonNumber && inheritanceEnabled &&
+                      styles.inheritanceButtonTextEnabled,
+                    nativeNonNumber && { color: palette.text },
+                  ]}
+                >
+                  {nativeNonNumber ? t("settings.inheritance") : inheritanceStatusLabel}
+                </Text>
+              </Pressable>
+              {item.id === helpInheritanceId && (
+                <HelpSpot id="mode1.inheritance" />
+              )}
+              </View>
+            );
+
+          const valueControl = (
+          <View
+            style={[
+              isCodeSubtype ? styles.bashValueArea : valueDescription ? styles.transcribedValueArea : styles.plainValueArea,
+              compactNative && (selectedListType === "numbers" || isCodeSubtype || valueDescription ? styles.nativeFullValueArea :
+                formatValue(item.value, language).length > 4 ? styles.nativeWidePlainValueArea : styles.nativePlainValueArea),
+              compactNative && !isCodeSubtype && Boolean(valueDescription) && styles.nativeSymbolFirst,
+              nativeHeaderInheritance && styles.nativeHeaderValue,
+            ]}
+          >
+            {isCodeSubtype ? (
+              <>
+                {valueDescription && (
+                  <Text
+                    style={
+                      styles.bashMeaning
+                    }
+                  >
+                    {valueDescription}
+                  </Text>
+                )}
+
+                <Text
+                  style={[styles.bashCommand, compactNative && styles.nativeBashCommand]}
+                >
+                  {formatValue(
+                    item.value, language
+                  )}
+                </Text>
+              </>
+            ) : (
+              <>
+                {valueDescription && (
+                  <Text
+                    style={[styles.transcription, compactNative && styles.nativeTranscription]}
+                  >
+                    {valueDescription}
+                  </Text>
+                )}
+
+                <Text
+                  style={[
+                    styles.number,
+
+                    valueDescription &&
+                      styles.transcribedCharacter,
+                    compactNative && styles.nativeNumber,
+                  ]}
+                >
+                  {formatValue(
+                    item.value, language
+                  )}
+                </Text>
+              </>
+            )}
+          </View>
+          );
+
           return (
             <View
               key={item.id}
-              style={
-                styles.row
-              }
+              style={[
+                styles.row,
+                compactNative && styles.nativeRow,
+                compactNative && styles.nativeStackedRow,
+              ]}
             >
-              <View
-                style={
-                  isCodeSubtype
-                    ? styles.bashValueArea
-                    : valueDescription
-                    ? styles.transcribedValueArea
-                    : styles.plainValueArea
-                }
-              >
-                {isCodeSubtype ? (
-                  <>
-                    {valueDescription && (
-                      <Text
-                        style={
-                          styles.bashMeaning
-                        }
-                      >
-                        {valueDescription}
-                      </Text>
-                    )}
-
-                    <Text
-                      style={
-                        styles.bashCommand
-                      }
-                    >
-                      {formatValue(
-                        item.value
-                      )}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    {valueDescription && (
-                      <Text
-                        style={
-                          styles.transcription
-                        }
-                      >
-                        {valueDescription}
-                      </Text>
-                    )}
-
-                    <Text
-                      style={[
-                        styles.number,
-
-                        valueDescription &&
-                          styles.transcribedCharacter,
-                      ]}
-                    >
-                      {formatValue(
-                        item.value
-                      )}
-                    </Text>
-                  </>
-                )}
-              </View>
-
+              {nativeHeaderInheritance ? (
+                <View style={styles.nativeItemHeader}>
+                  {valueControl}
+                  <View style={styles.nativeHeaderInheritance}>{inheritanceControl}</View>
+                </View>
+              ) : valueControl}
 
               <View
-                style={
-                  styles.mnemonicColumn
-                }
+                style={[styles.mnemonicColumn, compactNative && styles.nativeMnemonicColumn,
+                  compactNative && styles.nativeStackedColumn]}
               >
                 {item.mnemonics.map(
                   (
@@ -203,8 +371,7 @@ MnemonicListEditor({
                       `${item.id}:${mnemonicIndex}`;
 
                     const regenerating =
-                      regeneratingItemId ===
-                      regeneratingKey;
+                      regeneratingItemIds.has(regeneratingKey);
 
                     const mnemonicConflict =
                       getMnemonicConflict(
@@ -213,8 +380,91 @@ MnemonicListEditor({
                         mnemonic,
                         items,
                         savedLists,
-                        editingListId
+                        editingListId,
+                        language,
+                        majorSymbols,
+                        selectedListType
                       );
+
+                    const nativeActionRow = compactNative;
+                    const nativeInlineAdd = inlineAddMnemonic && mnemonicIndex === item.mnemonics.length - 1;
+                    const removeMnemonicControl = selectedListType !==
+                      "numbers" &&
+                      mnemonicIndex >
+                        0 && (
+                        <View style={styles.actionHelpAnchor}>
+                        <Pressable
+                          style={
+                            styles.removeMnemonicButton
+                          }
+                          disabled={isHelpMode}
+                          onPress={() =>
+                            onRemoveMnemonic(
+                              item.id,
+                              mnemonicIndex
+                            )
+                          }
+                        >
+                          <Text
+                            style={
+                              styles.removeMnemonicText
+                            }
+                          >
+                            ×
+                          </Text>
+                        </Pressable>
+                        {item.id === helpRemoveId && mnemonicIndex === 1 && (
+                          <HelpSpot id="mode1.removeMnemonic" />
+                        )}
+                        </View>
+                      );
+
+                    const actionControls = (
+                      <View
+                        style={[styles.actionColumn, compactNative && styles.nativeActionColumn,
+                          compactNative && item.sharedOperatorKey && styles.nativeInheritanceActions,
+                          nativeActionRow && styles.nativeInheritanceActions,
+                          nativeActionRow && styles.nativeFinalRightActions]}
+                      >
+                        {compactNative && removeMnemonicControl}
+                        <View style={styles.actionHelpAnchor}>
+                        <Pressable
+                          style={[
+                            styles.aiButton,
+                            nativeActionRow && styles.nativeCompactAiButton,
+                            webAlignedMnemonics && styles.webAlignedAiButton,
+
+                            regenerating &&
+                              styles.disabled,
+                          ]}
+                          disabled={isHelpMode || regenerating}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("mode1.regenerateMnemonic")}
+                          onPress={() => {
+                            void onRegenerateMnemonic(
+                              item,
+                              mnemonicIndex
+                            );
+                          }}
+                        >
+                          {regenerating ? (
+                            <ActivityIndicator />
+                          ) : (
+                            <Text
+                              style={nativeActionRow ? styles.nativeReloadIcon : styles.aiText}
+                            >
+                              {nativeActionRow ? "↻" : t("mode1.regenerateMnemonic")}
+                            </Text>
+                          )}
+                        </Pressable>
+                        {item.id === helpExampleId && mnemonicIndex === 0 && (
+                          <HelpSpot id="mode1.regenerate" />
+                        )}
+                        </View>
+
+                        {!compactNative && !webFooterInheritance && mnemonicIndex === 0 && inheritanceControl}
+                      </View>
+                    );
 
                     return (
                       <View
@@ -226,13 +476,36 @@ MnemonicListEditor({
                         }
                       >
                         <View
-                          style={
-                            styles.mnemonicRow
-                          }
+                          style={[styles.mnemonicRow,
+                            compactNative && item.sharedOperatorKey && styles.nativeInheritanceRow,
+                            nativeActionRow && styles.nativeInheritanceRow,
+                            webAlignedMnemonics && styles.webAlignedMnemonicRow]}
                         >
+                          {compactNative && !nativeHeaderInheritance && mnemonicIndex === 0 && inheritanceControl && (
+                            <View style={styles.nativeInheritanceTop}>{inheritanceControl}</View>
+                          )}
+                          {webAlignedMnemonics && removeMnemonicControl && (
+                            <View
+                              pointerEvents="box-none"
+                              style={[styles.webRemoveSlot, !valueDescription && !isCodeSubtype && styles.webPlainRemoveSlot]}
+                            >
+                              {removeMnemonicControl}
+                            </View>
+                          )}
+                          <View style={[styles.fieldHelpAnchor, compactNative && item.sharedOperatorKey && styles.nativeInheritanceField,
+                            nativeActionRow && styles.nativeInheritanceField]}>
                           <TextInput
+                            editable={!isHelpMode}
                             style={[
                               styles.input,
+                              // Breite uebernimmt der Anker; die Eingabe behaelt ihre normale Hoehe.
+                              styles.inputInsideHelpAnchor,
+
+                              isInheritedSharedMnemonic(
+                                item,
+                                mnemonic
+                              ) &&
+                                styles.inheritedMnemonicInput,
 
                               mnemonicConflict &&
                                 styles.inputError,
@@ -240,8 +513,8 @@ MnemonicListEditor({
                             value={
                               mnemonic
                             }
-                            placeholder="Symbol"
-                            placeholderTextColor="#999999"
+                            placeholder={t("mode1.symbolPlaceholder")}
+                            placeholderTextColor={palette.textMuted}
                             onChangeText={(
                               text
                             ) =>
@@ -252,62 +525,19 @@ MnemonicListEditor({
                               )
                             }
                           />
+                          {item.id === helpExampleId && mnemonicIndex === 0 && (
+                            <HelpSpot id="mode1.mnemonicField" />
+                          )}
+                          </View>
 
-                          <Pressable
-                            style={[
-                              styles.aiButton,
+                          {nativeActionRow ? (
+                            <View style={styles.nativeFinalActions}>
+                              {nativeInlineAdd && addMnemonicControl}
+                              {actionControls}
+                            </View>
+                          ) : actionControls}
 
-                              regenerating &&
-                                styles.disabled,
-                            ]}
-                            disabled={
-                              regenerating
-                            }
-                            onPress={() => {
-                              void onRegenerateMnemonic(
-                                item,
-                                mnemonicIndex
-                              );
-                            }}
-                          >
-                            {regenerating ? (
-                              <ActivityIndicator />
-                            ) : (
-                              <Text
-                                style={
-                                  styles.aiText
-                                }
-                              >
-                                neu
-                              </Text>
-                            )}
-                          </Pressable>
-
-
-                          {selectedListType !==
-                            "numbers" &&
-                            mnemonicIndex >
-                              0 && (
-                              <Pressable
-                                style={
-                                  styles.removeMnemonicButton
-                                }
-                                onPress={() =>
-                                  onRemoveMnemonic(
-                                    item.id,
-                                    mnemonicIndex
-                                  )
-                                }
-                              >
-                                <Text
-                                  style={
-                                    styles.removeMnemonicText
-                                  }
-                                >
-                                  ×
-                                </Text>
-                              </Pressable>
-                            )}
+                          {!compactNative && !webAlignedMnemonics && removeMnemonicControl}
                         </View>
 
                         {mnemonicConflict && (
@@ -324,28 +554,12 @@ MnemonicListEditor({
                   }
                 )}
 
-
-                {selectedListType !==
-                  "numbers" && (
-                  <Pressable
-                    style={
-                      styles.addMnemonicButton
-                    }
-                    onPress={() =>
-                      onAddMnemonic(
-                        item.id
-                      )
-                    }
-                  >
-                    <Text
-                      style={
-                        styles.addMnemonicText
-                      }
-                    >
-                      + weiteres Symbol
-                    </Text>
-                  </Pressable>
-                )}
+                {webFooterInheritance ? (
+                  <View style={styles.webItemFooter}>
+                    {addMnemonicControl}
+                    {inheritanceControl}
+                  </View>
+                ) : !inlineAddMnemonic && addMnemonicControl}
               </View>
             </View>
           );
@@ -355,20 +569,48 @@ MnemonicListEditor({
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     symbolList: {
       marginTop: 16,
       paddingBottom: 60,
     },
 
     emptyText: {
+
+      ...typography.body,
       textAlign: "center",
       paddingTop: 40,
       opacity: 0.5,
     },
 
+    nativeRow: { padding: 12, gap: 8, marginBottom: 10 },
+    nativeStackedRow: { flexDirection: "column", alignItems: "stretch" },
+    nativeFullValueArea: { width: "100%", minWidth: 0, flexShrink: 1 },
+    nativePlainValueArea: { width: 56, flexShrink: 0 },
+    nativeWidePlainValueArea: { width: 76, flexShrink: 0 },
+    nativeNumber: { width: "auto" },
+    nativeTranscription: { flex: 0, flexShrink: 1 },
+    // Native only: symbol before its explanation (e.g. "+ Addition", "He Helium").
+    // row-reverse with flex-end anchors the symbol + caption on the left.
+    nativeSymbolFirst: { flexDirection: "row-reverse", justifyContent: "flex-end" },
+    nativeBashCommand: { fontSize: 16, lineHeight: 24, flexShrink: 1 },
+    nativeMnemonicColumn: { minWidth: 0 },
+    nativeStackedColumn: { flex: 0, width: "100%" },
+    nativeActionColumn: { flexShrink: 0 },
+    nativeInheritanceRow: { flexDirection: "column", alignItems: "stretch" },
+    nativeInheritanceField: { flex: 0, width: "100%" },
+    nativeInheritanceActions: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center" },
+    nativeInheritanceTop: { alignSelf: "flex-end", maxWidth: "100%" },
+    nativeItemHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    nativeHeaderValue: { width: "auto", flex: 1, minWidth: 0, flexShrink: 1 },
+    nativeHeaderInheritance: { maxWidth: "55%", flexShrink: 0 },
+    nativeFinalActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
+    nativeInlineAddAnchor: { alignSelf: "center", flexShrink: 1, minWidth: 0 },
+    nativeInlineAddButton: { alignSelf: "stretch", paddingHorizontal: 8 },
+    nativeCompactAiButton: { minWidth: 64, paddingHorizontal: 8 },
+    // System font provides the reload glyph without requiring another icon package.
+    nativeReloadIcon: { fontSize: 24, lineHeight: 24, fontWeight: "600" },
+    nativeFinalRightActions: { marginLeft: "auto", alignSelf: "center" },
     row: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -391,14 +633,18 @@ const styles =
     },
 
     transcription: {
+
+      ...typography.caption,
       flex: 1,
-      fontSize: 13,
+
       opacity: 0.65,
     },
 
     transcribedCharacter: {
+
+      ...typography.symbolLarge,
       width: 38,
-      fontSize: 22,
+
       textAlign: "center",
     },
 
@@ -408,27 +654,70 @@ const styles =
     },
 
     bashMeaning: {
-      fontSize: 13,
+
+      ...typography.caption,
       opacity: 0.65,
       marginBottom: 4,
     },
 
     bashCommand: {
-      fontSize: 24,
-      fontWeight: "700",
-      lineHeight: 30,
+
+      ...typography.monoLarge,
+
     },
 
     number: {
+
+      ...typography.symbolValue,
       width: 90,
-      fontSize: 16,
-      fontWeight: "700",
+
     },
 
     mnemonicColumn: {
       flex: 1,
       gap: 8,
     },
+    fieldHelpAnchor: {
+      flex: 1,
+      minWidth: 0,
+      position: "relative",
+    },
+    inputInsideHelpAnchor: {
+      flex: 0,
+      width: "100%",
+    },
+    actionHelpAnchor: {
+      position: "relative",
+    },
+    addHelpAnchor: {
+      alignSelf: "flex-start",
+      position: "relative",
+    },
+
+    webItemFooter: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      flexWrap: "wrap",
+    },
+    // The transcribed symbol is 38 dp wide, followed by the card's 10 dp gap.
+    // Position the remove button in that existing label column, without using
+    // any of the input row's horizontal space. Center it on the field's height.
+    webRemoveSlot: {
+      position: "absolute",
+      left: -48,
+      top: 0,
+      bottom: 0,
+      width: 38,
+      justifyContent: "center",
+    },
+    // Plain letters start at the left edge of the 90 dp label column.
+    webPlainRemoveSlot: { left: -100 },
+    webAlignedMnemonicRow: { position: "relative" },
+    webAlignedAiButton: { width: 80 },
+    webFooterAddAnchor: { alignSelf: "center" },
+    webFooterInheritanceAnchor: { marginLeft: "auto" },
 
     mnemonicRow: {
       flexDirection: "row",
@@ -441,13 +730,19 @@ const styles =
     },
 
     input: {
+
+      ...typography.input,
       flex: 1,
       borderWidth: 1,
       borderColor: "#dddddd",
       paddingHorizontal: 12,
       paddingVertical: 10,
       borderRadius: 8,
-      fontSize: 16,
+
+    },
+
+    inheritedMnemonicInput: {
+      color: "#2563eb",
     },
 
     inputError: {
@@ -456,9 +751,15 @@ const styles =
     },
 
     mnemonicErrorText: {
+
+      ...typography.tiny,
       color: "#b00020",
-      fontSize: 12,
-      lineHeight: 16,
+
+    },
+
+    actionColumn: {
+      gap: 6,
+      alignItems: "stretch",
     },
 
     aiButton: {
@@ -471,11 +772,36 @@ const styles =
     },
 
     aiText: {
-      fontWeight: "700",
+
+      ...typography.button,
     },
 
     disabled: {
       opacity: 0.5,
+    },
+
+    inheritanceButton: {
+      minWidth: 80,
+      backgroundColor: "#eeeeee",
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+      borderRadius: 8,
+      alignItems: "center",
+    },
+
+    inheritanceButtonEnabled: {
+      backgroundColor: "#e8f0ff",
+    },
+
+    inheritanceButtonText: {
+
+      ...typography.tiny,
+
+      color: "#888888",
+    },
+
+    inheritanceButtonTextEnabled: {
+      color: "#2563eb",
     },
 
     addMnemonicButton: {
@@ -487,7 +813,8 @@ const styles =
     },
 
     addMnemonicText: {
-      fontWeight: "700",
+
+      ...typography.button,
     },
 
     removeMnemonicButton: {
@@ -500,7 +827,8 @@ const styles =
     },
 
     removeMnemonicText: {
-      fontSize: 20,
-      fontWeight: "700",
+
+      ...typography.sectionTitle,
+
     },
   });

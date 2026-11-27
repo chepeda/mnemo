@@ -1,9 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadAllMajorListSymbols } from "./majorListStorage";
+import { findNewNumberMajorCollision, MajorNumberCollisionError } from "../utils/majorNumberCollisions";
 
 import type {
-    AssociationItem,
-    SavedList,
-    SavedListOrder,
+  AssociationItem,
+  SavedList,
+  SavedListOrder,
 } from "../types/lists";
 
 
@@ -56,6 +58,15 @@ function migrateSavedList(
                   ).trim()
               )
               .filter(Boolean),
+
+          ...(rawList.subtype === "itSymbols" &&
+          String(item.value) === "="
+            ? {
+                sharedOperatorKey: undefined,
+                sharedInheritanceEnabled: undefined,
+              }
+            : {}),
+
         })
       ),
     } as SavedList;
@@ -164,12 +175,21 @@ loadStoredLists():
 export async function saveStoredLists(
   lists: SavedList[]
 ): Promise<void> {
-  await AsyncStorage.setItem(
-    SAVED_LISTS_KEY,
-    JSON.stringify(
-      lists
-    )
-  );
+  // M7: Reject NEW number/MJ overlaps in both directions. Do not rewrite
+  // old conflicting entries: pre-existing lists stay available and editable.
+  if (lists.some((list) => list.listType === "numbers")) {
+    const [rawBefore, mjSymbols] = await Promise.all([
+      AsyncStorage.getItem(SAVED_LISTS_KEY),
+      loadAllMajorListSymbols(),
+    ]);
+    const parsed: unknown = rawBefore ? JSON.parse(rawBefore) : [];
+    const before = Array.isArray(parsed) ? parsed.map(migrateSavedList) : [];
+    const conflict = findNewNumberMajorCollision(before, lists, mjSymbols);
+    if (conflict) {
+      throw new MajorNumberCollisionError(conflict.symbol, conflict.number);
+    }
+  }
+  await AsyncStorage.setItem(SAVED_LISTS_KEY, JSON.stringify(lists));
 }
 
 

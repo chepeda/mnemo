@@ -3,6 +3,9 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo-google-fonts/source-serif-4": "^0.4.2",
     "@expo/ui": "~57.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~57.0.24",
@@ -33,6 +36,9 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "test": "node scripts/run-tests.cjs",
+    "test:frontend": "node scripts/run-tests.cjs frontend",
+    "test:backend": "node scripts/run-tests.cjs backend",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",

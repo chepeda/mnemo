@@ -1,30 +1,34 @@
+import { useThemedStyles } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 import type {
-    ListSubtype,
+  ListSubtype,
 } from "../../types/lists";
-
 
 type Props = {
   selectedSubtype: ListSubtype;
-
+  disabledSubtypes:
+    Set<ListSubtype>;
   onSelect:
     (
       subtype: ListSubtype
     ) => void;
 };
 
-
-export default function
-NumberSubtypeSelector({
+export default function NumberSubtypeSelector({
   selectedSubtype,
+  disabledSubtypes,
   onSelect,
 }: Props) {
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.modeRow}>
       <Pressable
@@ -34,7 +38,17 @@ NumberSubtypeSelector({
           selectedSubtype ===
             "zeroToHundred" &&
             styles.modeButtonSelected,
+
+          disabledSubtypes.has(
+            "zeroToHundred"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "zeroToHundred"
+          )
+        }
         onPress={() =>
           onSelect(
             "zeroToHundred"
@@ -66,7 +80,6 @@ NumberSubtypeSelector({
         </Text>
       </Pressable>
 
-
       <Pressable
         style={[
           styles.modeButton,
@@ -74,7 +87,17 @@ NumberSubtypeSelector({
           selectedSubtype ===
             "thousands" &&
             styles.modeButtonSelected,
+
+          disabledSubtypes.has(
+            "thousands"
+          ) &&
+            styles.disabled,
         ]}
+        disabled={
+          disabledSubtypes.has(
+            "thousands"
+          )
+        }
         onPress={() =>
           onSelect(
             "thousands"
@@ -90,7 +113,7 @@ NumberSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          1.000 – 20.000
+          {t("mode1.numberRangeThousands")}
         </Text>
 
         <Text
@@ -102,16 +125,14 @@ NumberSubtypeSelector({
               styles.selectedText,
           ]}
         >
-          +1.000
+          {t("mode1.numberStepThousands")}
         </Text>
       </Pressable>
     </View>
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     modeRow: {
       flexDirection: "row",
       gap: 12,
@@ -121,10 +142,10 @@ const styles =
     modeButton: {
       flex: 1,
       padding: 16,
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: "#cccccc",
       backgroundColor: "white",
-      borderRadius: 12,
+      borderRadius: 25,
       alignItems: "center",
     },
 
@@ -134,16 +155,23 @@ const styles =
     },
 
     modeTitle: {
-      fontSize: 17,
-      fontWeight: "700",
+
+      ...typography.bodyStrong,
+
     },
 
     modeSubtitle: {
+
+      ...typography.caption,
       marginTop: 4,
       opacity: 0.7,
     },
 
     selectedText: {
       color: "white",
+    },
+
+    disabled: {
+      opacity: 0.4,
     },
   });

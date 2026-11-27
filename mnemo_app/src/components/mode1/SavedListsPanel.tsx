@@ -1,3 +1,7 @@
+import { useThemedStyles, useThemePalette } from "../../theme/useThemeStyles";
+import { typography } from "../../styles/typography";
+import { useI18n } from "../../i18n";
+import { getLocalizedListName } from "../../utils/listName";
 import {
     Pressable,
     StyleSheet,
@@ -6,35 +10,35 @@ import {
     View,
 } from "react-native";
 
+import type { TranslationKey } from "../../i18n";
+
 import type {
     SavedList,
     SavedListOrder,
     SavedListSortMode,
 } from "../../types/lists";
 
-
 const SORT_OPTIONS: {
   key: SavedListSortMode;
-  label: string;
+  labelKey: TranslationKey;
 }[] = [
   {
     key: "nameAsc",
-    label: "A–Z",
+    labelKey: "mode1.sortNameAsc",
   },
   {
     key: "nameDesc",
-    label: "Z–A",
+    labelKey: "mode1.sortNameDesc",
   },
   {
     key: "createdDesc",
-    label: "Zuletzt erstellt",
+    labelKey: "mode1.sortCreatedDesc",
   },
   {
     key: "createdAsc",
-    label: "Zuerst erstellt",
+    labelKey: "mode1.sortCreatedAsc",
   },
 ];
-
 
 type Props = {
   savedLists: SavedList[];
@@ -93,60 +97,61 @@ type Props = {
     ) => void;
 };
 
-
 function getListLabel(
-  savedList: SavedList
+  savedList: SavedList, t: ReturnType<typeof useI18n>["t"]
 ) {
   switch (
     savedList.subtype
   ) {
     case "zeroToHundred":
-      return "Zahlen · 0 – 100";
+      return t("mode1.savedLabel.zeroToHundred");
 
     case "thousands":
-      return "Zahlen · 1.000 – 20.000";
+      return t("mode1.savedLabel.thousands");
 
     case "latinUppercase":
-      return "Buchstaben · Latein Uppercase";
+      return t("mode1.savedLabel.latinUppercase");
 
     case "latinLowercase":
-      return "Buchstaben · Latein Lowercase";
+      return t("mode1.savedLabel.latinLowercase");
 
     case "greekUppercase":
-      return "Buchstaben · Griechisch Uppercase";
+      return t("mode1.savedLabel.greekUppercase");
 
     case "greekLowercase":
-      return "Buchstaben · Griechisch Lowercase";
+      return t("mode1.savedLabel.greekLowercase");
 
     case "hebrew":
-      return "Buchstaben · Hebräisch";
+      return t("mode1.savedLabel.hebrew");
 
     case "mathematicalSymbols":
-      return "Wissenschaft · Mathematik";
+      return t("mode1.savedLabel.mathematicalSymbols");
 
     case "physicalSymbols":
-      return "Wissenschaft · Physik";
+      return t("mode1.savedLabel.physicalSymbols");
 
     case "chemicalSymbols":
-      return "Wissenschaft · Chemie";
+      return t("mode1.savedLabel.chemicalSymbols");
 
     case "itSymbols":
-      return "Wissenschaft · IT";
+      return t("mode1.savedLabel.itSymbols");
 
     case "bashCommands":
-      return "Wissenschaft · IT · Bash";
+      return t("mode1.savedLabel.bashCommands");
+
+    case "gitBashCommands":
+      return t("mode1.savedLabel.gitBashCommands");
 
     case "pythonFunctions":
-      return "Wissenschaft · IT · Python · Funktionen";
+      return t("mode1.savedLabel.pythonFunctions");
 
     case "codingSyntax":
-      return "Wissenschaft · IT · Coding-Syntax";
+      return t("mode1.savedLabel.codingSyntax");
 
     default:
-      return "Liste";
+      return t("mode1.savedLabel.default");
   }
 }
-
 
 function listIsIncomplete(
   savedList: SavedList
@@ -160,7 +165,6 @@ function listIsIncomplete(
       )
   );
 }
-
 
 export default function
 SavedListsPanel({
@@ -180,6 +184,9 @@ SavedListsPanel({
   onDeleteSavedList,
   onDeleteSavedListOrder,
 }: Props) {
+  const { t, language } = useI18n();
+  const styles = useThemedStyles(baseStyles);
+  const palette = useThemePalette();
   return (
     <View
       style={
@@ -191,9 +198,8 @@ SavedListsPanel({
           styles.savedListsHeading
         }
       >
-        Gespeicherte Listen
+        {t("mode1.savedLists")}
       </Text>
-
 
       {savedLists.length >
         0 && (
@@ -207,9 +213,8 @@ SavedListsPanel({
               styles.savedSortHeading
             }
           >
-            Reihenfolge
+            {t("mode1.savedSort")}
           </Text>
-
 
           <View
             style={
@@ -247,15 +252,12 @@ SavedListsPanel({
                           styles.savedSortButtonTextSelected,
                       ]}
                     >
-                      {
-                        option.label
-                      }
+                      {t(option.labelKey)}
                     </Text>
                   </Pressable>
                 );
               }
             )}
-
 
             {savedListOrders.map(
               (order) => {
@@ -303,7 +305,6 @@ SavedListsPanel({
                       </Text>
                     </Pressable>
 
-
                     <Pressable
                       style={
                         styles.savedOrderDeleteButton
@@ -328,7 +329,6 @@ SavedListsPanel({
             )}
           </View>
 
-
           {!manualOrdering && (
             <Pressable
               style={
@@ -343,11 +343,10 @@ SavedListsPanel({
                   styles.manualOrderButtonText
                 }
               >
-                Manuell ordnen
+                {t("mode1.manualOrdering")}
               </Text>
             </Pressable>
           )}
-
 
           {manualOrdering && (
             <View
@@ -362,8 +361,8 @@ SavedListsPanel({
                 value={
                   manualOrderName
                 }
-                placeholder="Name der Reihenfolge"
-                placeholderTextColor="#999999"
+                placeholder={t("mode1.orderNamePlaceholder")}
+                placeholderTextColor={palette.textMuted}
                 onChangeText={
                   onManualOrderNameChange
                 }
@@ -382,11 +381,10 @@ SavedListsPanel({
                     onCancelManualOrdering
                   }
                 >
-                  <Text>
-                    Abbrechen
+                  <Text style={{ color: palette.text }}>
+                    {t("common.cancel")}
                   </Text>
                 </Pressable>
-
 
                 <Pressable
                   style={
@@ -401,7 +399,7 @@ SavedListsPanel({
                       styles.manualOrderSaveText
                     }
                   >
-                    Reihenfolge speichern
+                    {t("mode1.saveOrder")}
                   </Text>
                 </Pressable>
               </View>
@@ -409,7 +407,6 @@ SavedListsPanel({
           )}
         </View>
       )}
-
 
       {savedLists.length ===
       0 ? (
@@ -423,7 +420,7 @@ SavedListsPanel({
               styles.savedEmptyText
             }
           >
-            Noch keine Listen gespeichert.
+            {t("mode1.noSavedLists")}
           </Text>
         </View>
       ) : (
@@ -451,7 +448,7 @@ SavedListsPanel({
                   }
                 >
                   {
-                    savedList.name
+                    getLocalizedListName(savedList.name, savedList.subtype, language)
                   }
                 </Text>
 
@@ -461,7 +458,7 @@ SavedListsPanel({
                   }
                 >
                   {getListLabel(
-                    savedList
+                    savedList, t
                   )}
                   {" · "}
                   {
@@ -469,15 +466,14 @@ SavedListsPanel({
                       .items
                       .length
                   }{" "}
-                  Einträge
+                  {t("mode1.entries")}
 
                   {listIsIncomplete(
                     savedList
                   ) &&
-                    " · Unvollständig"}
+                    ` · ${t("mode1.incomplete")}`}
                 </Text>
               </View>
-
 
               {manualOrdering ? (
                 <View
@@ -512,7 +508,6 @@ SavedListsPanel({
                       ↑
                     </Text>
                   </Pressable>
-
 
                   <Pressable
                     style={[
@@ -565,10 +560,9 @@ SavedListsPanel({
                         styles.openButtonText
                       }
                     >
-                      Öffnen / Bearbeiten
+                      {t("mode1.openEdit")}
                     </Text>
                   </Pressable>
-
 
                   <Pressable
                     style={
@@ -585,7 +579,7 @@ SavedListsPanel({
                         styles.deleteButtonText
                       }
                     >
-                      Löschen
+                      {t("common.delete")}
                     </Text>
                   </Pressable>
                 </View>
@@ -598,16 +592,15 @@ SavedListsPanel({
   );
 }
 
-
-const styles =
-  StyleSheet.create({
+const baseStyles = StyleSheet.create({
     savedListsArea: {
       marginBottom: 18,
     },
 
     savedListsHeading: {
-      fontSize: 20,
-      fontWeight: "700",
+
+      ...typography.sectionTitle,
+
       marginBottom: 10,
     },
 
@@ -616,8 +609,9 @@ const styles =
     },
 
     savedSortHeading: {
-      fontSize: 14,
-      fontWeight: "700",
+
+      ...typography.labelStrong,
+
       marginBottom: 8,
     },
 
@@ -643,8 +637,9 @@ const styles =
     },
 
     savedSortButtonText: {
-      fontSize: 13,
-      fontWeight: "600",
+
+      ...typography.captionStrong,
+
     },
 
     savedSortButtonTextSelected: {
@@ -667,8 +662,9 @@ const styles =
     },
 
     savedOrderDeleteText: {
-      fontSize: 17,
-      fontWeight: "700",
+
+      ...typography.subheading,
+
     },
 
     manualOrderButton: {
@@ -680,7 +676,8 @@ const styles =
     },
 
     manualOrderButtonText: {
-      fontWeight: "700",
+
+      ...typography.button,
     },
 
     manualOrderArea: {
@@ -691,12 +688,14 @@ const styles =
     },
 
     manualOrderInput: {
+
+      ...typography.input,
       borderWidth: 1,
       borderColor: "#dddddd",
       borderRadius: 8,
       paddingHorizontal: 12,
       paddingVertical: 10,
-      fontSize: 15,
+
     },
 
     manualOrderActions: {
@@ -719,8 +718,10 @@ const styles =
     },
 
     manualOrderSaveText: {
+
+      ...typography.button,
       color: "white",
-      fontWeight: "700",
+
     },
 
     manualMoveButtons: {
@@ -738,8 +739,9 @@ const styles =
     },
 
     manualMoveText: {
-      fontSize: 20,
-      fontWeight: "700",
+
+      ...typography.sectionTitle,
+
     },
 
     savedListCard: {
@@ -750,11 +752,14 @@ const styles =
     },
 
     savedListName: {
-      fontSize: 17,
-      fontWeight: "700",
+
+      ...typography.subheading,
+
     },
 
     savedListInfo: {
+
+      ...typography.caption,
       marginTop: 4,
       opacity: 0.6,
     },
@@ -776,8 +781,10 @@ const styles =
     },
 
     openButtonText: {
+
+      ...typography.button,
       color: "white",
-      fontWeight: "700",
+
     },
 
     deleteButton: {
@@ -788,7 +795,8 @@ const styles =
     },
 
     deleteButtonText: {
-      fontWeight: "700",
+
+      ...typography.button,
     },
 
     savedEmptyCard: {
@@ -798,6 +806,8 @@ const styles =
     },
 
     savedEmptyText: {
+
+      ...typography.body,
       textAlign: "center",
       opacity: 0.5,
     },

@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const drawer = fs.readFileSync(path.join(root, 'src/components/navigation/MnemoDrawer.tsx'), 'utf8');
+const translations = fs.readFileSync(path.join(root, 'src/i18n/translations.ts'), 'utf8');
+assert.ok(drawer.includes('<Text style={styles.brand}>{t("navigation.menu")}</Text>'), 'Drawer-Titel muss einen i18n-Key verwenden');
+assert.match(translations, /"navigation\.menu": "Menü"/);
+assert.match(translations, /"navigation\.menu": "Menu"/);
+assert.equal((drawer.match(/>Mnemo<\/Text>/g) || []).length, 3, 'Die Marke bleibt in allen drei Header-Varianten Mnemo');
+assert.match(drawer, /brandOutside\s*\?[\s\S]*?styles\.headerBrandOutside[\s\S]*?: compactNative\s*\?[\s\S]*?styles\.nativeBrand[\s\S]*?: \([\s\S]*?styles\.headerBrand/);
+assert.match(drawer, /left: -drawerOffset, width/);
+assert.match(drawer, /const brandOutside = isDesktop && width >= 1200;/);
+console.log('Vor-C Drawer-Menü: 7 Prüfungen bestanden.');

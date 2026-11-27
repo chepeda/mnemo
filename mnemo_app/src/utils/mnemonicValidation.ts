@@ -1,3 +1,7 @@
+import { getLocalizedListName } from "./listName";
+import { translate } from "../i18n/translations";
+import type { AppLanguage } from "../types/settings";
+import { normalizedMajorSymbol } from "./majorNumberCollisions";
 import type {
     AssociationItem,
     SavedList,
@@ -17,12 +21,12 @@ function normalizeMnemonic(
 
 
 function formatValidationValue(
-  value: string
+  value: string, language: AppLanguage = "de"
 ) {
   if (/^-?\d+$/.test(value)) {
     return Number(
       value
-    ).toLocaleString("de-DE");
+    ).toLocaleString(language === "en" ? "en-US" : "de-DE");
   }
 
   return value;
@@ -30,7 +34,7 @@ function formatValidationValue(
 
 
 function getItemDisplayLabel(
-  item: AssociationItem
+  item: AssociationItem, language: AppLanguage = "de"
 ) {
   const description =
     item.transcription ??
@@ -40,13 +44,13 @@ function getItemDisplayLabel(
     return (
       `${description} ` +
       `(${formatValidationValue(
-        item.value
+        item.value, language
       )})`
     );
   }
 
   return formatValidationValue(
-    item.value
+    item.value, language
   );
 }
 
@@ -57,7 +61,10 @@ export function getMnemonicConflict(
   mnemonic: string,
   currentItems: AssociationItem[],
   savedLists: SavedList[],
-  editingListId: string | null
+  editingListId: string | null,
+  language: AppLanguage = "de",
+  majorSymbols: ReadonlySet<string> = new Set(),
+  listType?: string,
 ): string | null {
   const trimmedMnemonic =
     mnemonic.trim();
@@ -71,6 +78,9 @@ export function getMnemonicConflict(
     return null;
   }
 
+  if (listType === "numbers" && majorSymbols.has(normalizedMajorSymbol(trimmedMnemonic))) {
+    return translate(language, "mode1.conflictMajor", { mnemonic: trimmedMnemonic });
+  }
 
   // Duplikat in aktueller Liste
   for (
@@ -103,13 +113,10 @@ export function getMnemonicConflict(
         continue;
       }
 
-      return (
-        `"${trimmedMnemonic}" wird ` +
-        "in dieser Liste bereits für " +
-        `${getItemDisplayLabel(
-          currentItem
-        )} verwendet.`
-      );
+      return translate(language, "mode1.conflictCurrent", {
+        mnemonic: trimmedMnemonic,
+        value: getItemDisplayLabel(currentItem, language),
+      });
     }
   }
 
@@ -153,13 +160,11 @@ export function getMnemonicConflict(
         continue;
       }
 
-      return (
-        `"${trimmedMnemonic}" wird ` +
-        `bereits in "${savedList.name}" ` +
-        `für ${getItemDisplayLabel(
-          savedItem
-        )} verwendet.`
-      );
+      return translate(language, "mode1.conflictSaved", {
+        mnemonic: trimmedMnemonic,
+        name: getLocalizedListName(savedList.name, savedList.subtype, language),
+        value: getItemDisplayLabel(savedItem, language),
+      });
     }
   }
 
