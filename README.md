@@ -6,6 +6,8 @@
 
 **Development milestone:** `v1.0.1` | **Status:** Functional development prototype | **Implemented:** Mode 1: Symbol Lists
 
+**Portfolio web demonstration:** Planned for Phase E; no public demo URL is available yet.
+
 ## Contents
 
 - [Overview](#overview)
@@ -17,12 +19,13 @@
 - [Technology Stack](#technology-stack)
 - [Architecture](#architecture)
 - [Repository Structure](#repository-structure)
+- [Technical Documentation](#technical-documentation)
 - [Getting Started](#getting-started)
 - [Testing and Quality Assurance](#testing-and-quality-assurance)
 - [Scientific Foundations](#scientific-foundations)
 - [Development Status and Roadmap](#development-status-and-roadmap)
 - [Current Limitations](#current-limitations)
-- [License and Third-Party Resources](#license-and-third-party-resources)
+- [Licence and Third-Party Resources](#licence-and-third-party-resources)
 
 ## Overview
 
@@ -152,7 +155,7 @@ Screenshot integration: add a visible Screenshots section here after obtaining a
 | AI integration | OpenAI SDK and Responses API |
 | Persistence | AsyncStorage, JSON |
 | Styling | React Native StyleSheet, CSS, custom theme system |
-| Testing | Node.js test runner, assertions and mocked dependencies |
+| Testing | Custom Node.js regression runner, assertions and mocked dependencies |
 | Development | npm, Git, GitHub, Expo CLI |
 
 The frontend uses TypeScript with strict type checking. Frontend and backend dependencies are managed separately. Their version requirements and resolved versions are recorded in the respective `package.json` and `package-lock.json` files.
@@ -197,6 +200,7 @@ mnemo/
   README.md
   CHANGELOG.md
   .gitignore
+  docs/                       Technical documentation
   mnemo_app/
     assets/                   Visual resources
     scripts/                  Test runner and regression scripts
@@ -226,9 +230,26 @@ mnemo/
     package-lock.json
 ```
 
+## Technical Documentation
+
+The following technical references describe the application source frozen at `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). They were prepared after that tag and are maintained on the documentation and development branch. Planned extensions are identified separately from existing functionality.
+
+| Document | Purpose |
+|---|---|
+| [System Architecture](docs/ARCHITECTURE.md) | System boundaries, workflows and architectural trade-offs |
+| [Frontend](docs/FRONTEND.md) | Routing, interface components, shared state and editor workflows |
+| [Backend and HTTP API](docs/BACKEND.md) | Server responsibilities, request and response contracts and AI processing |
+| [Data Model and Local Persistence](docs/DATA_MODEL.md) | Record structures, storage keys, consistency and migration boundaries |
+| [Major System](docs/MAJOR_SYSTEM.md) | Phonetic encoding, language profiles, catalogue and manual editing |
+| [Testing and Quality Assurance](docs/TESTING.md) | Test inventory, reproducibility, limitations and release checks |
+| [Development Guide](docs/DEVELOPMENT.md) | Setup, configuration, contribution workflow and troubleshooting |
+| [Technical Roadmap](docs/ROADMAP.md) | Planned milestones, public demo and technical acceptance criteria |
+
+Start with the architecture for a system overview or the development guide to work on the source. Scientific documentation is planned separately; no link to an unpublished document is included here.
+
 ## Getting Started
 
-The current milestone is intended for trusted local development and evaluation, not public hosting.
+The current milestone is intended for trusted local development and evaluation, not public hosting. The planned portfolio web demonstration will require separate build, deployment and acceptance work.
 
 ### Prerequisites
 
@@ -251,7 +272,7 @@ npm ci
 cd ..
 ```
 
-Repository access is required while the repository remains private. To reproduce the frozen source rather than the latest development branch, run `git checkout v1.0.1` after cloning and before installing dependencies. The README was prepared after that tag.
+Repository access is required while the repository remains private. To work with the current development documentation, use `git switch develop` after cloning. To reproduce the frozen application source, use `git checkout --detach v1.0.1` instead, before installing dependencies. The root README and the technical documentation were prepared after that tag and are not included in the frozen source tree. Save or commit local changes before switching branches.
 
 ### 2. Configure Environment Variables
 
@@ -346,6 +367,8 @@ After installing dependencies, run the following commands from `mnemo_app/`:
 npm test
 ```
 
+When reproducing the documented run on Node.js 22.16.0, enable type stripping with `NODE_OPTIONS=--experimental-strip-types npm test` in Git Bash. Without that option, four Major scripts fail while loading TypeScript syntax. Newer compatible runtimes may not require the flag. See [Testing and Quality Assurance](docs/TESTING.md) for the runtime details, both recorded results and PowerShell instructions.
+
 To run groups separately:
 
 ```bash
@@ -415,7 +438,8 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 
 | Milestone | Objective |
 |---|---|
-| Documentation and repository preparation | Prepare technical and scientific documentation and public repository access. |
+| Documentation | Prepare technical and scientific documentation. |
+| Public repository and portfolio web demonstration (Phase E) | Review the repository and publish a verified, appropriately secured web demo. |
 | Scientific study design | Define research questions, hypotheses, conditions and outcome measures. |
 | Mode 2: Training | Implement retrieval exercises, distributed practice and application tasks. |
 | Research version preparation | Establish a stable, reproducible version for research. |
@@ -426,7 +450,13 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 | Beta testing | Evaluate usability and functionality with external users. |
 | Public launch | Prepare broader availability and distribution. |
 
-The roadmap is a development direction, not a commitment to release dates. Research findings, technical requirements and user needs may change its scope or sequence.
+The roadmap is a development direction, not a commitment to release dates. Research findings, technical requirements and user needs may change its scope or sequence. See the [technical roadmap](docs/ROADMAP.md) for dependencies and proposed acceptance criteria.
+
+### Planned Portfolio Web Demonstration
+
+Phase E aims to make the implemented application accessible in a browser without local installation, for portfolio readers and potential technical or research collaborators. This is a prototype demonstration, distinct from the later research version and production release. A static Expo web export can provide local Major System functionality and settings, but new ordinary templates currently require the backend. Live AI generation, if enabled, will require a separately verified and protected service with enforceable usage and cost controls. A restricted demonstration without live AI is an acceptable alternative.
+
+The hosting provider, demo scope and URL remain undecided. No public deployment or verified web export is claimed for the current milestone. The actual demo link and available functionality will be added after Phase E acceptance. See the [development guide](docs/DEVELOPMENT.md) and [demo verification criteria](docs/TESTING.md) for preparation.
 
 ## Current Limitations
 
@@ -435,10 +465,10 @@ The roadmap is a development direction, not a commitment to release dates. Resea
 - Offline functionality is partial. New regular templates require the backend and AI generation requires external service access.
 - AI suggestions vary in suitability and distinctiveness. Users can review and edit them.
 - The Major catalogue is not independently linguistically validated. Phonetic rules and pronunciation data do not cover every word or dialect; manual review remains important.
-- Production security, automated device testing and systematic performance and coverage measurements are outstanding. The current application is not production-ready.
+- Production security, automated device testing and systematic performance and coverage measurements are outstanding. The current application is not production-ready. The public portfolio demo has not yet been deployed or accepted.
 - The effectiveness of Mnemo itself has not yet been established through controlled research. The planned pilot study is a first investigation, not a guarantee of positive findings or definitive validation.
 
-## License and Third-Party Resources
+## Licence and Third-Party Resources
 
 A project-wide licence for Mnemo has not yet been established. Its licensing status and third-party obligations are to be reviewed before public repository publication. This README does not grant an additional licence to the project source code.
 

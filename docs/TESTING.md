@@ -1,0 +1,276 @@
+# Testing and quality assurance
+
+Technical reference: Mnemo v1.0.1 (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document describes the frozen implementation and identifies proposed verification work for later milestones. It is not a certification of production readiness or learning effectiveness.
+
+## 1. Scope and testing approach
+
+Mnemo uses a custom Node.js regression suite rather than a dedicated test framework. The suite combines functional assertions, simulated integration scenarios, source structure checks and selected TypeScript compilation checks. It is designed to run without launching Expo, opening a browser, starting a live HTTP server or consuming OpenAI credits.
+
+The architectural context is described in [ARCHITECTURE.md](ARCHITECTURE.md), with subsystem details in [FRONTEND.md](FRONTEND.md), [BACKEND.md](BACKEND.md), [DATA_MODEL.md](DATA_MODEL.md) and [MAJOR_SYSTEM.md](MAJOR_SYSTEM.md).
+
+| Method | Implementation | Evidence provided |
+| --- | --- | --- |
+| Functional checks | Node assertions against real utility and service functions | Behaviour for selected inputs |
+| Simulated integration | In-memory storage, mocked imports, fake React state and API handlers where appropriate | Cooperation of selected modules under controlled conditions |
+| Static source checks | Source text, regular expressions and TypeScript syntax trees | Presence or absence of specified implementation structures |
+| Geometry and contrast checks | Arithmetic using layout or palette values | Selected layout relationships and colour contrast ratios, not rendered appearance |
+| TypeScript checks | Selected compilation or transpilation within scripts, and a separate project-wide compiler invocation | Selected type or syntax properties; transpilation alone is not full type checking |
+
+A script may use more than one method. The historical name `e2e` denotes a simulated workflow in this suite, not a browser-driven end-to-end test. Test results count executed scripts rather than assertions, statements or branches covered. A passing static check does not establish runtime correctness, nor does a test of a mocked dependency establish its behaviour on a real device.
+
+## 2. Running the regression suite
+
+Keep `mnemo_app/` and `mnemo_server/` as sibling directories. Some frontend scripts read or execute backend source. Install the committed dependencies for both packages with `npm ci` before normal development testing. See the [README](../README.md) for setup. The frontend lockfile specifies TypeScript 6.0.3; the frozen React Native and OpenAI dependencies also impose Node.js engine requirements. Node.js 24 LTS (24.3 or newer within that major) is a recommended development baseline, not a runtime verified by this documentation run.
+
+From the repository root:
+
+```bash
+cd mnemo_app
+npm test
+```
+
+Run an individual group from the same directory:
+
+```bash
+npm run test:frontend
+npm run test:backend
+```
+
+Run a specific script, for example:
+
+```bash
+node scripts/test-major-manual-defaults.cjs
+```
+
+The backend package's own `npm test` command is a placeholder that exits unsuccessfully. Use the frontend runner above, or invoke `node test-api-routes.mjs` from `mnemo_server/` to execute the standalone route check.
+
+### TypeScript runtime compatibility
+
+Some Major tests directly load `.ts` modules. The central runner uses the current Node executable but does not explicitly add type-stripping flags. In Node.js 22.16.0 the default invocation fails on TypeScript syntax in four such scripts. Enable type stripping for the runner and its child processes when reproducing the suite on that runtime. For Git Bash:
+
+```bash
+NODE_OPTIONS=--experimental-strip-types npm test
+```
+
+For PowerShell, use a dedicated terminal session or restore any pre-existing `NODE_OPTIONS` value afterwards:
+
+```powershell
+$env:NODE_OPTIONS = '--experimental-strip-types'
+npm test
+Remove-Item Env:NODE_OPTIONS
+```
+
+For a single direct TypeScript test:
+
+```bash
+node --experimental-strip-types scripts/test-major-phonetics.cjs
+```
+
+The flag is an environment-specific compatibility measure, not a correction of the application logic. On a newer runtime with type stripping enabled by default it may be unnecessary. Node versions and dependency versions should be recorded alongside test results. Do not confuse experimental type stripping with TypeScript type checking.
+
+### Separate project-wide type check
+
+From `mnemo_app/`, after installing dependencies:
+
+```bash
+npx --no-install tsc --noEmit
+```
+
+The central runner does not execute this command automatically. The repository also contains an `expo lint` script, but linting is not part of the documented regression result. Build, lint and compiler results must be reported separately.
+
+## 3. Runner design and diagnostics
+
+The central entry point is [run-tests.cjs](../mnemo_app/scripts/run-tests.cjs). The npm commands are declared in the [frontend package manifest](../mnemo_app/package.json).
+
+```mermaid
+flowchart TD
+    A[npm test] --> B[Select all or one group]
+    B --> C[Discover and sort test scripts]
+    C --> D{Historical aggregate?}
+    D -->|Yes| E[Record intentional skip]
+    D -->|No| F[Spawn isolated Node process]
+    F --> G[Write individual log]
+    G --> H{Exit status and process error}
+    H -->|Success| I[Record pass]
+    H -->|Failure| J[Record failure]
+    E --> K[Combined summary after all scripts]
+    I --> K
+    J --> K
+```
+
+The runner accepts `all`, `frontend` or `backend` (default `all`). It discovers regular files matching `test-*.cjs` in `mnemo_app/scripts/` and `test-*.mjs` in `mnemo_server/`. It sorts filenames and runs the frontend group before the backend group in the combined invocation. Each child has its expected package working directory. Execution is sequential, with a 120-second timeout and a 16 MiB output buffer per script. The child process inherits the environment; the runner is not a security sandbox.
+
+The runner intentionally skips `test-b7-all.cjs`, an older aggregate of eight scripts which the main runner already discovers individually. This avoids counting repeated execution as additional evidence. A new matching script is included automatically unless explicitly excluded. Non-test maintenance and patch scripts are not part of this discovery rule.
+
+For each executed script the runner writes captured standard output, standard error and any process error or signal to a file in a newly created `mnemo-tests-*` directory under the operating system's temporary directory. Console output identifies `PASS`, `FAIL` or `SKIP`, and long failure messages are shortened with a pointer to the full log. The summary prints counts and the log directory. The process exits with status 1 for failures, 0 otherwise, and 2 for invalid runner arguments. An empty selected group also counts as a failure.
+
+When a test fails, preserve the log, check runtime and dependency versions, reproduce the affected script from its expected working directory, distinguish an environment error from an assertion failure, investigate the source and repeat the complete suite after a fix. Do not change assertions simply to achieve a passing result. A deliberate behaviour change requires corresponding test and documentation changes. Temporary logs are diagnostic material, not files that should be automatically committed.
+
+## 4. Main functional areas
+
+Normal list tests exercise selected inheritance modes, propagation and persistence transformations. The A7 script compiles selected utility and save-service modules into a temporary directory, then applies assertions. The clear and keep-list scripts exercise selected controller behaviour through substitutes for runtime dependencies. Parallel regeneration is checked through static wiring assertions; simultaneous real requests and race conditions remain to be tested.
+
+Internationalisation tests check German and English translations, persisted language selection, list labels, unmodified personal mnemonic words, and forwarding of the generation language. The B6 and B7 scripts use mocked server and OpenAI behaviour. B7 exercises full generation, individual regeneration, pair generation and partner generation in both languages, as well as legacy request compatibility and language input normalisation. These checks neither establish actual model output quality nor prove network interoperability.
+
+Major System tests cover selected sound encodings, custom assignments, the bundled catalogue, manual entries, duplicate checks, initialisation, language fallback, navigation and removal of obsolete AI paths. Some tests load local TypeScript functions directly, while others transpile code and supply in-memory storage or check the source. Passing the tests is not an independent linguistic review of every catalogue word.
+
+Navigation, help, visual design and informational page tests check source wiring, translation coverage, content structure, palette calculations and selected geometry. They do not launch or render the Expo application. Some historical scripts intentionally preserve checks for legacy source files or revised features; removal of such files needs a corresponding review of the test's purpose.
+
+## 5. Backend and API verification
+
+The standalone [backend test](../mnemo_server/test-api-routes.mjs) evaluates the server source in a VM context with fake Express registration, a dummy credential and an OpenAI substitute that throws if called. It asserts the complete set of six regular routes, the absence of obsolete Major backend paths and files, the health response, non-empty templates for each supported subtype and a 400 response for an unknown subtype. It asserts that no OpenAI request was made.
+
+The standalone script registers all four POST handlers but invokes only the two GET handler types. The B6 and B7 frontend scripts additionally simulate POST processing. The API contract is documented in [BACKEND.md](BACKEND.md). Neither method opens a real socket, runs actual Express middleware or measures production network behaviour. The tests do not verify deployment configuration, TLS, CORS enforcement by browsers, quota controls, real SDK behaviour or model availability.
+
+The absence of real credentials and network requests is deliberate. Normal test runs must not need a paid API key. Future live integration checks should be separately opt-in, bounded by cost limits and performed in an isolated environment.
+
+## 6. Test inventory
+
+The following inventory is grouped by primary purpose or historical filename family, not by mutually exclusive testing technique. All frontend entries are located in `mnemo_app/scripts/`; the backend entry is in `mnemo_server/`. The runner remains the authoritative discovery mechanism.
+
+### Inheritance and language (9 scripts)
+
+- [`test-a7-inheritance.cjs`](../mnemo_app/scripts/test-a7-inheritance.cjs)
+- [`test-b1-i18n.cjs`](../mnemo_app/scripts/test-b1-i18n.cjs)
+- [`test-b2-language.cjs`](../mnemo_app/scripts/test-b2-language.cjs)
+- [`test-b3-navigation.cjs`](../mnemo_app/scripts/test-b3-navigation.cjs)
+- [`test-b4-editor.cjs`](../mnemo_app/scripts/test-b4-editor.cjs)
+- [`test-b5-names-science.cjs`](../mnemo_app/scripts/test-b5-names-science.cjs)
+- [`test-b6-ai-language.cjs`](../mnemo_app/scripts/test-b6-ai-language.cjs)
+- [`test-b7-all.cjs`](../mnemo_app/scripts/test-b7-all.cjs) (intentionally skipped aggregate)
+- [`test-b7-language-e2e.cjs`](../mnemo_app/scripts/test-b7-language-e2e.cjs)
+
+### Information pages and learning method (14 scripts)
+
+- [`test-about-learning-method-3-modes.cjs`](../mnemo_app/scripts/test-about-learning-method-3-modes.cjs)
+- [`test-about-menureihenfolge.cjs`](../mnemo_app/scripts/test-about-menureihenfolge.cjs)
+- [`test-about-method-accordions.cjs`](../mnemo_app/scripts/test-about-method-accordions.cjs)
+- [`test-about-method-ohne-demo.cjs`](../mnemo_app/scripts/test-about-method-ohne-demo.cjs)
+- [`test-about-project-cleanup.cjs`](../mnemo_app/scripts/test-about-project-cleanup.cjs)
+- [`test-about-project-de.cjs`](../mnemo_app/scripts/test-about-project-de.cjs)
+- [`test-about-projektmission.cjs`](../mnemo_app/scripts/test-about-projektmission.cjs)
+- [`test-i1-about-navigation.cjs`](../mnemo_app/scripts/test-i1-about-navigation.cjs)
+- [`test-i2-learning-method.cjs`](../mnemo_app/scripts/test-i2-learning-method.cjs)
+- [`test-i3-research.cjs`](../mnemo_app/scripts/test-i3-research.cjs)
+- [`test-i4-project.cjs`](../mnemo_app/scripts/test-i4-project.cjs)
+- [`test-i5-about-final.cjs`](../mnemo_app/scripts/test-i5-about-final.cjs)
+- [`test-method-intro-v2.cjs`](../mnemo_app/scripts/test-method-intro-v2.cjs)
+- [`test-method-principles-overview.cjs`](../mnemo_app/scripts/test-method-principles-overview.cjs)
+
+### Contextual help (5 scripts)
+
+- [`test-h1-help.cjs`](../mnemo_app/scripts/test-h1-help.cjs)
+- [`test-h2-help.cjs`](../mnemo_app/scripts/test-h2-help.cjs)
+- [`test-h3-help.cjs`](../mnemo_app/scripts/test-h3-help.cjs)
+- [`test-h4-help.cjs`](../mnemo_app/scripts/test-h4-help.cjs)
+- [`test-h5-responsive-help.cjs`](../mnemo_app/scripts/test-h5-responsive-help.cjs)
+
+### Major System (11 scripts)
+
+- [`test-major-counter.cjs`](../mnemo_app/scripts/test-major-counter.cjs)
+- [`test-major-default-catalog.cjs`](../mnemo_app/scripts/test-major-default-catalog.cjs)
+- [`test-major-integration.cjs`](../mnemo_app/scripts/test-major-integration.cjs)
+- [`test-major-lexicon.cjs`](../mnemo_app/scripts/test-major-lexicon.cjs)
+- [`test-major-manual-defaults.cjs`](../mnemo_app/scripts/test-major-manual-defaults.cjs)
+- [`test-major-no-ai.cjs`](../mnemo_app/scripts/test-major-no-ai.cjs)
+- [`test-major-phonetics.cjs`](../mnemo_app/scripts/test-major-phonetics.cjs)
+- [`test-major-return-navigation.cjs`](../mnemo_app/scripts/test-major-return-navigation.cjs)
+- [`test-major-root-category.cjs`](../mnemo_app/scripts/test-major-root-category.cjs)
+- [`test-major-secondary-language.cjs`](../mnemo_app/scripts/test-major-secondary-language.cjs)
+- [`test-major-ux.cjs`](../mnemo_app/scripts/test-major-ux.cjs)
+
+### Normal editor and native layout (4 scripts)
+
+- [`test-mode1-parallel-new.cjs`](../mnemo_app/scripts/test-mode1-parallel-new.cjs)
+- [`test-native-mnemonic-actions.cjs`](../mnemo_app/scripts/test-native-mnemonic-actions.cjs)
+- [`test-native-mobile-layout.cjs`](../mnemo_app/scripts/test-native-mobile-layout.cjs)
+- [`test-native-symbol-first.cjs`](../mnemo_app/scripts/test-native-symbol-first.cjs)
+
+### Pre-release interface and controller regressions (23 scripts)
+
+- [`test-pre-c-back-to-top.cjs`](../mnemo_app/scripts/test-pre-c-back-to-top.cjs)
+- [`test-pre-c-brand-drawer-spacing.cjs`](../mnemo_app/scripts/test-pre-c-brand-drawer-spacing.cjs)
+- [`test-pre-c-brand-editor-alignment.cjs`](../mnemo_app/scripts/test-pre-c-brand-editor-alignment.cjs)
+- [`test-pre-c-brand-fixed-x.cjs`](../mnemo_app/scripts/test-pre-c-brand-fixed-x.cjs)
+- [`test-pre-c-brand-position.cjs`](../mnemo_app/scripts/test-pre-c-brand-position.cjs)
+- [`test-pre-c-brand-responsive.cjs`](../mnemo_app/scripts/test-pre-c-brand-responsive.cjs)
+- [`test-pre-c-brand-safe-layout.cjs`](../mnemo_app/scripts/test-pre-c-brand-safe-layout.cjs)
+- [`test-pre-c-brand-upright-list-heading.cjs`](../mnemo_app/scripts/test-pre-c-brand-upright-list-heading.cjs)
+- [`test-pre-c-clear.cjs`](../mnemo_app/scripts/test-pre-c-clear.cjs)
+- [`test-pre-c-drawer-auto-path.cjs`](../mnemo_app/scripts/test-pre-c-drawer-auto-path.cjs)
+- [`test-pre-c-drawer-menu.cjs`](../mnemo_app/scripts/test-pre-c-drawer-menu.cjs)
+- [`test-pre-c-drawer-only.cjs`](../mnemo_app/scripts/test-pre-c-drawer-only.cjs)
+- [`test-pre-c-drawer-tree.cjs`](../mnemo_app/scripts/test-pre-c-drawer-tree.cjs)
+- [`test-pre-c-editor-header-scroll.cjs`](../mnemo_app/scripts/test-pre-c-editor-header-scroll.cjs)
+- [`test-pre-c-keep-list.cjs`](../mnemo_app/scripts/test-pre-c-keep-list.cjs)
+- [`test-pre-c-list-heading.cjs`](../mnemo_app/scripts/test-pre-c-list-heading.cjs)
+- [`test-pre-c-listtype-collapse.cjs`](../mnemo_app/scripts/test-pre-c-listtype-collapse.cjs)
+- [`test-pre-c-scroll-active-list-title.cjs`](../mnemo_app/scripts/test-pre-c-scroll-active-list-title.cjs)
+- [`test-pre-c-scrollbars.cjs`](../mnemo_app/scripts/test-pre-c-scrollbars.cjs)
+- [`test-pre-c-start-collapsed.cjs`](../mnemo_app/scripts/test-pre-c-start-collapsed.cjs)
+- [`test-pre-c-symbol-types-scroll.cjs`](../mnemo_app/scripts/test-pre-c-symbol-types-scroll.cjs)
+- [`test-pre-c-themes.cjs`](../mnemo_app/scripts/test-pre-c-themes.cjs)
+- [`test-pre-c-typography.cjs`](../mnemo_app/scripts/test-pre-c-typography.cjs)
+
+### Backend (1 script)
+
+- [`test-api-routes.mjs`](../mnemo_server/test-api-routes.mjs)
+
+## 7. Documented results and reproducibility
+
+The v1.0.1 baseline recorded in the README is 65 frontend passes, one backend pass, zero failures and one intentional skip. A separate local type check was reported during the original freeze. The D3.6 documentation test run used a temporary checkout restored from the verified backup bundle, not the live development branch.
+
+The review environment uses Node.js 22.16.0 and globally available TypeScript 5.8.3 (`NODE_PATH` resolves the global package). No fresh `npm ci` installation was performed. Two invocations distinguish runtime compatibility from application assertions:
+
+| Invocation | Frontend passed | Backend passed | Failed | Skipped | Exit code |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `npm test` | 61 | 1 | 4 | 1 | 1 |
+| `NODE_OPTIONS=--experimental-strip-types npm test` | 65 | 1 | 0 | 1 | 0 |
+
+The first invocation failed before assertions in `test-major-default-catalog.cjs`, `test-major-integration.cjs`, `test-major-lexicon.cjs` and `test-major-phonetics.cjs`, with a syntax error at TypeScript type imports. All four passed when type stripping was enabled, without changing the source. The repeated suite therefore reproduces the documented baseline with the explicit runtime option. This does not establish that an unconfigured invocation passes on every supported runtime.
+
+No new project-wide TypeScript check, dependency installation, lint run, browser build, native build or live API test was performed in this review. The original freeze result and this repeat run are separate pieces of evidence. No code coverage percentage has been measured. The backup checksums and Git object integrity were verified before the run; the temporary checkout remained unchanged.
+
+For future milestone verification, record the exact commit, runtime and compiler versions, dependency installation method, commands and options, exit status, script counts, skipped scripts with reasons, and any relevant manual checks. Keep environment-specific failures visible rather than silently replacing their results with a successful retry.
+
+## 8. Verification priorities for the public web demonstration
+
+The planned Phase E portfolio demonstration requires additional checks before publication. The following is a proposed acceptance checklist, not a record of completed tests. The demo scope and hosting provider remain undecided.
+
+| Area | Required verification before publication |
+| --- | --- |
+| Reproducible web export | Install locked dependencies, run the separate compiler check and export with `npx expo export --platform web`; inspect the output and serve it through an appropriate HTTP server |
+| Navigation and assets | Open the deployed root and direct routes, refresh pages, test navigation, fonts, icons and resource paths under the chosen hosting base path |
+| Responsive interface | Test narrow and wide browser viewports, mobile browsers, scrolling, drawer, keyboard and touch interactions, help overlays and all four themes |
+| Normal list workflow | Open representative templates, edit, add, remove and clear entries, switch lists, check inheritance and reopen saved data; test generation only if enabled in the demo |
+| Major workflow | Check initial provisioning, language selection, assignments, manual warnings, collisions, block restoration and persistence without an API connection |
+| Browser persistence | Verify reloads, fresh browser profiles, private mode where applicable, multiple tabs, navigation during pending saves and behaviour following updates; do not use personal learning data as a fixture |
+| Failure handling | Exercise unreachable backend, rejected requests, malformed responses, interruption and retry; clearly communicate unavailable demo functionality |
+| Public backend (if enabled) | Verify HTTPS, server-side credentials, request limits, access controls, concurrency limits, enforceable usage and cost quotas, CORS and failure responses; test with controlled traffic and simulated upstream calls first |
+| Public artefact | Inspect built client assets for unintended secrets and personal data, verify the actual demo URL and document its scope and limitations in the README |
+| Accessibility and performance | Check keyboard navigation, focus, labels, zoom and contrast; measure initial load and large-list interaction on representative devices |
+
+Do not expose the frozen backend unchanged. A restricted or static demonstration with clearly labelled examples is a valid alternative if public AI generation cannot be safely bounded. A successful local export is necessary but does not itself verify a hosted deployment.
+
+## 9. Future test strategy and release gates
+
+Continuous integration is not configured in the frozen repository. Phase E should establish a reproducible workflow using an explicitly selected compatible Node runtime and locked dependencies, running the regression suite and the separate TypeScript check. Add web export verification and retain relevant failure logs. No OpenAI credential should be necessary for the standard CI job. Deployments should depend on the relevant verification results, with manual acceptance checks where automation is absent. The exact CI and deployment configuration is a later implementation decision.
+
+Further improvements include runtime component tests for user interactions, real HTTP integration with a stubbed AI provider, automated browser workflows, native device smoke tests, deliberate concurrency and persistence failure scenarios, accessibility checks, dependency and secret scanning, and performance measurements. Coverage measurement can help identify untested branches, but should complement risk-based testing rather than become a substitute for meaningful assertions. Review historical source checks when refactoring so that tests express stable behaviour where practical rather than incidental file structure.
+
+Additional learning modes, mnemonic categories, learning list types and language-combination-specific Major catalogues will require new tests of their own. Future catalogue tests should validate the supported domain, completeness, language metadata, encoding and declared exceptions, provenance and collision behaviour while keeping linguistic quality review separate. Accounts and synchronisation will require authorisation, migration, conflict resolution, recovery and data isolation tests. Training and Dreamscapes will require tests for their respective data models and workflows when their specifications are established.
+
+For research milestones, freeze the tested commit and relevant catalogue and protocol versions, define reproducible trial conditions and verify any research data collection against the agreed study protocol. Software verification cannot establish that Mnemo improves memory performance. Controlled empirical evaluation and research ethics and data protection requirements are separate workstreams.
+
+A sensible future release gate combines a known source revision, successful required automated checks, an explicit review of unresolved defects and risks, documented deployment configuration and manual acceptance on the intended platforms. Criteria must be defined for each milestone; a portfolio demonstration is not equivalent to a commercial production release.
+
+## 10. Implementation references
+
+- [Frontend package and commands](../mnemo_app/package.json) and [lockfile](../mnemo_app/package-lock.json)
+- [TypeScript configuration](../mnemo_app/tsconfig.json)
+- [Regression runner](../mnemo_app/scripts/run-tests.cjs)
+- [Backend package](../mnemo_server/package.json) and [standalone API test](../mnemo_server/test-api-routes.mjs)
+- [Changelog](../CHANGELOG.md)
+- [Project README](../README.md)
+
+The inventory and runner above describe the source at v1.0.1. Update this document when test commands, supported runtimes, coverage boundaries or release requirements change.
