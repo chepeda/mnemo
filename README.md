@@ -200,7 +200,7 @@ mnemo/
   README.md
   CHANGELOG.md
   .gitignore
-  docs/                       Technical documentation
+  docs/                       Technical and scientific documentation
   mnemo_app/
     assets/                   Visual resources
     scripts/                  Test runner and regression scripts
@@ -245,7 +245,7 @@ The following technical references describe the application source frozen at `v1
 | [Development Guide](docs/DEVELOPMENT.md) | Setup, configuration, contribution workflow and troubleshooting |
 | [Technical Roadmap](docs/ROADMAP.md) | Planned milestones, public demo and technical acceptance criteria |
 
-Start with the architecture for a system overview or the development guide to work on the source. Scientific documentation is planned separately; no link to an unpublished document is included here.
+Start with the architecture for a system overview or the development guide to work on the source. For the conceptual foundations and evidence review, see the [scientific documentation](#scientific-foundations) below.
 
 ## Getting Started
 
@@ -400,6 +400,15 @@ Mnemo is a research-informed application. Its design draws on cognitive psycholo
 
 Research supports retrieval practice and distributed practice across a range of learning conditions. Studies of imagery, peg systems, phonetic mnemonics and narrative or spatial strategies provide more task-specific findings. Research on supplied phonetic code words is particularly relevant to the planned language-combination-specific Major System catalogues, but does not validate Mnemo's actual catalogue contents. The classical method of loci provides a relevant research foundation for Dreamscapes; a recent meta-analysis also highlights limitations in the quality of existing evidence.
 
+### Scientific Documentation
+
+| Document | Purpose |
+|---|---|
+| [Learning Methods](docs/LEARNING_METHODS.md) | Scientific terminology, mnemonic encoding, application modes and worked learning examples |
+| [Research](docs/RESEARCH.md) | Narrative evidence review, methodological limitations, reference register and candidate research questions |
+
+The documents distinguish existing functionality from planned training and Dreamscapes, and research on constituent methods from untested Mnemo outcomes. They include a proposed research direction using a defined scientific learning list. The pilot protocol remains to be determined in Phase F.
+
 ### Selected Scientific References
 
 | Publication | Research area |
@@ -408,6 +417,7 @@ Research supports retrieval practice and distributed practice across a range of 
 | [Bower (1970)](https://doi.org/10.1016/S0022-5371(70)80096-2) | Relational imagery and associative learning |
 | [Roediger (1980)](https://doi.org/10.1037/0278-7393.6.5.558) | Peg systems, linking methods and ordered recall |
 | [Patton et al. (1991)](https://doi.org/10.1002/acp.2350050207) | Supplied and self-generated phonetic mnemonic words |
+| [Pan et al. (2023)](https://doi.org/10.1038/s41539-023-00177-8) | Intensive digit-image mnemonic training and limited transfer |
 | [Ericsson et al. (1980)](https://doi.org/10.1126/science.7375930) | Numerical memory training and encoding strategies |
 | [Bower and Clark (1969)](https://doi.org/10.3758/BF03332778) | Narrative organisation and serial recall |
 | [Dresler et al. (2017)](https://doi.org/10.1016/j.neuron.2017.02.003) | Mnemonic training and spatial memory |
@@ -415,6 +425,8 @@ Research supports retrieval practice and distributed practice across a range of 
 | [Roediger and Karpicke (2006)](https://doi.org/10.1111/j.1467-9280.2006.01693.x) | Retrieval practice and long-term retention |
 | [Cepeda et al. (2006)](https://doi.org/10.1037/0033-2909.132.3.354) | Distributed practice and retention intervals |
 | [Dunlosky et al. (2013)](https://doi.org/10.1177/1529100612453266) | Comparative review of learning techniques |
+| [Latimier et al. (2021)](https://doi.org/10.1007/s10648-020-09572-8) | Spacing retrieval practice and comparing schedules |
+| [Tullis and Zhang (2026)](https://doi.org/10.1037/xap0000544) | Retrieval practice and mnemonic generation in chemistry learning |
 
 This selection is illustrative, not a systematic literature review. Mnemo has not yet undergone controlled empirical evaluation. Future research aims to investigate the acquisition, retention and application of personal mnemonic associations and the benefits and limitations of integrating these approaches in a digital environment. Automated software tests do not establish learning effectiveness.
 
