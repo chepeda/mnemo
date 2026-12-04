@@ -12,7 +12,7 @@ const SETTINGS_STORAGE_KEY = "@mnemo_app_settings_v1";
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   inheritanceMode: "custom",
-  language: "de",
+  language: "en",
   theme: "nightBlue",
   majorSystemEnabled: false,
   majorSystemLanguage: "de",

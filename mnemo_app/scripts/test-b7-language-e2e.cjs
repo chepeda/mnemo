@@ -117,8 +117,8 @@ function mockServer(startMockServer) {
   const settings = loadTs('src/services/settingsStorage.ts', {
     '@react-native-async-storage/async-storage': { __esModule: true, default: asyncStorage },
   }, { console });
-  await check('First launch uses DE + custom inheritance', async () => {
-    assert.equal(JSON.stringify(await settings.loadAppSettings()), JSON.stringify({ inheritanceMode: 'custom', language: 'de', theme: 'nightBlue', majorSystemEnabled: false, majorSystemLanguage: 'de', majorSystemSecondaryLanguage: null }));
+  await check('First launch uses EN + custom inheritance', async () => {
+    assert.equal(JSON.stringify(await settings.loadAppSettings()), JSON.stringify({ inheritanceMode: 'custom', language: 'en', theme: 'nightBlue', majorSystemEnabled: false, majorSystemLanguage: 'de', majorSystemSecondaryLanguage: null }));
   });
   await check('EN and inheritance persist across simulated restart', async () => {
     await settings.saveAppSettings({ ...(await settings.loadAppSettings()), language: 'en', inheritanceMode: 'allOff' });
@@ -135,7 +135,7 @@ function mockServer(startMockServer) {
   await check('Invalid stored language is normalized safely', async () => {
     settingsPayload = JSON.stringify({ language: 'invalid', inheritanceMode: 'allOn' });
     const recovered = await settings.loadAppSettings();
-    assert.equal(recovered.language, 'de');
+    assert.equal(recovered.language, 'en');
     assert.equal(recovered.inheritanceMode, 'allOn');
   });
 

@@ -69,16 +69,16 @@ function compileCommonJs(relativePath, moduleOverrides = {}) {
   const storage = compileCommonJs("src/services/settingsStorage.ts", {
     "@react-native-async-storage/async-storage": { __esModule: true, default: mockStorage },
   });
-  await check("Standardwerte bleiben unverändert", async () => {
-    assert.deepEqual(await storage.loadAppSettings(), { inheritanceMode: "custom", language: "de", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
+  await check("Englisch ist die Standardsprache für neue Nutzer", async () => {
+    assert.deepEqual(await storage.loadAppSettings(), { inheritanceMode: "custom", language: "en", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
   });
-  await check("Englisch und globale Vererbung werden zusammen gespeichert", async () => {
-    await storage.saveAppSettings({ ...(await storage.loadAppSettings()), language: "en", inheritanceMode: "allOff" });
-    assert.deepEqual(await storage.loadAppSettings(), { inheritanceMode: "allOff", language: "en", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
+  await check("Deutsch und globale Vererbung werden zusammen gespeichert", async () => {
+    await storage.saveAppSettings({ ...(await storage.loadAppSettings()), language: "de", inheritanceMode: "allOff" });
+    assert.deepEqual(await storage.loadAppSettings(), { inheritanceMode: "allOff", language: "de", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
   });
-  await check("Ungültige Sprache fällt sicher auf Deutsch zurück", async () => {
+  await check("Ungültige Sprache fällt sicher auf Englisch zurück", async () => {
     memory = JSON.stringify({ language: "xx", inheritanceMode: "allOn" });
-    assert.deepEqual(await storage.loadAppSettings(), { language: "de", inheritanceMode: "allOn", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
+    assert.deepEqual(await storage.loadAppSettings(), { language: "en", inheritanceMode: "allOn", theme: "nightBlue", majorSystemEnabled: false, majorSystemLanguage: "de", majorSystemSecondaryLanguage: null });
   });
   await check("Sprachauswahl ist mit dem gespeicherten Setting verbunden", () => {
     const source = fs.readFileSync(path.join(root, "src/app/settings.tsx"), "utf8");
