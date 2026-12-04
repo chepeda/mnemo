@@ -58,6 +58,8 @@ export function readRuntimeConfig(env, largestList) {
   if (!["development", "test", "production"].includes(mode)) invalid("NODE_ENV", "must be development, test or production");
   const production = mode === "production";
   const port = integer(env, "PORT", 3001, 1, 65535);
+  const host = env.BIND_HOST;
+  if (host !== undefined && !isIP(host)) invalid("BIND_HOST", "must be an IP address");
   if (env.AI_ENABLED !== undefined && !["true", "false"].includes(env.AI_ENABLED)) {
     invalid("AI_ENABLED", "must be true or false");
   }
@@ -88,7 +90,7 @@ export function readRuntimeConfig(env, largestList) {
     invalid("RATE_AI", "must be at most half the health and template limits in production with AI enabled");
   }
   return {
-    port, apiKey, ai,
+    port, host, apiKey, ai,
     origins: allowedOrigins(env.ALLOWED_ORIGINS, production),
     trustedProxies: trustedProxies(env.TRUSTED_PROXIES),
     limits: {

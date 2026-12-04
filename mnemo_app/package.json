@@ -44,6 +44,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build:web": "node scripts/web-build.mjs build hosted",
+    "build:web:local": "node scripts/web-build.mjs build local",
+    "verify:web": "node scripts/web-build.mjs verify hosted",
+    "verify:web:local": "node scripts/web-build.mjs verify local",
+    "preview:web": "node scripts/web-preview.mjs",
     "lint": "expo lint"
   },
   "private": true

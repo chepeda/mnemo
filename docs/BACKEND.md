@@ -32,12 +32,12 @@ The backend is separately managed from the Expo frontend. The client HTTP adapte
 
 ## 2. Runtime configuration
 
-From the repository root, install the backend dependencies with `cd mnemo_server && npm ci`. Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` for local work and fill in `OPENAI_API_KEY` there. For hosting, set it in the server's private environment. Environment values supplied by the host take precedence over the local file.
+From the repository root, install the backend dependencies with `cd mnemo_server && npm ci`. Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` for local work. Set `AI_ENABLED=false` for template-only use, or supply `OPENAI_API_KEY` there for local AI generation. Production reads its configuration from the process environment.
 
 Start the server from `mnemo_server/`:
 
 ```bash
-node index.js
+npm start
 ```
 
 Startup errors identify the setting and omit its value. E1 key validation applies when AI is enabled. With AI disabled, the server starts without a key or OpenAI client and continues to serve health and regular templates. The server listens over HTTP. Configure HTTPS at the hosting edge and set the frontend's public HTTPS backend URL. Keep the key out of client bundles and source control. See [frontend API configuration](FRONTEND.md#api-integration).
@@ -50,6 +50,7 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 |---|---|---|---|---|
 | `NODE_ENV` | Select runtime defaults | `development` when unset | Set explicitly by the host | `development`, `test`, `production` |
 | `PORT` | HTTP listen port | 3001 | 3001 | 1–65535 |
+| `BIND_HOST` | HTTP listen address | Node's default wildcard bind | Render sets `0.0.0.0` | IPv4 or IPv6 address |
 | `OPENAI_API_KEY` | Private provider key | Required with AI enabled | Required only when enabled | Nonblank server-side value |
 | `AI_ENABLED` | Enable the four generation routes | `true` | `false` | `true`, `false` |
 | `ALLOWED_ORIGINS` | Browser origin allowlist | HTTP on `localhost`, `127.0.0.1`, `[::1]`, ports 8081 and 19006 | Empty allowlist when unset | Comma-separated HTTP(S) origins with optional ports. Production public origins require HTTPS. Explicit HTTP loopback is allowed. No paths, userinfo, queries, fragments, duplicates or wildcards. |
@@ -456,18 +457,11 @@ The frontend scripts [`test-b6-ai-language.cjs`](../mnemo_app/scripts/test-b6-ai
 
 During preparation of this document, the standalone backend test was executed successfully with Node.js 22.16.0. An additional temporary in-memory probe retrieved all 15 templates (647 positions) and exercised nine selected POST cases, including the legacy alias, duplicate requested values, empty subset, invalid value, unknown subtype, single regeneration and pair operations. The probes used deterministic mock model responses; neither a real server nor a real API call was used. The temporary probe is not part of the committed test suite. The complete regression suite was not rerun for this documentation step.
 
-## 9. Planned public web demonstration and production boundaries
+## 9. Public web demonstration and production boundaries
 
-The public portfolio demonstration is planned for Phase E, before the full production application. The current Expo web export can form the frontend basis, but a static build does not host the Express process or provide the regular list template endpoint by itself. A hosted client cannot use its visitor's localhost as a shared backend.
+The prepared Render Web Service runs `npm start` with `NODE_ENV=production`, `BIND_HOST=0.0.0.0` and Render's assigned `PORT`. Production uses the supplied process environment and skips dotenv loading. Local development still loads dotenv and supports LAN clients. `BIND_HOST` accepts an IPv4 or IPv6 address and can be set to loopback for local HTTP tests. On termination the service stops accepting connections and gives active requests up to ten seconds before closing remaining HTTP connections.
 
-Two possible demonstration configurations remain open:
-
-| Configuration | Scope | Backend implications |
-|---|---|---|
-| Static demonstration | Local Major functions and UI, with clearly labelled examples and locally bundled regular templates if implemented | No public generation API or server-side model key required |
-| Server-assisted demonstration | Regular templates and optionally live generation | Hosted HTTPS backend and explicit restrictions on generation access and cost |
-
-A conservative server-assisted demo starts with `NODE_ENV=production`, the exact hosted HTTPS browser origin in `ALLOWED_ORIGINS`, and `AI_ENABLED=false`. Regular templates work without a provider key. The frontend uses the public HTTPS backend URL at build time. Test the selected proxy and HTTPS routing, rejected requests, browser preflight, cache behavior, abuse controls and offline functionality before publication.
+The initial demo uses `AI_ENABLED=false`, `TRUSTED_PROXIES=false` and the exact hosted HTTPS frontend origin in `ALLOWED_ORIGINS`. Regular templates and `/api/health` work without a provider key. Verify proxy behavior, HTTPS, preflight, error handling and browser workflows before publication. [Deployment guide](DEPLOYMENT.md)
 
 If live AI is approved, set `AI_ENABLED=true`, supply a private key, confirm the model and limits with controlled tests, and establish a reviewed access and provider-usage policy. Unauthenticated callers can script requests irrespective of CORS. Keep live AI disabled if the deployment cannot enforce that policy.
 

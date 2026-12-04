@@ -255,28 +255,42 @@ The Windows verification workspace uses Node.js 24.15.0 with neither package's l
 
 The failure list remained identical. Thirty-nine scripts could not load TypeScript, and `test-a7-inheritance.cjs` failed to spawn `tsc.cmd` on Windows with `EINVAL`. The historical B7 aggregate is intentionally skipped. Both new Phase E tests passed, including large configured lists in mocked development generation. Local TypeScript and Expo binaries were absent, so type checking and lint could not run. Web export, device, hosting and live provider checks remain pending.
 
-## 8. Verification priorities for the public web demonstration
+## 8. Phase F deployment verification
 
-The planned Phase E portfolio demonstration requires additional checks before publication. The following is a proposed acceptance checklist, not a record of completed tests. The demo scope and hosting provider remain undecided.
+The [deployment guide](DEPLOYMENT.md) includes the Render setup and hosted smoke command. Phase F was checked on Windows with Node.js 24.15.0 before service creation.
+
+| Check | Result |
+|---|---|
+| Frontend `npm test` | 31 passed, 40 failed, 1 deliberately skipped duplicate. TypeScript was missing for 39 scripts, and the inheritance script's Windows compiler fallback failed with `EINVAL`. |
+| Backend `npm test` | All three mocked regressions passed, including disabled AI, provider accounting and production protections. |
+| Hosted build guard and export verifier | The guard rejected loopback for hosted builds. Synthetic exports verified expected files and correctly rejected a missing asset, a private environment file, a synthetic credential and a loopback API in hosted output. |
+| Local Express HTTP smoke | Startup attempted and stopped at missing Express. HTTP assertions remain pending. |
+| Loopback preview | The preview process started against synthetic files. The sandbox denied a loopback client connection with `EACCES`, so route serving and reload remain unverified. |
+| Web export, compiler and Expo compatibility check | Local Expo and TypeScript binaries were absent. Lint is also unconfigured. No hosted or loopback Expo export was produced here. |
+| Hosted HTTP, browser and proxy checks | Pending actual deployment. No live provider requests were made. |
+
+With installed dependencies in an authorized environment, run the full regression suite and `npx --no-install tsc --noEmit` and `npx --no-install expo install --check` from `mnemo_app/`. Run `node scripts/smoke-deployment.mjs local` from the repository root and complete the local preview. The hosted checks require both real HTTPS origins. The three moderate frontend audit findings in the Expo fingerprint/minimatch chain remain open for deployment relevance review.
+
+### Publication checks
 
 | Area | Required verification before publication |
 | --- | --- |
-| Reproducible web export | Install locked dependencies, run the separate compiler check and export with `npx expo export --platform web`; inspect the output and serve it through an appropriate HTTP server |
+| Reproducible web export | Install locked dependencies, run the compiler check and export with `npm run build:web`; inspect the verified output and serve it through HTTP |
 | Navigation and assets | Open the deployed root and direct routes, refresh pages, test navigation, fonts, icons and resource paths under the chosen hosting base path |
 | Responsive interface | Test narrow and wide browser viewports, mobile browsers, scrolling, drawer, keyboard and touch interactions, help overlays and all four themes |
 | Normal list workflow | Open representative templates, edit, add, remove and clear entries, switch lists, check inheritance and reopen saved data; test generation only if enabled in the demo |
 | Major workflow | Check initial provisioning, language selection, assignments, manual warnings, collisions, block restoration and persistence without an API connection |
 | Browser persistence | Verify reloads, fresh browser profiles, private mode where applicable, multiple tabs, navigation during pending saves and behaviour following updates; do not use personal learning data as a fixture |
 | Failure handling | Exercise unreachable backend, rejected requests, malformed responses, interruption and retry; clearly communicate unavailable demo functionality |
-| Public backend (if enabled) | Verify HTTPS, exact CORS origins, preflight, proxy trust, client identity, and rejected requests over the deployed HTTP stack. If AI is enabled, verify quotas, concurrency, access policy, alerts and provider restrictions with controlled traffic. |
+| Public backend | Verify HTTPS, exact CORS origins, preflight, proxy trust, client identity, rejected requests and disabled AI over the deployed HTTP stack. |
 | Public artefact | Inspect built client assets for unintended secrets and personal data, verify the actual demo URL and document its scope and limitations in the README |
 | Accessibility and performance | Check keyboard navigation, focus, labels, zoom and contrast; measure initial load and large-list interaction on representative devices |
 
-Do not expose the frozen backend unchanged. A restricted or static demonstration with clearly labelled examples is a valid alternative if public AI generation cannot be safely bounded. A successful local export is necessary but does not itself verify a hosted deployment.
+Keep live AI disabled for the initial template-assisted demo. Record hosted and browser results separately from the local export.
 
 ## 9. Future test strategy and release gates
 
-Continuous integration is not configured in the frozen repository. Phase E should establish a reproducible workflow using an explicitly selected compatible Node runtime and locked dependencies, running the regression suite and the separate TypeScript check. Add web export verification and retain relevant failure logs. No OpenAI credential should be necessary for the standard CI job. Deployments should depend on the relevant verification results, with manual acceptance checks where automation is absent. The exact CI and deployment configuration is a later implementation decision.
+Use the locked dependencies and Node.js 24.15.0 for repeatable build verification. Run the regression suite, compiler check, export verification and HTTP smoke tests before accepting a deployment. These checks use no provider key. Continuous integration remains future work.
 
 Further improvements include runtime component tests for user interactions, real HTTP integration with a stubbed AI provider, automated browser workflows, native device smoke tests, deliberate concurrency and persistence failure scenarios, accessibility checks, dependency and secret scanning, and performance measurements. Coverage measurement can help identify untested branches, but should complement risk-based testing rather than become a substitute for meaningful assertions. Review historical source checks when refactoring so that tests express stable behaviour where practical rather than incidental file structure.
 

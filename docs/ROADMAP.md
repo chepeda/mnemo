@@ -21,8 +21,9 @@ The letters identify the established project phases. A phase may contain smaller
 | A and B | Symbol Lists development | Completed baseline | Functional first application mode. |
 | C | Version freeze | Completed | Preserved `v1.0.1` reference, tests and backup. |
 | D | Documentation | In progress | Coherent technical and scientific documentation. |
-| E | Public repository and web demonstration | Application safeguards implemented and partially verified. Publication pending. | Reviewable source repository and accessible portfolio demo. |
-| F | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
+| E | Application hardening and SDK migration | Safeguards and Expo SDK 58 are in the baseline. | Validated inputs, controlled provider calls and a supported build toolchain. |
+| F | Web deployment preparation | Implementation prepared. Runtime and hosting acceptance pending. | Reproducible static export, Render infrastructure and deployment verification. |
+| Research design | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
 | G | Training | Planned | Retrieval practice and application of established associations. |
 | H | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
 | I | Pilot study | Planned | Feasibility and preliminary empirical observations. |
@@ -36,9 +37,10 @@ The letters identify the established project phases. A phase may contain smaller
 flowchart TD
     AB["A/B: Symbol Lists"] --> C["C: Version freeze"]
     C --> D["D: Documentation"]
-    D --> E["E: Portfolio and web demo"]
-    E --> F["F: Study design"]
-    F --> G["G: Training"]
+    D --> E["E: Hardening and SDK migration"]
+    E --> F["F: Web deployment preparation"]
+    F --> R["Scientific study design"]
+    R --> G["Training"]
     G --> H["H: Research freeze"]
     H --> I["I: Pilot study"]
     I --> J["J: Dreamscapes"]
@@ -58,9 +60,11 @@ Phase D converts the existing implementation into a maintainable technical refer
 
 The acceptance criteria for Phase D are consistent descriptions of the frozen implementation, valid source references, clearly labelled planned functionality and no unsupported performance, security or scientific claims. The documentation should help future developers, potential research collaborators and technical reviewers assess the project. It does not replace a study protocol, grant application, investment proposal or business plan.
 
-## 4. Phase E: Public repository and portfolio web demonstration
+## 4. Public repository and portfolio web demonstration
 
 The first public demonstration is a distinct milestone from the production launch. Its purpose is to let interested readers explore the implemented application without installing a development toolchain. It should identify itself as a development prototype and describe which features are available. Publication must be based on a verified build and a reviewed repository, not merely on a successful local Expo session.
+
+Phase E supplied the application safeguards and SDK migration. Phase F1 adds guarded static builds and loopback preview. Phase F2 prepares a Render Static Site and a free Node.js Web Service with AI disabled. Phase F3 provides smoke tooling and browser and security checklists. See the [deployment guide](DEPLOYMENT.md) for the selected setup and publication gates.
 
 ### 4.1 Proposed work packages
 
@@ -74,7 +78,7 @@ The first public demonstration is a distinct milestone from the production launc
 | Demo feature scope and safeguards | Start with templates and AI disabled. Verify the implemented validation, CORS and in-process limits with the chosen hosting topology before exposing endpoints. Approve an access and provider-usage policy before enabling live AI. |
 | Hosting | Deploy the frontend to a suitable HTTPS origin. If the demo uses a backend, deploy and configure that service separately or through a suitable same-origin arrangement. |
 | Acceptance | Run the demo-specific checks in [Testing](TESTING.md), including browser persistence, mobile layout, failure handling, resource loading and security checks. |
-| Documentation and presentation | Add the actual live URL, screenshots using synthetic data, accurate scope and known limitations to the README. Document the implemented deployment procedure in a dedicated `DEPLOYMENT.md` once available. |
+| Documentation and presentation | Follow the [deployment guide](DEPLOYMENT.md). Add the verified live URL and demo scope after acceptance. |
 | Publication | Review the public-facing branch and repository configuration, confirm the live URL and publish the approved repository and portfolio presentation. |
 
 The order is indicative; build verification and implementation changes may need iteration before the final acceptance check. The source repository is currently intended to remain private until the publication review is complete. Preserve the frozen milestone tag; create a separately identifiable demo revision if the implementation changes.
@@ -89,22 +93,19 @@ The existing frontend supports local Major System editing, phonetic validation a
 | Hosted templates without live AI | Ordinary templates as well as local functionality | Adapt server configuration or separate template delivery from AI-dependent startup; protect and verify the public interface. AI actions remain explicitly unavailable. |
 | Controlled live AI demonstration | Ordinary templates and selected AI generation alongside local functionality | Hosted API, server-side credentials, input and concurrency limits, access controls, enforceable usage quotas and cost ceilings, monitoring and abuse response. |
 
-A controlled live AI demo is a desirable presentation option if its operational risks can be managed. It is not a mandatory release condition if safe cost control or hosting cannot be established. The current server requires an API key at startup and is not suitable for unchanged public exposure. No hosting provider, pricing plan, domain, authentication design or spending budget has been selected.
+A controlled live AI demo remains a separate decision. The initial server-assisted demo uses Render and serves templates without a provider key. The actual origins and hosting behavior will be confirmed during deployment.
 
 ```mermaid
 flowchart TD
-    S[Verified web export] --> Q{Live AI safely controlled?}
-    Q -->|Yes| A[Hosted API with usage limits]
-    Q -->|No| B[Local templates or restricted demo]
+    S[Verified web export] --> A[Hosted templates with AI disabled]
     A --> T[Browser and security acceptance]
-    B --> T
     T --> P{Acceptance passed?}
     P -->|No| R[Correct and retest]
     R --> T
     P -->|Yes| L[Publish actual demo link]
 ```
 
-### 4.3 Minimum release gate for Phase E
+### 4.3 Minimum release gate for the web demonstration
 
 The demonstration must be independently usable within its stated scope, not silently fail because it points to a visitor's localhost, and not contain a real API credential or private learning data. Verify reload, narrow and wide browser layouts, language changes, local data recovery and unavailable network states. Check generated assets and public source history. Review privacy information, including what leaves the browser if generation is enabled. For live AI, a CORS allowlist is useful but does not replace authentication or abuse controls. Set enforceable request and usage limits and define a way to disable the generation service if necessary. Provider budget alerts alone should not be assumed to prevent further charges.
 
@@ -127,7 +128,7 @@ The existing German-oriented Major catalogue with optional English fallback is n
 
 ## 6. Phases F to I: Research preparation, Training and pilot study
 
-### 6.1 Phase F: Scientific study design
+### 6.1 Scientific study design
 
 Define the research questions, hypotheses, comparator or control conditions, eligible participants, learning material, outcome measures, retention intervals and analysis plan before selecting the study implementation. Sample size, recruitment, feasibility and any required approvals must be determined with appropriate methodological and institutional input. The study should distinguish evidence about established mnemonic techniques from questions concerning the particular Mnemo implementation.
 
@@ -137,7 +138,7 @@ The technical output is a research requirements specification: which application
 
 Training is intended to support active retrieval and application of previously created associations, not merely review of visible answers. Planned capabilities include retrieval in both directions, sequence practice, distributed practice and application tasks. The precise exercise design, scoring rules and repetition algorithm remain open.
 
-Technical work should define stable references to the underlying learning values and mnemonic associations, distinguish practice events from list edits, specify session state and error recovery, and provide testable scheduling and scoring logic. Learners should retain control over their own associations. Changes to an association must have defined consequences for previously recorded progress. Study-specific requirements from Phase F should be implemented explicitly rather than inferred from ordinary app usage.
+Technical work should define stable references to the underlying learning values and mnemonic associations, distinguish practice events from list edits, specify session state and error recovery, and provide testable scheduling and scoring logic. Learners should retain control over their own associations. Changes to an association must have defined consequences for previously recorded progress. Study-specific requirements should be implemented explicitly.
 
 Acceptance requires documented exercise rules, functional tests of progress and scheduling logic, regression checks against Symbol Lists and a practical usability check. Where a feature is outside the study scope, it need not be completed before the research freeze.
 

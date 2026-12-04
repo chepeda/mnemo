@@ -20,7 +20,7 @@ export function mockServer({ env, OpenAI, logger, provider } = {}) {
     use(handler) { middleware.push(handler); },
     get(path, handler) { routes.set("GET " + path, handler); },
     post(path, handler) { routes.set("POST " + path, handler); },
-    listen(port, ready) { ports.push(port); ready(); },
+    listen(port, _host, ready) { ports.push(port); ready(); },
   };
   const express = Object.assign(() => app, {
     json: options => (req, res, next) => {
@@ -52,7 +52,7 @@ export function mockServer({ env, OpenAI, logger, provider } = {}) {
         return provider(payload, options, calls.length);
       }};
     },
-    process: { env: env ?? { OPENAI_API_KEY: "dummy-test-only" } }, console: log,
+    process: { env: env ?? { OPENAI_API_KEY: "dummy-test-only" }, once() {} }, console: log,
   }, { filename: "mnemo_server/index.js" });
 
   function request(method, path, { body, raw, headers, ip = "192.0.2.1" } = {}) {

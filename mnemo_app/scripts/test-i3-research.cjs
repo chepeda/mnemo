@@ -17,7 +17,7 @@ check('Genau zehn Kategorien mit individuellen Titeln',()=>{
 });
 check('Knapp dreißig oder mehr referenzierte Primärquellen und Übersichten',()=>assert(studies.length >= 29,`Found ${studies.length}`));
 check('Jede Studie hat Originaltitel, Journal, URL und zwei kurze Ergebnisse',()=>{
-  const parts=catalog.split(/^  \{\n    id: "/m).slice(1);
+  const parts=catalog.split(/^  \{\r?\n    id: "/m).slice(1);
   assert(parts.length>=29);
   for (const part of parts) {
     for(const key of ['title:', 'publication:', 'url: "https://', 'de:', 'en:']) assert(part.includes(key),`${key} missing in ${part.slice(0,35)}`);

@@ -13,8 +13,8 @@ Mnemo consists of two sibling npm projects, `mnemo_app/` and `mnemo_server/`, ea
 | Node.js | 24 LTS, at least 24.3.0 within the 24.x line, recommended |
 | npm and Git | Required for installation and version control |
 | Editor | Visual Studio Code or another TypeScript-capable editor |
-| Expo / Expo Router | 57.0.24 / 57.0.22 |
-| React / React Native | 19.2.3 / 0.86.3 |
+| Expo / Expo Router | 58.1.1 / 58.0.34 |
+| React / React Native | 19.3.0 / 0.88.1 |
 | TypeScript | 6.0.3 |
 | Express / OpenAI SDK | 5.2.1 / 7.20.0 |
 | Browser | A modern browser for web development |
@@ -71,7 +71,7 @@ cd ..
 
 `npm ci` installs from the committed lockfile and replaces an existing `node_modules/` directory. It is the preferred reproducible installation method. Do not delete or regenerate a lockfile merely to suppress a dependency error. If a manifest and lockfile disagree, investigate the discrepancy and use a deliberate dependency-update commit. The baseline uses npm, not Bun or Yarn.
 
-For intentional Expo-related dependency changes, consult the instructions in [AGENTS.md](../mnemo_app/AGENTS.md) and the matching [Expo SDK documentation](https://docs.expo.dev/versions/v57.0.0/). Use `npx expo install <package>` to resolve SDK-compatible packages where appropriate. Review changes to the manifest and lockfile together. Do not run automated dependency fixes or major upgrades on the frozen checkout.
+For intentional Expo-related dependency changes, consult the instructions in [AGENTS.md](../mnemo_app/AGENTS.md) and the matching [Expo SDK documentation](https://docs.expo.dev/versions/v58.0.0/). Use `npx expo install <package>` to resolve SDK-compatible packages where appropriate. Review changes to the manifest and lockfile together. Do not run automated dependency fixes or major upgrades on the frozen checkout.
 
 ## 3. Configure local environments
 
@@ -159,7 +159,10 @@ The local Major System, settings and previously saved regular lists do not requi
 | `node test-api-routes.mjs` | `mnemo_server/` | Standalone mocked route check |
 | `npx --no-install tsc --noEmit` | `mnemo_app/` | Separate project-wide type check |
 | `npm run lint` | `mnemo_app/` | Existing Expo lint command |
-| `npx expo export --platform web` | `mnemo_app/` | Static web export |
+| `npm run build:web:local` | `mnemo_app/` | Static web export with an explicit loopback API origin |
+| `npm run preview:web` | `mnemo_app/` | Serve the export at `http://127.0.0.1:8081` |
+| `npm run build:web` | `mnemo_app/` | Validate a hosted HTTPS API origin, export and verify `dist/` |
+| `npm start` | `mnemo_server/` | Start Express with the configured environment |
 
 The backend's own `npm test` script is a placeholder that returns an error; use the frontend runner for combined or backend-only checks. The Expo lint command exists but the baseline has no dedicated checked-in ESLint configuration or explicit ESLint dependency. Establish and review any required lint tooling separately before treating lint as a reproducible release gate. Some Expo tooling may offer to install packages or create configuration; review such changes rather than accepting them blindly.
 
@@ -243,31 +246,9 @@ git status --short
 
 The expected release commit is `8035534a6e938a66bdf37b094d76f708a37310bc`. Updating `develop` does not require moving that tag or changing the application version. Stable branch promotion and new tags should follow a deliberate milestone review. Backups should be stored separately from the working tree, with verification of both their integrity and ability to restore. They may contain private source history; do not publish archives or personal data as portfolio assets.
 
-## 8. Prepare a web export (Phase E)
+## 8. Prepare a web export (Phase F)
 
-The frozen [`app.json`](../mnemo_app/app.json) sets `expo.web.output` to `static`. The intended local export command, after dependency installation and configuration, is:
-
-```bash
-cd mnemo_app
-npx expo export --platform web
-```
-
-The expected output is `mnemo_app/dist/`, which is ignored by Git. This is a build preparation step, not a deployment command. The output contains the client application, not the running Express backend. A successful export alone does not establish that all routes, resources, browser storage or API requests work on the chosen host. Check the matching Expo documentation for the current static preview procedure and host-specific routing requirements. Do not test the export solely by double-clicking generated HTML files; use an HTTP preview server.
-
-Choose the demonstration scope before building for publication:
-
-| Scope | Required work |
-|---|---|
-| Local-only demonstration | Verify Major and settings functionality, define how normal templates and unavailable generation are presented, provide local example content where needed |
-| Live backend demonstration | Host the backend with HTTPS, explicit access policy, strict input validation, request and concurrency limits, enforceable usage and cost budgets, abuse protection and appropriately scoped CORS |
-
-For a template-assisted public demo, set `NODE_ENV=production`, `AI_ENABLED=false` and the exact hosted HTTPS frontend origin in `ALLOWED_ORIGINS`. Keep proxy trust disabled until the hosting chain and forwarded headers have been verified. A live AI demo requires approved access and provider usage policies in addition to the application's per-process limits. See [backend production boundaries](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
-
-For a hosted API, configure `EXPO_PUBLIC_API_URL` with its public HTTPS base address before exporting. A localhost URL will refer to the visitor's own machine. A public HTTPS frontend must not depend on an insecure HTTP API. Public Expo variables are build-time client configuration, not a private server secret store. Rebuild after changing them and inspect the emitted artefacts for accidentally embedded credentials or development endpoints.
-
-Verify direct route loading and refresh, static assets and base paths, desktop and mobile layouts, local persistence, clear backend failure states, and all features declared available in the demo. Review the retained example route and historical application identifiers. Hosting under a repository subpath may require additional base-path configuration and route testing. The hosting provider, domain, deployment pipeline and live AI policy remain undecided. No public demo or tested export is claimed for the baseline.
-
-After successful Phase E acceptance, add the real demo URL and an accurate description of its available features and limitations to the root README. Record the actual hosting and deployment procedure in a separate deployment document once it exists. Do not add a placeholder URL as if the demo were live.
+Use Node.js 24.15.0 to match the two Render build environments. The [Expo configuration](../mnemo_app/app.json) exports static routes to the Git-ignored `mnemo_app/dist/`. Set `EXPO_PUBLIC_API_URL` explicitly before using the build scripts. They use the locally installed Expo CLI and validate the resulting export. See the [deployment guide](DEPLOYMENT.md) for commands, localhost production preview, Render settings and release checks.
 
 ## 9. Troubleshooting
 

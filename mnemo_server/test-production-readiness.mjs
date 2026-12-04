@@ -121,6 +121,7 @@ assert.equal(invalid.calls.length, 0);
 
 for (const env of [
   { NODE_ENV: "" }, { NODE_ENV: "staging" }, { AI_ENABLED: "TRUE" }, { AI_CALLS_PER_DAY: "0" },
+  { BIND_HOST: "" }, { BIND_HOST: "localhost" },
   { ...prod, AI_ENABLED: "true", RATE_AI: "31" },
   { AI_CALLS_PER_MINUTE: "Infinity" }, { AI_MAX_CONCURRENT: "17" }, { AI_CALL_TIMEOUT_MS: "-1" },
   { AI_REQUEST_TIMEOUT_MS: "50" }, { RATE_MAX_CLIENTS: "0" }, { API_BODY_BYTES: "" }, { AI_MAX_VALUES: "102" },
@@ -132,6 +133,7 @@ for (const env of [
   { TRUSTED_PROXIES: "0.0.0.0/0" }, { TRUSTED_PROXIES: "10.0.0.1/33" }, { TRUSTED_PROXIES: "10.0.0.1,10.0.0.1" },
 ]) assert.throws(() => readRuntimeConfig({ ...dev, ...env }, 101));
 assert.throws(() => readRuntimeConfig({ ...prod, AI_ENABLED: "true" }, 101), /OPENAI_API_KEY/);
+assert.equal(readRuntimeConfig({ ...prod, BIND_HOST: "0.0.0.0", PORT: "10000" }, 101).host, "0.0.0.0");
 assert.deepEqual(readRuntimeConfig({ ...dev, TRUSTED_PROXIES: "192.0.2.1, 2001:db8::/64" }, 101).trustedProxies,
   ["192.0.2.1", "2001:db8::/64"]);
 
@@ -157,6 +159,7 @@ checkError(await post(publicServer, "generate", { mode: "zeroToHundred" }), 503,
 assert.equal(publicServer.calls.length, 0);
 assert.equal(start({ AI_ENABLED: "false" }).clients.length, 0);
 const publicAi = start({ ...prod, ...dev, AI_ENABLED: "true" });
+checkError(await post(publicAi, "regenerate", {}), 400, "INVALID_REQUEST");
 checkError(await post(publicAi, "generate", { mode: "zeroToHundred" }), 413, "PAYLOAD_TOO_LARGE");
 assert.equal(publicAi.calls.length, 0);
 assert.equal((await post(publicAi, "regenerate", { value: "1" })).status, 200);

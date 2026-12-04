@@ -6,7 +6,7 @@
 
 **Development milestone:** `v1.0.1` | **Status:** Functional development prototype | **Implemented:** Mode 1: Symbol Lists
 
-**Portfolio web demonstration:** Planned for Phase E; no public demo URL is available yet.
+**Portfolio web demonstration:** Render deployment configuration and a verification guide are available. Hosting setup and verification are pending. [Deployment guide](docs/DEPLOYMENT.md)
 
 ## Contents
 
@@ -147,7 +147,7 @@ Screenshot integration: add a visible Screenshots section here after obtaining a
 
 | Area | Technologies |
 |---|---|
-| Frontend | React, React Native, Expo SDK 57, React Native Web |
+| Frontend | React, React Native, Expo SDK 58, React Native Web |
 | Navigation | Expo Router |
 | Programming languages | TypeScript (frontend), JavaScript ES modules (backend) |
 | State management | React Hooks and React Context |
@@ -256,7 +256,7 @@ The current milestone is intended for trusted local development and evaluation, 
 - Node.js 24 LTS (24.3.0 or later within the 24.x release line is recommended), npm and Git.
 - A web browser for web development.
 - An OpenAI API key when backend AI is enabled. AI generation may incur API costs.
-- For native development, an Expo SDK 57-compatible Expo Go installation or an appropriate development build. Android Studio and Xcode may be used for emulator and simulator development; the iOS simulator requires macOS.
+- For native development, an Expo SDK 58-compatible Expo Go installation or an appropriate development build. Android Studio and Xcode may be used for emulator and simulator development; the iOS simulator requires macOS.
 
 A global Expo CLI installation is not required. Compatibility with the current distribution of Expo Go and availability of the configured OpenAI model should be checked when setting up the environment.
 
@@ -392,7 +392,7 @@ Research supports retrieval practice and distributed practice across a range of 
 | [Learning Methods](docs/LEARNING_METHODS.md) | Scientific terminology, mnemonic encoding, application modes and worked learning examples |
 | [Research](docs/RESEARCH.md) | Narrative evidence review, methodological limitations, reference register and candidate research questions |
 
-The documents distinguish existing functionality from planned training and Dreamscapes, and research on constituent methods from untested Mnemo outcomes. They include a proposed research direction using a defined scientific learning list. The pilot protocol remains to be determined in Phase F.
+The documents distinguish existing functionality from planned training and Dreamscapes, and research on constituent methods from untested Mnemo outcomes. They include a proposed research direction using a defined scientific learning list. The pilot protocol remains to be determined during scientific study design.
 
 ### Selected Scientific References
 
@@ -436,7 +436,7 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 | Milestone | Objective |
 |---|---|
 | Documentation | Prepare technical and scientific documentation. |
-| Public repository and portfolio web demonstration (Phase E) | Review the repository and publish a verified, appropriately secured web demo. |
+| Public repository and portfolio web demonstration | Review the repository and publish a verified web demo using the Phase F deployment guide. |
 | Scientific study design | Define research questions, hypotheses, conditions and outcome measures. |
 | Mode 2: Training | Implement retrieval exercises, distributed practice and application tasks. |
 | Research version preparation | Establish a stable, reproducible version for research. |
@@ -451,9 +451,7 @@ The roadmap is a development direction, not a commitment to release dates. Resea
 
 ### Planned Portfolio Web Demonstration
 
-Phase E aims to make the implemented application accessible in a browser without local installation, for portfolio readers and potential technical or research collaborators. This is a prototype demonstration, distinct from the later research version and production release. A static Expo web export can provide local Major System functionality and settings, but new ordinary templates currently require the backend. Live AI generation, if enabled, will require a separately verified and protected service with enforceable usage and cost controls. A restricted demonstration without live AI is an acceptable alternative.
-
-The conservative hosted configuration serves regular templates with AI disabled. Production uses an exact browser-origin allowlist and explicit opt-in for AI. The hosting provider, demo scope and URL remain undecided. Web export and deployment verification are pending. See the [backend configuration](docs/BACKEND.md#2-runtime-configuration), [development guide](docs/DEVELOPMENT.md) and [demo verification criteria](docs/TESTING.md).
+The planned Render demonstration pairs a static Expo export with an Express API for regular templates. The initial prototype demo uses an exact browser-origin allowlist and disables live AI generation. It supports the local Major System, manual editing, settings and informational pages. See the [deployment guide](docs/DEPLOYMENT.md) and [verification criteria](docs/TESTING.md#phase-f-deployment-verification).
 
 ## Current Limitations
 

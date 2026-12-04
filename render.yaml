@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: mnemo-api
+    runtime: node
+    plan: free
+    rootDir: mnemo_server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.15.0"
+      - key: NODE_ENV
+        value: production
+      - key: BIND_HOST
+        value: 0.0.0.0
+      - key: AI_ENABLED
+        value: "false"
+      - key: TRUSTED_PROXIES
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        sync: false
+  - type: web
+    name: mnemo-web
+    runtime: static
+    rootDir: mnemo_app
+    buildCommand: npm ci --include=dev && npm run build:web
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.15.0"
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /explore
+        destination: /explore.html
+      - type: rewrite
+        source: /settings
+        destination: /settings.html
+      - type: rewrite
+        source: /major/list
+        destination: /major/list.html
+      - type: rewrite
+        source: /major/assignment
+        destination: /major/assignment.html
+      - type: rewrite
+        source: /about/method
+        destination: /about/method.html
+      - type: rewrite
+        source: /about/project
+        destination: /about/project.html
+      - type: rewrite
+        source: /about/research
+        destination: /about/research.html

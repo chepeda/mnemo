@@ -147,9 +147,9 @@ The regular editor uses a 500 ms debounce; the Major list and assignment editors
 
 ## 6. Deployment and trust boundaries
 
-For local development, Expo serves the application bundle and Express provides the API on port 3001 by default. The frontend obtains its API address from `EXPO_PUBLIC_API_URL`, falling back to `http://localhost:3001`. A physical mobile device needs a reachable host address rather than its own localhost. Expo's development port is separate from the API port.
+For local development, Expo serves the application bundle and Express provides the API on port 3001 by default. The frontend obtains its API address from `EXPO_PUBLIC_API_URL`, with a development-only fallback to `http://localhost:3001`. A physical mobile device needs a reachable host address rather than its own localhost. Expo's development port is separate from the API port.
 
-The server loads `OPENAI_API_KEY` through its environment configuration and requires a configured key at startup, even though template requests do not invoke AI. Credentials belong exclusively on the server. Client environment variables prefixed with `EXPO_PUBLIC_` are not secret.
+The server requires `OPENAI_API_KEY` only when AI is enabled. Templates and health checks work with AI disabled and without a key. Client environment variables prefixed with `EXPO_PUBLIC_` are public build-time values.
 
 Phase E places request-size checks, exact browser-origin policy, safe proxy defaults and route-specific rate limits at the Express boundary. AI handlers validate against existing list definitions and share a provider wrapper that reserves in-process allowances and propagates deadlines and cancellation. The health endpoint responds independently of OpenAI. Application authentication and shared quotas remain future deployment work. See the [backend configuration](BACKEND.md#2-runtime-configuration).
 
@@ -163,11 +163,9 @@ Phase E places request-size checks, exact browser-origin policy, safe proxy defa
 
 These distinctions assume the application itself is already available. They are not a guarantee that every feature of a development build is accessible without its development server.
 
-### Planned portfolio web demonstration (Phase E)
+### Phase F web demonstration
 
-The first public portfolio demo is planned before the production release. The intended static Expo export would be served from a public HTTPS origin. The local Major System, settings and informational content can run without a backend. New regular templates use the API, which can run with AI disabled and without a provider key. Live AI requires explicit activation, a reviewed access and provider-usage policy and verification of the deployed edge and quotas. See [deployment prerequisites](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
-
-No hosting provider or demo URL is selected and no deployed architecture is claimed. See [Backend](BACKEND.md), [Development](DEVELOPMENT.md), [Testing](TESTING.md) and the [Technical roadmap](ROADMAP.md) for proposed deployment requirements and release checks.
+The prepared Render architecture uses a Static Site for route-specific Expo HTML and assets, plus a separate Node.js Web Service for Express. The hosted build requires an explicit HTTPS API origin. The API listens on Render's assigned port and restricts browser access to the configured frontend origin. The initial configuration disables AI and proxy trust. Service setup and browser verification are pending. [Deployment guide](DEPLOYMENT.md)
 
 ## 7. Architectural trade-offs and open verification areas
 

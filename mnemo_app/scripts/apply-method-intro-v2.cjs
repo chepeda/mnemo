@@ -25,7 +25,7 @@ const COPY = {
     'about.method.guideExpandPrompt': 'Um zu entdecken, wie diese Lernmethoden in Mnemos drei Modi zusammenspielen, klappe die folgenden Abschnitte auf.',
   },
   en: {
-    'about.method.guideFoundation': "Memory techniques rarely have to work in isolation. Mnemo combines several approaches — from turning abstract information into mental images to connecting those images through stories and imagined places, and strengthening their recall through practice. Across the three modes, these techniques overlap, complement one another, and can be combined according to your learning goals.",
+    'about.method.guideFoundation': "Memory techniques rarely have to work in isolation. Mnemo combines several approaches - from turning abstract information into mental images to connecting those images through stories and imagined places, and strengthening their recall through practice. Across the three modes, these techniques overlap, complement one another, and can be combined according to your learning goals.",
     'about.method.guideExpandPrompt': "To explore how these methods work together throughout Mnemo's three modes, expand the sections below.",
   },
 };

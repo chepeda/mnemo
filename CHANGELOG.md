@@ -5,6 +5,12 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+- Prepare the Expo SDK 58 static web export for Render and add separate hosted
+  and loopback builds, a local preview and deployment smoke checks.
+- Add a free Render web service configuration for templates and health checks
+  with live AI disabled, plus explicit static route rewrites for the frontend.
+- Support an explicit backend bind address and bounded shutdown on termination.
+
 - Validate API requests against the existing list definitions and protect
   generation with bounded request rates, concurrency, call quotas and deadlines.
 - Default production AI to disabled. Add a validated browser origin allowlist

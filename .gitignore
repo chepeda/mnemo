@@ -4,7 +4,10 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist-audit-android/
+dist-audit-ios/
 web-build/
+/mnemo_app/.deployment-tmp/
 
 # Environment / secrets
 .env

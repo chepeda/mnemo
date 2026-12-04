@@ -9,7 +9,7 @@ import { createAiProtection } from "./aiProtection.js";
 import { installHttpProtection, installHttpFallback } from "./httpProtection.js";
 import { invalidAiResponse, readAiJson, readAiSymbol, sendApiError } from "./apiErrors.js";
 
-dotenv.config({ quiet: true });
+if (process.env.NODE_ENV !== "production") dotenv.config({ quiet: true });
 
 // ====================================================
 // LISTEN-DEFINITIONEN
@@ -2859,4 +2859,22 @@ app.get("/api/health", (req, res) => {
 });
 
 installHttpFallback(app, console);
-app.listen(config.port, () => console.log("Mnemo API listening on port " + config.port));
+const server = app.listen(config.port, config.host, (error) => {
+  if (error) {
+    console.error("Mnemo API failed to listen: " + error.code);
+    process.exitCode = 1;
+    return;
+  }
+  console.log("Mnemo API listening on port " + config.port);
+});
+
+function shutdown() {
+  const deadline = setTimeout(() => server.closeAllConnections(), 10_000);
+  deadline.unref();
+  server.close((error) => {
+    clearTimeout(deadline);
+    if (error) process.exitCode = 1;
+  });
+}
+
+for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, shutdown);

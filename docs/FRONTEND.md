@@ -6,7 +6,7 @@
 
 ## 1. Runtime and source organisation
 
-The frontend uses React 19.2.3, React Native 0.86.3, Expo SDK 57 and TypeScript 6.0.3, with the resolved versions recorded in the [lockfile](../mnemo_app/package-lock.json). Expo Router supplies file-based navigation and React Native Web supports browser rendering. The [TypeScript configuration](../mnemo_app/tsconfig.json) enables strict checking and defines source and asset aliases. The [Expo configuration](../mnemo_app/app.json) specifies static web output, portrait orientation and the native splash screen configuration.
+The frontend uses React 19.3.0, React Native 0.88.1, Expo SDK 58 and TypeScript 6.0.3, with the resolved versions recorded in the [lockfile](../mnemo_app/package-lock.json). Expo Router supplies file-based navigation and React Native Web supports browser rendering. The [TypeScript configuration](../mnemo_app/tsconfig.json) enables strict checking and defines source and asset aliases. The [Expo configuration](../mnemo_app/app.json) specifies static web output, portrait orientation and the native splash screen configuration.
 
 | Directory | Responsibility |
 |---|---|
@@ -220,16 +220,7 @@ The three informational routes use [`AboutPage.tsx`](../mnemo_app/src/components
 
 The baseline uses a shared source tree, with platform-specific variants for selected template utilities and splash behaviour. Native layouts, browser layouts, keyboard handling, scrollbars and font fallback must still be verified separately. The [Expo configuration](../mnemo_app/app.json) selects `web.output: static`; this is a configuration for web export, not evidence that a deployed build has been tested.
 
-A publicly accessible portfolio demo is planned for Phase E. The intended front-end export command, subject to build verification in that phase, is:
-
-```bash
-cd mnemo_app
-npx expo export --platform web
-```
-
-A hosted static frontend can support local Major editing and settings. New regular templates require a reachable backend. The backend can serve them without a key when production AI is disabled. Hosted live AI requires a protected HTTPS service, private credentials and a reviewed access and usage policy. Hosting and browser verification are pending. See the [backend deployment prerequisites](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
-
-Before publication, verify static route loading and refresh, asset paths, browser storage behaviour, responsive desktop and mobile-browser layouts, backend failure feedback and the actual demo feature scope. The retained Expo example route, splash assets and historical application identifiers also require a presentation review. Hosting provider selection and deployment instructions will be addressed separately once the demo configuration is established.
+Phase F uses `npm run build:web` for Render static builds with an explicit public HTTPS API origin and `npm run build:web:local` for loopback previews. The API origin is embedded at build time. Render rewrites the extensionless paths to their corresponding exported HTML files. Local Major editing and settings can work without a backend. Regular templates require Express and the first demo disables live AI. [Deployment guide](DEPLOYMENT.md)
 
 ## 9. Maintenance and verification priorities
 
