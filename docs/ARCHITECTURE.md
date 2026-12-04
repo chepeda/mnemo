@@ -151,7 +151,7 @@ For local development, Expo serves the application bundle and Express provides t
 
 The server loads `OPENAI_API_KEY` through its environment configuration and requires a configured key at startup, even though template requests do not invoke AI. Credentials belong exclusively on the server. Client environment variables prefixed with `EXPO_PUBLIC_` are not secret.
 
-The server currently uses CORS without an explicit origin restriction and a 1 MB JSON body limit. It has no application authentication or usage quotas. The health endpoint confirms that the server responds; it does not establish OpenAI credential validity or model access. The backend is intended for trusted local development and must not be exposed directly to the public internet in this state.
+Phase E places request-size checks, exact browser-origin policy, safe proxy defaults and route-specific rate limits at the Express boundary. AI handlers validate against existing list definitions and share a provider wrapper that reserves in-process allowances and propagates deadlines and cancellation. The health endpoint responds independently of OpenAI. Application authentication and shared quotas remain future deployment work. See the [backend configuration](BACKEND.md#2-runtime-configuration).
 
 | Operation | Backend needed | External AI request needed |
 |---|---|---|
@@ -165,7 +165,7 @@ These distinctions assume the application itself is already available. They are 
 
 ### Planned portfolio web demonstration (Phase E)
 
-The first public portfolio demo is planned before the production release. The intended static Expo export would be served from a public HTTPS origin. The local Major System, settings and informational content can run without a backend; new regular templates require either a reachable API or a deliberately implemented local alternative. If live AI is enabled, a separately deployed or suitably proxied HTTPS API must enforce input and concurrency limits, access controls, global usage limits and cost ceilings. CORS does not replace access control. A demo with local templates and clearly labelled unavailable AI functionality is an acceptable alternative. The frozen backend must not be exposed unchanged.
+The first public portfolio demo is planned before the production release. The intended static Expo export would be served from a public HTTPS origin. The local Major System, settings and informational content can run without a backend. New regular templates use the API, which can run with AI disabled and without a provider key. Live AI requires explicit activation, a reviewed access and provider-usage policy and verification of the deployed edge and quotas. See [deployment prerequisites](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
 
 No hosting provider or demo URL is selected and no deployed architecture is claimed. See [Backend](BACKEND.md), [Development](DEVELOPMENT.md), [Testing](TESTING.md) and the [Technical roadmap](ROADMAP.md) for proposed deployment requirements and release checks.
 

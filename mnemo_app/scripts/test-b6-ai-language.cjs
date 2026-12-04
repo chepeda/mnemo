@@ -12,7 +12,6 @@ const ts = require('typescript');
 const appRoot = path.resolve(__dirname, '..');
 const serverRoot = path.resolve(appRoot, '..', 'mnemo_server');
 const readApp = (p) => fs.readFileSync(path.join(appRoot, p), 'utf8');
-const readServer = (p) => fs.readFileSync(path.join(serverRoot, p), 'utf8');
 let count = 0;
 function check(name, fn) {
   return Promise.resolve().then(fn).then(() => {
@@ -45,22 +44,14 @@ function mockClient() {
   };
   vm.runInNewContext(js, {
     exports: mod.exports, module: mod, fetch: mockFetch,
+    URL, AbortController, setTimeout, clearTimeout, __DEV__: true,
     process: { env: { EXPO_PUBLIC_API_URL: 'http://test.invalid' } },
   }, { filename: 'mnemonicApi.ts (transpiled)' });
   return { api: mod.exports, requests };
 }
 
-function mockServer(languageHelpers) {
-  const routes = new Map();
+function mockServer(startMockServer) {
   const calls = [];
-  const app = {
-    use() {},
-    get(route, callback) { routes.set(`GET ${route}`, callback); },
-    post(route, callback) { routes.set(`POST ${route}`, callback); },
-    listen() {},
-  };
-  const express = () => app;
-  express.json = () => (() => {});
   const fakeOpenAI = class {
     constructor() {
       this.responses = {
@@ -89,28 +80,16 @@ function mockServer(languageHelpers) {
       };
     }
   };
-  let code = readServer('index.js');
-  code = code.replace(/^import\s+[^\n]+;\s*$/gm, '');
-  vm.runInNewContext(code, {
-    express, cors: () => (() => {}),
-    dotenv: { config() {} }, OpenAI: fakeOpenAI,
-    ...languageHelpers,
-    process: { env: { OPENAI_API_KEY: 'B6-MOCK-KEY', PORT: '3001' } },
-    console: { log() {}, warn() {}, error(message) { throw new Error(String(message)); } },
-  }, { filename: 'mnemo_server/index.js', timeout: 10000 });
-
-  async function post(route, body) {
-    const handler = routes.get(`POST ${route}`);
-    assert.equal(typeof handler, 'function');
-    let status = 200;
-    let result;
-    const res = {
-      status(value) { status = value; return this; },
-      json(value) { result = value; return this; },
-    };
-    await handler({ body }, res);
-    assert.equal(status, 200, `Unexpected HTTP error for ${route}: ${JSON.stringify(result)}`);
-    return result;
+  const server = startMockServer({
+    OpenAI: fakeOpenAI,
+    env: { OPENAI_API_KEY: 'dummy-test-only' },
+  });
+  server.run();
+  async function post(url, body) {
+    assert.equal(typeof server.routes.get('POST ' + url), 'function');
+    const response = await server.request('POST', url, { body }).done;
+    assert.equal(response.status, 200, `Unexpected HTTP error for ${url}: ${JSON.stringify(response.payload)}`);
+    return response.payload;
   }
   return { post, calls };
 }
@@ -155,7 +134,8 @@ function mockServer(languageHelpers) {
     assert.match(helpers.getMnemonicLanguageInstruction('en'), /ENGLISH/);
   });
 
-  const server = mockServer(helpers);
+  const { mockServer: startMockServer } = await import(pathToFileURL(path.join(serverRoot, 'testSupport.mjs')).href);
+  const server = mockServer(startMockServer);
   const scenarios = [
     {
       route: '/api/symbols/generate',

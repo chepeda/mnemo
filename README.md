@@ -255,7 +255,7 @@ The current milestone is intended for trusted local development and evaluation, 
 
 - Node.js 24 LTS (24.3.0 or later within the 24.x release line is recommended), npm and Git.
 - A web browser for web development.
-- An OpenAI API key for starting the backend. AI generation may incur API costs.
+- An OpenAI API key when backend AI is enabled. AI generation may incur API costs.
 - For native development, an Expo SDK 57-compatible Expo Go installation or an appropriate development build. Android Studio and Xcode may be used for emulator and simulator development; the iOS simulator requires macOS.
 
 A global Expo CLI installation is not required. Compatibility with the current distribution of Expo Go and availability of the configured OpenAI model should be checked when setting up the environment.
@@ -276,24 +276,9 @@ Repository access is required while the repository remains private. To work with
 
 ### 2. Configure Environment Variables
 
-Create `mnemo_server/.env`:
+Copy [the backend template](mnemo_server/.env.example) to `mnemo_server/.env` and set your OpenAI key there for local AI generation. Set `AI_ENABLED=false` for template-only development without a key. Copy [the frontend template](mnemo_app/.env.example) to `mnemo_app/.env.local`. The template URL works for local browser development. For Expo Go on a physical device, use your computer's reachable LAN address. For a public build, set the backend's HTTPS URL before building.
 
-```dotenv
-OPENAI_API_KEY=your_openai_api_key
-PORT=3001
-```
-
-Replace the placeholder with your own valid API key. The current server requires a non-empty key at startup, even for non-AI template requests. `PORT` is optional and defaults to 3001.
-
-Create `mnemo_app/.env.local`:
-
-```dotenv
-EXPO_PUBLIC_API_URL=http://localhost:3001
-```
-
-This is also the frontend's default API address. On a physical mobile device, replace `localhost` with the development computer's reachable local IP address, for example `http://192.168.1.100:3001`.
-
-Keep API credentials exclusively on the server. Variables prefixed with `EXPO_PUBLIC_` are accessible within the application bundle and must not contain secrets. Do not commit local environment files.
+Keep all secrets on the server. Expo includes `EXPO_PUBLIC_` variables in the client bundle. See [environment setup](docs/DEVELOPMENT.md#3-configure-local-environments) for device addresses and configuration errors.
 
 ### 3. Start the Backend
 
@@ -357,7 +342,7 @@ Mnemo includes a custom Node.js regression suite combining unit tests, simulated
 
 One historical test runner (`test-b7-all.cjs`) is intentionally skipped because its constituent scripts are executed individually. These figures count scripts, not individual assertions or code coverage. The recorded repeat run used Node.js 22.16.0, TypeScript 5.8.3 and experimental TypeScript type stripping, rather than a fresh installation of the committed TypeScript 6.0.3 environment. It does not replace project-wide type checking.
 
-Tests address selected aspects of inheritance, persistence, internationalisation, Major System phonetics and catalogue handling, simulated AI interactions, navigation, responsive layout, visual themes and contextual help. The standalone backend script verifies six route registrations and executes the two local GET handlers using mocks; it does not establish complete HTTP coverage.
+Tests address inheritance, persistence, internationalisation, Major System phonetics and catalogue handling, simulated AI interactions, navigation, responsive layout, visual themes and contextual help. The Phase E checks also exercise all six API routes, validation, throttling, quotas, cancellation and bilingual failure messages with mocked dependencies. See [current Phase E verification](docs/TESTING.md#phase-e-verification) for the separate workspace results.
 
 ### Running the Tests
 
@@ -468,7 +453,7 @@ The roadmap is a development direction, not a commitment to release dates. Resea
 
 Phase E aims to make the implemented application accessible in a browser without local installation, for portfolio readers and potential technical or research collaborators. This is a prototype demonstration, distinct from the later research version and production release. A static Expo web export can provide local Major System functionality and settings, but new ordinary templates currently require the backend. Live AI generation, if enabled, will require a separately verified and protected service with enforceable usage and cost controls. A restricted demonstration without live AI is an acceptable alternative.
 
-The hosting provider, demo scope and URL remain undecided. No public deployment or verified web export is claimed for the current milestone. The actual demo link and available functionality will be added after Phase E acceptance. See the [development guide](docs/DEVELOPMENT.md) and [demo verification criteria](docs/TESTING.md) for preparation.
+The conservative hosted configuration serves regular templates with AI disabled. Production uses an exact browser-origin allowlist and explicit opt-in for AI. The hosting provider, demo scope and URL remain undecided. Web export and deployment verification are pending. See the [backend configuration](docs/BACKEND.md#2-runtime-configuration), [development guide](docs/DEVELOPMENT.md) and [demo verification criteria](docs/TESTING.md).
 
 ## Current Limitations
 

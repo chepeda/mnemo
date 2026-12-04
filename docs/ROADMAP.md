@@ -21,7 +21,7 @@ The letters identify the established project phases. A phase may contain smaller
 | A and B | Symbol Lists development | Completed baseline | Functional first application mode. |
 | C | Version freeze | Completed | Preserved `v1.0.1` reference, tests and backup. |
 | D | Documentation | In progress | Coherent technical and scientific documentation. |
-| E | Public repository and web demonstration | Planned | Reviewable source repository and accessible portfolio demo. |
+| E | Public repository and web demonstration | Application safeguards implemented and partially verified. Publication pending. | Reviewable source repository and accessible portfolio demo. |
 | F | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
 | G | Training | Planned | Retrieval practice and application of established associations. |
 | H | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
@@ -71,7 +71,7 @@ The first public demonstration is a distinct milestone from the production launc
 | Targeted clean-up | Review historical Expo examples, obsolete scripts and package identities. Remove only verified unused material; preserve existing storage keys or implement and test migration. |
 | Reproducible development and CI | Select a compatible Node runtime, document sanitised environment templates, install locked dependencies and establish automatic regression, type-check and export jobs. Keep standard CI independent of real AI credentials. |
 | Web export | Produce the Expo static output and verify it locally. Check direct navigation, resource paths and the intended hosting base path. |
-| Demo feature scope and safeguards | Decide which regular-list and AI features can safely be exposed. Implement the corresponding controls before making any endpoint public. |
+| Demo feature scope and safeguards | Start with templates and AI disabled. Verify the implemented validation, CORS and in-process limits with the chosen hosting topology before exposing endpoints. Approve an access and provider-usage policy before enabling live AI. |
 | Hosting | Deploy the frontend to a suitable HTTPS origin. If the demo uses a backend, deploy and configure that service separately or through a suitable same-origin arrangement. |
 | Acceptance | Run the demo-specific checks in [Testing](TESTING.md), including browser persistence, mobile layout, failure handling, resource loading and security checks. |
 | Documentation and presentation | Add the actual live URL, screenshots using synthetic data, accurate scope and known limitations to the README. Document the implemented deployment procedure in a dedicated `DEPLOYMENT.md` once available. |

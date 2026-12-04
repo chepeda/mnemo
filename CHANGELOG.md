@@ -3,6 +3,17 @@
 This file records notable changes to Mnemo. Version numbers in this file
 refer to development milestones, not to public app-store releases.
 
+## Unreleased
+
+- Validate API requests against the existing list definitions and protect
+  generation with bounded request rates, concurrency, call quotas and deadlines.
+- Default production AI to disabled. Add a validated browser origin allowlist
+  and explicit reverse-proxy trust configuration.
+- Return stable API error codes and show German and English messages for
+  unavailable generation, validation failures, timeouts and throttling.
+- Add mocked Phase E regression tests for request validation, CORS, provider
+  accounting, cancellation and redaction. Hosting verification is pending.
+
 ## [1.0.1] - Major System cleanup and manual sound-code exceptions
 
 ### Changed

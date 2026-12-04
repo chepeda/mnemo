@@ -77,24 +77,11 @@ For intentional Expo-related dependency changes, consult the instructions in [AG
 
 ### 3.1 Backend configuration
 
-Create `mnemo_server/.env` with the following example content:
-
-```dotenv
-OPENAI_API_KEY=your_openai_api_key
-PORT=3001
-```
-
-Replace the placeholder locally with a valid credential. The server calls `dotenv.config()` and expects the `.env` file in its working directory. Start it from `mnemo_server/`. A non-empty key is mandatory at startup, even for local templates and health requests; the startup check alone does not authenticate the credential. The port defaults to 3001. Model availability, credentials and actual API access must be verified separately if live generation is needed. See [BACKEND.md](BACKEND.md) for the request contracts and limits.
+Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` and fill in the key for local generation, or set `AI_ENABLED=false` for template-only development. Start the server from `mnemo_server/` so dotenv can load that file. Hosting platforms can supply settings directly. See [backend runtime configuration](BACKEND.md#2-runtime-configuration) for defaults, overrides and startup errors.
 
 ### 3.2 Frontend configuration
 
-Create `mnemo_app/.env.local`:
-
-```dotenv
-EXPO_PUBLIC_API_URL=http://localhost:3001
-```
-
-The same URL is the fallback in [`mnemonicApi.ts`](../mnemo_app/src/services/mnemonicApi.ts). Use a base URL without a trailing slash or `/api` suffix because the adapter appends the route path. If both `.env` and `.env.local` exist in the frontend, inspect them for conflicting values and keep a single unambiguous local setting. A stale exported shell variable can also affect the effective build configuration. Stop and restart Expo after changing the URL; clear the Metro cache if necessary.
+Copy [the frontend template](../mnemo_app/.env.example) to `mnemo_app/.env.local` and adjust the address for the client that will make the request. Omit the `/api` suffix because the adapter appends the route path. Keep a single unambiguous local setting and check for stale shell overrides when diagnosing configuration. Restart Expo after changing the URL and clear the Metro cache if necessary. See [frontend API configuration](FRONTEND.md#api-integration) for URL validation.
 
 | Client environment | Example API base URL |
 |---|---|
@@ -106,7 +93,7 @@ The same URL is the fallback in [`mnemonicApi.ts`](../mnemo_app/src/services/mne
 
 These are examples, not detected local addresses. `localhost` always refers to the machine or environment making the request. Do not place `OPENAI_API_KEY` or other secrets in the frontend or in any `EXPO_PUBLIC_` variable. Such variables are intended for public client configuration and may be included in distributed bundles.
 
-The root [`.gitignore`](../.gitignore) excludes `.env` and `.env.*` except `.env.example`, dependency directories, generated exports, logs, local archives and several private key formats. Ignore rules are not a guarantee against disclosure of previously tracked content. The baseline does not contain an `.env.example` file. A sanitised template may be added in Phase E without real credentials.
+The root [`.gitignore`](../.gitignore) excludes `.env` and `.env.*` except `.env.example` throughout the repository. Keep the templates free of credentials. Previously tracked files require a separate Git review.
 
 To confirm the intended files are ignored, run from the repository root:
 
@@ -274,7 +261,7 @@ Choose the demonstration scope before building for publication:
 | Local-only demonstration | Verify Major and settings functionality, define how normal templates and unavailable generation are presented, provide local example content where needed |
 | Live backend demonstration | Host the backend with HTTPS, explicit access policy, strict input validation, request and concurrency limits, enforceable usage and cost budgets, abuse protection and appropriately scoped CORS |
 
-The current backend is intended for trusted development. CORS is not authentication and cannot stop direct scripted requests. Rate limits alone do not impose an aggregate spending cap. Never expose the current server unchanged to the public internet. If reliable limits and access controls are not available, disable public live AI and present an explicitly labelled offline or example-based demonstration instead.
+For a template-assisted public demo, set `NODE_ENV=production`, `AI_ENABLED=false` and the exact hosted HTTPS frontend origin in `ALLOWED_ORIGINS`. Keep proxy trust disabled until the hosting chain and forwarded headers have been verified. A live AI demo requires approved access and provider usage policies in addition to the application's per-process limits. See [backend production boundaries](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
 
 For a hosted API, configure `EXPO_PUBLIC_API_URL` with its public HTTPS base address before exporting. A localhost URL will refer to the visitor's own machine. A public HTTPS frontend must not depend on an insecure HTTP API. Public Expo variables are build-time client configuration, not a private server secret store. Rebuild after changing them and inspect the emitted artefacts for accidentally embedded credentials or development endpoints.
 

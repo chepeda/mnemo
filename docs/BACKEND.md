@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) | [System architecture](ARCHITECTURE.md) | [Frontend](FRONTEND.md)
 
-**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document describes the frozen implementation, not a public production API. The examples use local development addresses and illustrative mnemonic responses rather than recorded model outputs.
+**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document includes the Phase E backend safeguards. Examples use local addresses and illustrative mnemonic responses. Deployment verification is pending.
 
 ## 1. Responsibilities and source organisation
 
@@ -10,8 +10,13 @@ The backend is a single Node.js application using Express. It supplies predefine
 
 | File | Responsibility |
 |---|---|
-| [`index.js`](../mnemo_server/index.js) | Initialisation, list definitions, category planning, AI instructions, validation, HTTP handlers |
+| [`index.js`](../mnemo_server/index.js) | Initialisation, list definitions, category planning, AI instructions and HTTP handlers |
 | [`aiLanguage.js`](../mnemo_server/aiLanguage.js) | Output language normalisation and instructions for newly generated mnemonic words |
+| [`runtimeConfig.js`](../mnemo_server/runtimeConfig.js) | Environment validation and development and production defaults |
+| [`requestValidation.js`](../mnemo_server/requestValidation.js) | Route-specific input validation against the existing definitions |
+| [`httpProtection.js`](../mnemo_server/httpProtection.js) | CORS, parser and rate-limit middleware, proxy trust and HTTP fallbacks |
+| [`aiProtection.js`](../mnemo_server/aiProtection.js) | Concurrency, call allowances, input and output limits, provider timeouts and cancellation |
+| [`apiErrors.js`](../mnemo_server/apiErrors.js) | JSON error responses, request identifiers and safe diagnostic fields |
 | [`test-api-routes.mjs`](../mnemo_server/test-api-routes.mjs) | Route registration and local template checks using mocked dependencies |
 | [`package.json`](../mnemo_server/package.json) | ES module configuration and dependency declarations |
 | [`package-lock.json`](../mnemo_server/package-lock.json) | Resolved dependency versions |
@@ -27,12 +32,7 @@ The backend is separately managed from the Expo frontend. The client HTTP adapte
 
 ## 2. Runtime configuration
 
-From the repository root, install the backend dependencies with `cd mnemo_server && npm ci`. Create a local `mnemo_server/.env` file:
-
-```dotenv
-OPENAI_API_KEY=your_openai_api_key
-PORT=3001
-```
+From the repository root, install the backend dependencies with `cd mnemo_server && npm ci`. Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` for local work and fill in `OPENAI_API_KEY` there. For hosting, set it in the server's private environment. Environment values supplied by the host take precedence over the local file.
 
 Start the server from `mnemo_server/`:
 
@@ -40,11 +40,48 @@ Start the server from `mnemo_server/`:
 node index.js
 ```
 
-`dotenv.config()` loads local environment configuration. The process throws at startup if `OPENAI_API_KEY` is absent or empty, even if only non-AI list templates are needed. A non-empty setting is not proof of valid credentials or model access. `PORT` defaults to 3001 when unset or empty. The server does not explicitly set a listen host or configure TLS. The existing backend npm test command is a placeholder, and there is no backend npm start script in this baseline.
+Startup errors identify the setting and omit its value. E1 key validation applies when AI is enabled. With AI disabled, the server starts without a key or OpenAI client and continues to serve health and regular templates. The server listens over HTTP. Configure HTTPS at the hosting edge and set the frontend's public HTTPS backend URL. Keep the key out of client bundles and source control. See [frontend API configuration](FRONTEND.md#api-integration).
 
-The Express application installs `cors()` without an origin allowlist and `express.json({ limit: "1mb" })`. The JSON limit restricts request body size, not the number of model requests, token usage or cost. These middleware settings do not provide authentication or authorisation.
+### 2.1 Environment reference
 
-The frontend uses `EXPO_PUBLIC_API_URL`, defaulting to `http://localhost:3001` if the environment value is absent. On a physical device the base URL must be reachable from that device. The base URL is public client configuration, not a secret. The API key must remain on the server and must not be committed or included in a web bundle.
+`test` uses the development defaults. An explicitly empty value is invalid for all configured numeric fields, booleans and allowlists. Set overrides only for the feature set you intend to expose.
+
+| Variable | Purpose | Development default | Production default | Valid values |
+|---|---|---|---|---|
+| `NODE_ENV` | Select runtime defaults | `development` when unset | Set explicitly by the host | `development`, `test`, `production` |
+| `PORT` | HTTP listen port | 3001 | 3001 | 1–65535 |
+| `OPENAI_API_KEY` | Private provider key | Required with AI enabled | Required only when enabled | Nonblank server-side value |
+| `AI_ENABLED` | Enable the four generation routes | `true` | `false` | `true`, `false` |
+| `ALLOWED_ORIGINS` | Browser origin allowlist | HTTP on `localhost`, `127.0.0.1`, `[::1]`, ports 8081 and 19006 | Empty allowlist when unset | Comma-separated HTTP(S) origins with optional ports. Production public origins require HTTPS. Explicit HTTP loopback is allowed. No paths, userinfo, queries, fragments, duplicates or wildcards. |
+| `TRUSTED_PROXIES` | Express proxy trust | `false` | `false` | `false` or comma-separated IP addresses and CIDRs with nonzero prefixes |
+| `API_BODY_BYTES` | Aggregate uncompressed JSON body size | 262144 | 65536 | 1024–1048576 bytes |
+| `API_MAX_VALUE_LENGTH` | Learning value length | 4096 | 2048 | 1–8192 UTF-16 code units |
+| `API_MAX_SYMBOL_LENGTH` | User symbol length | 512 | 256 | 1–2048 UTF-16 code units |
+| `API_MAX_SYMBOLS` | Entries in an exclusion array | 4096 | 512 | 1–8192 entries |
+| `AI_MAX_VALUES` | Distinct requested generation values | Largest configured list (168) | 24 | 1 through the largest configured list |
+| `RATE_WINDOW_MS` | Fixed rate-limit window | 60000 | 60000 | 1000–3600000 ms |
+| `RATE_MAX_CLIENTS` | Client records per route group | 4096 | 2048 | 1–16384 |
+| `RATE_HEALTH` | Health requests per client and window | 240 | 120 | 1–2000 |
+| `RATE_TEMPLATE` | Template requests per client and window | 180 | 60 | 1–2000 |
+| `RATE_AI` | Generation requests across all AI routes per client and window | 60 | 4 | 1–300. With production AI enabled, at most half of each non-AI limit. |
+| `AI_MAX_CONCURRENT` | Simultaneous AI requests per process | 4 | 2 | 1–16 |
+| `AI_CALLS_PER_REQUEST` | Upstream attempts per HTTP request | 64 | 8 | 1–128 |
+| `AI_CALLS_PER_MINUTE` | Attempts per process per fixed minute | 180 | 12 | 1–500 |
+| `AI_CALLS_PER_DAY` | Attempts per process per UTC day | 2000 | 100 | 1–10000 |
+| `AI_MAX_INPUT_BYTES` | Serialised provider input, including instructions and exclusions | 196608 | 32768 | 4096–262144 bytes |
+| `AI_MAX_OUTPUT_TOKENS` | Responses API output token limit per call | 4096 | 3072 | 256–8192 tokens |
+| `AI_CALL_TIMEOUT_MS` | Per-provider-attempt timeout | 30000 | 20000 | 10–60000 ms and at most the request deadline |
+| `AI_REQUEST_TIMEOUT_MS` | Whole AI request deadline | 240000 | 75000 | 10–300000 ms |
+
+### 2.2 Ingress and usage controls
+
+The browser allowlist matches exact origins and supports OPTIONS preflight for registered route methods and `Content-Type`. CORS credentials are disabled. The development defaults cover the documented local web workflow. For another Expo port or a browser on the LAN, add its exact origin. Expo Go, other native clients and server-to-server callers may omit `Origin`. They remain unauthenticated and subject to rate and AI limits. Configure `TRUSTED_PROXIES` only after verifying the hosting topology and header sanitisation. With the default, forwarded IP headers do not affect rate limits.
+
+Rate counters use fixed windows with separate health, template and AI groups. A fresh window expires the previous records. Once a group is full, it rejects new client identifiers until the window changes. Time-based limits provide `Retry-After`. The lighter health and template budgets leave room for ordinary navigation and monitoring. The production AI limits aim to constrain an unauthenticated demo to short interactions. A 24-value request may still need multiple batches and uniqueness attempts. Development supports whole configured lists, including 101 numbers and 168 Bash positions, with more room for accumulated exclusions and multiple batches. The demo may reject a whole list or a large exclusion set with 413. Use smaller requests where the client workflow supports them, or set a reviewed override. Requests are never silently truncated.
+
+Every upstream attempt reserves a per-request, per-minute and daily call slot before invoking the SDK. Batches, uniqueness retries and failed responses all count. Automatic SDK retries are disabled. A server-wide concurrency limit bounds active generation requests. Request cancellation and whole-request or call deadlines propagate an abort signal. The input-byte limit includes fixed instructions and accumulated exclusions. Output tokens are capped per call. The byte counts are input bounds, and call counters measure attempts. Actual token consumption and provider charges vary. Mocked tests cover these controls. Model performance under the selected output and time limits remains to be verified.
+
+The in-memory limits reset on process restart and apply to one process. Multiple instances do not share counters. Fixed windows allow bursts around window boundaries. They provide no guaranteed monetary spending cap. Before enabling public AI, review provider usage restrictions, monitoring and alerts and decide how to control unauthenticated access. A multi-instance deployment needs a persistent shared quota mechanism for aggregate limits.
 
 ## 3. List definitions and metadata
 
@@ -89,7 +126,7 @@ The server does not return local editor IDs, arrays of multiple mnemonic words, 
 
 ## 4. HTTP API reference
 
-All paths below are relative to the backend base URL, normally `http://localhost:3001`. POST requests use `Content-Type: application/json`. The tables describe the intended input types used by the frontend, not a comprehensive runtime schema enforced by the server.
+All paths below are relative to the backend base URL, normally `http://localhost:3001`. POST requests accept uncompressed UTF-8 `application/json` objects. Required values must be nonblank strings or legacy finite numbers where indicated. Nulls, nested objects, unknown fields and oversize inputs are rejected.
 
 | Method | Path | Responsibility | Model call |
 |---|---|---|---|
@@ -147,20 +184,20 @@ Successful response (200), abbreviated to the first item for readability:
 }
 ```
 
-The actual response includes all 25 mathematical learning positions. The route does not generate mnemonic words. An unknown subtype returns 400 with `{"error":"Unbekannter Listentyp."}`. Unexpected handler errors return 500.
+The actual response includes all 25 mathematical learning positions. The route does not generate mnemonic words. Unsupported identifiers, including inherited object properties, return 400 with `INVALID_REQUEST`.
 
 ### 4.3 POST /api/symbols/generate
 
 | Request field | Intended type | Behaviour |
 |---|---|---|
-| `subtype` | string | Preferred list identifier, takes precedence over `mode` unless nullish |
+| `subtype` | string | Preferred list identifier. When supplied with `mode`, both must agree. |
 | `mode` | string | Legacy alias currently sent by the frontend |
-| `values` | string array, optional | Requested subset; omitted or non-array input selects all configured values |
+| `values` | array of strings or finite numbers, optional | Omission selects all configured values. An empty array selects none. |
 | `excludedSymbols` | string array, optional | Previously used words; defaults to an empty array |
-| `enabledCategories` | string array, optional | Allowed category identifiers; defaults to `general` if no recognised entries remain |
+| `enabledCategories` | string array, optional | Distinct allowed category identifiers. Omission or an empty array selects `general`. |
 | `language` | `de` or `en`, optional | New word language; defaults to German unless exactly `en` |
 
-Either `subtype` or `mode` must identify a configured list. Array values are converted to strings, deduplicated in insertion order and checked against the subtype's allowed set. An invalid requested learning value currently causes a 500 response rather than a 400 response. An empty array is not equivalent to omitting `values`.
+Either `subtype` or `mode` must identify a configured list. The raw `values` array is bounded by the subtype's number of positions. Values are converted to strings, deduplicated in insertion order and checked against the subtype definition. Unsupported values return 400. Exceeding a size limit returns 413.
 
 Example request body:
 
@@ -216,7 +253,7 @@ Illustrative response (200):
 {"value": "42", "symbol": "compass"}
 ```
 
-The route checks for an undefined value or an empty string after coercion and trimming. It does not accept a subtype parameter or validate membership in a particular list. Consequently, the intended string contract is narrower than the actual accepted input. For example, `null` is coerced to `"null"` instead of being explicitly rejected. The route invokes `generateUniqueBatch` for a single value.
+The route accepts a nonblank string or legacy finite number and invokes `generateUniqueBatch` for a single value. Its contract has no subtype, so list membership is established by the client.
 
 ### 4.5 POST /api/symbols/generate-pair
 
@@ -246,7 +283,7 @@ Illustrative response (200):
 {"openingSymbol": "lock", "closingSymbol": "key"}
 ```
 
-The prompt asks for different but meaningfully related concrete images, without deriving their meaning from the bracket characters. The route rejects undefined or blank values, but does not check that the two values form a supported pair or are distinct. Like regeneration, it does not explicitly reject `null`. The frontend determines eligible pairs through predefined pair metadata. The server checks that the returned words are non-empty, mutually distinct after normalisation and absent from the exclusion set.
+The prompt asks for different but meaningfully related concrete images, without deriving their meaning from the bracket characters. The request requires distinct, nonblank learning values. The frontend determines eligible predefined pairs through list metadata. The server checks that the returned words are non-empty, mutually distinct after normalisation and absent from the exclusion set.
 
 ### 4.6 POST /api/symbols/generate-pair-partner
 
@@ -276,7 +313,7 @@ Illustrative response (200):
 {"symbol": "key"}
 ```
 
-The handler rejects nullish or blank required fields and coerces other provided values to strings. It does not validate list membership. The original fixed symbol is not regenerated. The new word must be non-empty after normalisation, differ from the fixed symbol and not match an excluded word.
+The fixed symbol must be a nonblank string. The missing value must be a nonblank string or a legacy finite number. The original fixed symbol is retained. The new word must be non-empty after normalisation, differ from the fixed symbol and avoid excluded words.
 
 ## 5. Generation pipeline
 
@@ -308,13 +345,13 @@ The diagram describes normal control flow. Model or parsing exceptions can termi
 | `fictionalCharacters` | Recognisable fictional characters |
 | `superheroes` | Recognisable superheroes |
 
-`resolveEnabledCategories` filters requested categories against `SYMBOL_CATEGORIES` and falls back to `general` when the input is not an array or no recognised entries remain. It does not deduplicate category requests. `createCategoryPlan` uses a Fisher-Yates shuffle of the enabled entries and assigns categories in shuffled cycles. The plan is regenerated for each ordinary model call, including retries, rather than maintained across the entire list. This encourages variety but does not guarantee exact balance across batches or verified category membership. Pair and partner prompts receive permitted categories without a per-value category plan.
+Request validation accepts distinct own keys of `SYMBOL_CATEGORIES`. Omission or an empty array uses `general`. `createCategoryPlan` uses a Fisher-Yates shuffle of the enabled entries and assigns categories in shuffled cycles. Each ordinary model call creates its own plan, including retries. This encourages variety but does not guarantee exact balance across batches or verified category membership. Pair and partner prompts receive permitted categories without a per-value category plan.
 
 ### 5.2 Model and output schemas
 
-The three model request functions use `openai.responses.create` with the model identifier `gpt-5.6-luna` hard-coded in each function. This is a record of the frozen source configuration, not a claim of current model availability. The model is not selected through an environment variable in this version.
+The three model request functions use the shared provider wrapper around `openai.responses.create` with the existing model identifier `gpt-5.6-luna`. Model availability still requires verification.
 
-Developer instructions specify concrete, visually distinct words, discourage abstract concepts, emojis, singular/plural variants and closely related duplicates, and ask that ordinary associations not be determined by the learning value itself. User-role inputs contain serialised request data, exclusion lists and, where applicable, category assignments. In the partner prompt, `fixedSymbol` and `missingValue` are additionally interpolated into developer instructions. This is an input trust boundary that should be reviewed before external access is enabled.
+Developer instructions specify concrete, visually distinct words, discourage abstract concepts, emojis, singular/plural variants and closely related duplicates, and ask that ordinary associations not be determined by the learning value itself. User-role inputs contain serialised request data, exclusion lists and, where applicable, category assignments. Partner instructions refer to the `fixedSymbol` and `missingValue` user-role fields without interpolating their values into the developer message.
 
 | Function | Structured output schema name | Required response fields |
 |---|---|---|
@@ -322,7 +359,7 @@ Developer instructions specify concrete, visually distinct words, discourage abs
 | `askAIForMnemonicPair` | `mnemonic_pair` | String `openingSymbol` and `closingSymbol` |
 | `askAIForMnemonicPartner` | `mnemonic_partner` | String `symbol` |
 
-All three schemas specify strict structured output and disallow additional properties at the defined object levels. The implementation parses `response.output_text` as JSON. For ordinary generation it maps returned values to symbols and reconstructs the requested order. Missing or empty requested symbols cause an exception before the outer duplicate retry stage. Extra unrequested values are not returned to the caller; repeated model output keys are collapsed by the map, with the last entry for a value taking precedence. No separate complete runtime schema validator is used.
+All three schemas specify strict structured output and disallow additional properties at the defined object levels. The server parses JSON, checks the expected item count and requested values, and validates nonblank symbols up to 256 code units. Invalid or incomplete output fails before the outer uniqueness retry stage.
 
 Structured output constrains format, not linguistic suitability, semantic distinctiveness, category correctness or learning effectiveness. The generation instructions are goals, not verified properties of every returned word.
 
@@ -334,9 +371,9 @@ Structured output constrains format, not linguistic suitability, semantic distin
 
 `generateUniqueMnemonicPair` and `generateUniqueMnemonicPartner` each use a separate four-attempt loop. They extend exclusions with rejected suggestions before retrying. The pair checks both words against each other and the forbidden set; the partner also compares its candidate against the fixed word.
 
-An API exception, missing requested word or invalid JSON is not caught and retried by these application-level loops. It propagates to the route handler. SDK-level retry behaviour is separate and is not explicitly configured by this application. There is no request-wide application deadline, maximum model token budget or cancellation propagation configured in these functions. A four-attempt batch limit is therefore not a request-wide cost or network retry limit.
+Application retries are limited to uniqueness checks. Provider errors, invalid output, timeouts, cancellation and exhausted budgets stop generation. SDK retries are disabled. The application reserves shared quota before every upstream attempt and applies the configured request and provider deadlines, input bytes and output tokens.
 
-For example, the 168-position Bash list uses nine sequential batches at a batch size of 20, allowing up to 36 application-level model invocations for a full list before considering client-side follow-up pair requests or SDK retry behaviour. The ordinary single-value endpoint uses just one batch. There is no shared server-side uniqueness registry across separate or concurrent requests.
+For example, the 168-position Bash list uses nine sequential batches at a batch size of 20, allowing up to 36 model attempts within the development call allowance, subject to quotas and deadlines. The production default rejects this full list before sending a provider request. Follow-up pair calls count as separate HTTP requests against the same global allowances. Symbol uniqueness is checked per operation against its exclusions.
 
 ### 5.4 Language selection
 
@@ -377,24 +414,27 @@ For ordinary list generation and individual regeneration, the frontend assembles
 
 The server does not receive a full saved-list record as its ordinary API contract, but individual words from personal learning data may be included in generation inputs and sent to the external service. A future privacy notice should explain this distinction. There is no application-managed server-side persistence of user lists in the frozen code; this does not imply an absence of hosting logs or external provider retention.
 
-After generation, client-side inheritance and pair logic can replace initial words. Some initial model work may therefore be unused. Local save and collision policies remain client responsibilities. Cancellation of a frontend generation workflow is not a guarantee of server or model cancellation. Concurrent operations may use overlapping exclusion snapshots and accept the same word independently.
+After generation, client-side inheritance and pair logic can replace initial words. Some initial model work may therefore be unused. Local save and collision policies remain client responsibilities. Closing the HTTP response aborts active provider work when the server detects the disconnect. A cancelled client workflow or a provider abort does not guarantee that upstream work already submitted will be unbilled. Concurrent operations may still accept the same word from overlapping exclusion snapshots.
 
 ## 7. Errors and validation limits
 
-| Endpoint | Explicit 400 condition | Handler 500 condition |
-|---|---|---|
-| Health | None | No explicit route-specific error handler |
-| Template | Unknown subtype | Unexpected template failure |
-| Generate | Unknown subtype | Invalid requested values, malformed inputs, model failures or exhausted generation |
-| Regenerate | Undefined or blank value | Generation or processing failure |
-| Generate pair | Undefined or blank opening/closing value | Generation or processing failure |
-| Generate partner | Nullish or blank fixed symbol/missing value | Generation or processing failure |
+Errors carry `error`, `code` and a server-generated `requestId`. The client maps error codes to German and English messages. Successful response shapes are preserved.
 
-Explicit handler failures use a JSON object with an `error` string. Error messages are currently German, including for English generation requests. Errors from JSON parsing middleware, including malformed JSON and oversized payloads, are handled separately by Express; the backend does not define a uniform JSON error middleware. Unknown routes also use Express's default handling. Do not assume every unsuccessful HTTP response has the same JSON structure.
+| HTTP status | Error codes |
+|---|---|
+| 400 | `INVALID_REQUEST` for malformed JSON, field validation and unknown subtypes |
+| 403 | `ORIGIN_DENIED` |
+| 404 / 405 | `NOT_FOUND` / `METHOD_NOT_ALLOWED` |
+| 413 | `PAYLOAD_TOO_LARGE`, `AI_INPUT_TOO_LARGE` |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` |
+| 429 | `RATE_LIMITED`, `AI_BUSY`, `AI_QUOTA`, `AI_REQUEST_BUDGET` |
+| 499 | `REQUEST_CANCELLED` when a response remains writable after cancellation |
+| 500 | `INTERNAL_ERROR` |
+| 502 | `AI_UPSTREAM_ERROR`, `AI_INVALID_RESPONSE` |
+| 503 | `AI_DISABLED`, `AI_UPSTREAM_BUSY` |
+| 504 | `AI_TIMEOUT` |
 
-The client currently calls `response.json()` before checking `response.ok`. Non-JSON responses or network failures can therefore produce parsing or fetch errors instead of the route-specific message. The client adapter checks that list responses contain an array but does not validate every returned item against a runtime schema; the single and pair adapters coerce response properties to strings.
-
-The existing route checks are intentionally described as limited validation, not a hardened public API contract. Exclusion arrays, string lengths, permitted category identifiers, request object shapes, subtype membership for individual requests and allowed pairs should be validated explicitly before public hosting. An empty request or incorrect type can currently produce a generic server error rather than a structured client error. Logging is limited to server startup, batch progress and errors through the console.
+Time-based throttling includes `Retry-After`. An exhausted per-request budget requires changing the requested work. AI responses and errors set `Cache-Control: no-store`. Server error logs include controlled fields such as request ID, route pattern, status, code, duration and call count. They omit raw request data, prompts, IPs, provider errors and credentials.
 
 ## 8. Verification and existing test scope
 
@@ -410,7 +450,7 @@ For the standalone route test, from the repository root:
 node mnemo_server/test-api-routes.mjs
 ```
 
-The route test uses an in-memory route registry, a mocked Express application and a mock OpenAI client that rejects any attempted invocation. It checks all six registrations, both GET handlers, non-empty templates for advertised subtypes, an unknown subtype response, removal of legacy Major endpoints and zero external calls. It does not open a socket, execute Express middleware or exercise the four POST handlers.
+The route test uses an in-memory router and a mock OpenAI client that rejects any attempted invocation. It checks all six registrations, both GET handlers, non-empty templates for advertised subtypes, an unknown subtype response, removal of legacy Major endpoints and zero external calls. The [production-readiness test](../mnemo_server/test-production-readiness.mjs) exercises the actual Mnemo protection middleware and all four POST handlers against mocked Express parsing, CORS and provider behavior. The [environment test](../mnemo_server/test-environment.mjs) checks startup and credential redaction.
 
 The frontend scripts [`test-b6-ai-language.cjs`](../mnemo_app/scripts/test-b6-ai-language.cjs) and [`test-b7-language-e2e.cjs`](../mnemo_app/scripts/test-b7-language-e2e.cjs) provide additional simulated client/server checks with predefined model responses. They are not live HTTP or real model tests. The full suite's documented baseline is 66 passed, zero failed and one deliberately skipped redundant runner, not measured code coverage.
 
@@ -427,14 +467,12 @@ Two possible demonstration configurations remain open:
 | Static demonstration | Local Major functions and UI, with clearly labelled examples and locally bundled regular templates if implemented | No public generation API or server-side model key required |
 | Server-assisted demonstration | Regular templates and optionally live generation | Hosted HTTPS backend and explicit restrictions on generation access and cost |
 
-The first option would require changes to the regular template loading workflow and handling of unavailable generation controls. The second option must not expose the current unprotected backend unchanged. Hosting provider, demo budget, access policy and exact feature set have not been selected.
+A conservative server-assisted demo starts with `NODE_ENV=production`, the exact hosted HTTPS browser origin in `ALLOWED_ORIGINS`, and `AI_ENABLED=false`. Regular templates work without a provider key. The frontend uses the public HTTPS backend URL at build time. Test the selected proxy and HTTPS routing, rejected requests, browser preflight, cache behavior, abuse controls and offline functionality before publication.
 
-Before enabling publicly accessible model calls, implement server-side request validation, access controls appropriate to the demonstration, per-client and global rate limits, generation size limits, concurrent request limits, application deadlines and enforced budget or usage ceilings. Rate limiting alone does not guarantee a spending cap. Apply a restrictive CORS policy for the intended frontend origin, but do not treat CORS as authentication, since non-browser callers can bypass browser-origin restrictions. Use HTTPS, keep credentials outside the client bundle and version control, and review logging and data handling. Test normal and rejected requests over real HTTP, including exhaustion of usage limits, before public access. If effective cost controls cannot be established, disable public live generation or restrict it to authorised demonstration users.
-
-The backend's current startup key requirement also applies when only templates are served. Separating non-AI template access from AI client initialisation is a possible future improvement, not an implemented feature. The hard-coded model configuration and monolithic server organisation can be revisited when the API expands.
+If live AI is approved, set `AI_ENABLED=true`, supply a private key, confirm the model and limits with controlled tests, and establish a reviewed access and provider-usage policy. Unauthenticated callers can script requests irrespective of CORS. Keep live AI disabled if the deployment cannot enforce that policy.
 
 ## 10. Maintenance and extension priorities
 
 Additional regular list types will require coordinated changes to list definitions, allowed values, metadata, batch configuration, frontend type declarations, navigation and localisation. New mnemonic categories require aligned identifiers and generation instructions on both sides. Dedicated Major catalogues for individual language combinations belong to the local Major implementation unless a future distribution architecture explicitly changes that boundary.
 
-Further server development may separate route handlers, list definitions, prompt construction and generation validation into modules, introduce a consistent error contract and configurable model selection, and add actual HTTP integration tests. Account management, synchronisation and production hosting remain planned work. The current structure is a functional baseline, not a commitment to a particular future cloud platform or database.
+Future work includes real HTTP and hosting integration checks, shared quotas for multiple instances and a reviewed access policy for public AI. Account management, synchronisation and production hosting remain planned work.

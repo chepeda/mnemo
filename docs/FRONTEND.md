@@ -151,7 +151,11 @@ Individual regeneration reserves a key based on item identifier and mnemonic ind
 
 [`mode1SaveService.ts`](../mnemo_app/src/services/mode1SaveService.ts) prepares saved-list updates and synchronises applicable inherited associations. [`listStorage.ts`](../mnemo_app/src/services/listStorage.ts) persists the regular lists and checks new numerical conflicts with Major data. The controller debounces dirty edits by 500 ms and attempts to flush pending edits before a regular list change and when AppState becomes inactive or backgrounded. Incomplete associations are allowed in autosave. A revision check avoids marking a newer edit clean when an earlier save completes, but does not serialise all regular writes. Clearing a list removes mnemonic contents while retaining the learning items; deleting a saved list is a separate operation.
 
-The HTTP boundary is [`mnemonicApi.ts`](../mnemo_app/src/services/mnemonicApi.ts). It uses `EXPO_PUBLIC_API_URL`, defaulting to `http://localhost:3001`, and exposes template, generation, pair and regeneration requests. The API contracts are the responsibility of the [backend documentation](BACKEND.md).
+### API integration
+
+The HTTP boundary is [`mnemonicApi.ts`](../mnemo_app/src/services/mnemonicApi.ts). All template, generation, pair and regeneration requests use `EXPO_PUBLIC_API_URL`. An unset development URL defaults to `http://localhost:3001`. Production builds require an explicit HTTPS URL, with HTTP allowed for explicit loopback testing. Configuration errors surface when a request is attempted, so static pages and offline workflows can load.
+
+The adapter aborts template requests after 15 seconds and generation requests after 310 seconds, which leaves headroom for the backend's maximum configured AI deadline. It checks JSON response shapes and maps stable error codes to the existing German and English message catalogue. Paid requests have no automatic frontend retries. The controller clears loading state on failure and keeps existing associations available for manual editing. See [local setup](DEVELOPMENT.md#32-frontend-configuration) and [API errors](BACKEND.md#7-errors-and-validation-limits).
 
 ## 5. Major screens
 
@@ -223,7 +227,7 @@ cd mnemo_app
 npx expo export --platform web
 ```
 
-A hosted static frontend can support local Major editing and settings, but new regular templates currently require the backend. A standalone demo would need an alternative source for regular templates and an explicit policy for unavailable generation. A full AI-enabled demo would additionally need a reachable, protected HTTPS backend with server-side credentials, rate limits, cost controls and abuse prevention. Neither option is implemented as a deployment configuration in this baseline. Client-side environment variables must not contain secret API keys.
+A hosted static frontend can support local Major editing and settings. New regular templates require a reachable backend. The backend can serve them without a key when production AI is disabled. Hosted live AI requires a protected HTTPS service, private credentials and a reviewed access and usage policy. Hosting and browser verification are pending. See the [backend deployment prerequisites](BACKEND.md#9-planned-public-web-demonstration-and-production-boundaries).
 
 Before publication, verify static route loading and refresh, asset paths, browser storage behaviour, responsive desktop and mobile-browser layouts, backend failure feedback and the actual demo feature scope. The retained Expo example route, splash assets and historical application identifiers also require a presentation review. Hosting provider selection and deployment instructions will be addressed separately once the demo configuration is established.
 

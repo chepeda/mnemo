@@ -2,32 +2,14 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import OpenAI from "openai";
-import { getMnemonicLanguageInstruction, normalizeMnemonicLanguage } from "./aiLanguage.js";
+import { getMnemonicLanguageInstruction } from "./aiLanguage.js";
+import { readRuntimeConfig } from "./runtimeConfig.js";
+import { validateGeneration, validateSubtype } from "./requestValidation.js";
+import { createAiProtection } from "./aiProtection.js";
+import { installHttpProtection, installHttpFallback } from "./httpProtection.js";
+import { invalidAiResponse, readAiJson, readAiSymbol, sendApiError } from "./apiErrors.js";
 
-dotenv.config();
-
-if (!process.env.OPENAI_API_KEY) {
-  throw new Error(
-    "OPENAI_API_KEY fehlt in server/.env"
-  );
-}
-
-const app = express();
-
-app.use(cors());
-app.use(
-  express.json({
-    limit: "1mb",
-  })
-);
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-const PORT =
-  process.env.PORT || 3001;
-
+dotenv.config({ quiet: true });
 
 // ====================================================
 // LISTEN-DEFINITIONEN
@@ -1868,9 +1850,7 @@ function resolveEnabledCategories(
   const validCategories =
     requestedCategories.filter(
       (category) =>
-        SYMBOL_CATEGORIES[
-          category
-        ]
+        Object.hasOwn(SYMBOL_CATEGORIES, category)
     );
 
   if (
@@ -1968,7 +1948,7 @@ async function askAIForSymbols(
       .join("\n");
 
   const response =
-    await openai.responses.create({
+    await ai.create({
       model:
         "gpt-5.6-luna",
 
@@ -2153,21 +2133,15 @@ Gib exakt für jeden angeforderten Lernwert einen Eintrag zurück.
     });
 
   const parsed =
-    JSON.parse(
-      response.output_text
-    );
+    readAiJson(response);
 
+  if (!Array.isArray(parsed.items) || parsed.items.length !== values.length) throw invalidAiResponse();
   const resultMap =
     new Map(
       parsed.items.map(
         (item) => [
-          String(
-            item.value
-          ),
-
-          String(
-            item.symbol
-          ).trim(),
+          item?.value,
+          readAiSymbol(item?.symbol),
         ]
       )
     );
@@ -2183,9 +2157,7 @@ Gib exakt für jeden angeforderten Lernwert einen Eintrag zurück.
         );
 
       if (!symbol) {
-        throw new Error(
-          `Kein Symbol für Lernwert ${stringValue} erhalten.`
-        );
+        throw invalidAiResponse();
       }
 
       return {
@@ -2222,7 +2194,7 @@ async function askAIForMnemonicPair(
       .join("\n");
 
   const response =
-    await openai.responses.create({
+    await ai.create({
       // Hier denselben Modellnamen verwenden,
       // den du bereits in askAIForSymbols verwendest.
       model: "gpt-5.6-luna",
@@ -2318,20 +2290,11 @@ ${getMnemonicLanguageInstruction(language)}
     });
 
   const parsed =
-    JSON.parse(
-      response.output_text
-    );
+    readAiJson(response);
 
   return {
-    openingSymbol:
-      String(
-        parsed.openingSymbol
-      ).trim(),
-
-    closingSymbol:
-      String(
-        parsed.closingSymbol
-      ).trim(),
+    openingSymbol: readAiSymbol(parsed.openingSymbol),
+    closingSymbol: readAiSymbol(parsed.closingSymbol),
   };
 }
 
@@ -2358,7 +2321,7 @@ async function askAIForMnemonicPartner(
       .join("\n");
 
   const response =
-    await openai.responses.create({
+    await ai.create({
       model: "gpt-5.6-luna",
 
       input: [
@@ -2369,9 +2332,7 @@ async function askAIForMnemonicPartner(
 Du erstellst ein passendes Gegenstück
 zu einem bereits vorhandenen Merksymbol.
 
-Das vorhandene Merksymbol lautet:
-
-${fixedSymbol}
+Das vorhandene Merksymbol steht im Feld fixedSymbol der Nutzerdaten.
 
 Erzeuge genau ein anderes, konkretes,
 bildlich leicht vorstellbares Merksymbol,
@@ -2398,7 +2359,7 @@ Regeln:
 - Kein Begriff aus excludedSymbols.
 - Keine bloße Singular-/Pluralvariante.
 - Der Lernwert selbst soll das Symbol nicht bestimmen.
-- Der Lernwert "${missingValue}" ist nur der zu lernende Wert.
+- missingValue ist nur der zu lernende Wert.
 - Verwende eine der erlaubten Kategorien:
 
 ${categoryDescriptions}
@@ -2452,13 +2413,9 @@ ${getMnemonicLanguageInstruction(language)}
     });
 
   const parsed =
-    JSON.parse(
-      response.output_text
-    );
+    readAiJson(response);
 
-  return String(
-    parsed.symbol
-  ).trim();
+  return readAiSymbol(parsed.symbol);
 }
 
 async function generateUniqueMnemonicPair(
@@ -2531,9 +2488,7 @@ async function generateUniqueMnemonicPair(
     );
   }
 
-  throw new Error(
-    "Es konnte kein gültiges Merksymbol-Paar erzeugt werden."
-  );
+  throw invalidAiResponse();
 }
 
 async function generateUniqueMnemonicPartner(
@@ -2602,9 +2557,7 @@ async function generateUniqueMnemonicPartner(
     );
   }
 
-  throw new Error(
-    "Es konnte kein passendes Gegenstück erzeugt werden."
-  );
+  throw invalidAiResponse();
 }
 
 // ====================================================
@@ -2717,11 +2670,7 @@ async function generateUniqueBatch(
     remainingValues.length >
     0
   ) {
-    throw new Error(
-      `Keine eindeutigen Symbole für: ${remainingValues.join(
-        ", "
-      )}`
-    );
+    throw invalidAiResponse();
   }
 
   return values.map(
@@ -2735,9 +2684,7 @@ async function generateUniqueBatch(
         );
 
       if (!item) {
-        throw new Error(
-          `Kein gültiges Symbol für ${stringValue}.`
-        );
+        throw invalidAiResponse();
       }
 
       return item;
@@ -2755,12 +2702,6 @@ function getListTemplate(
 ) {
   const definition =
     LIST_DEFINITIONS[subtype];
-
-  if (!definition) {
-    throw new Error(
-      `Unbekannter Listentyp: ${subtype}`
-    );
-  }
 
   return definition.values.map(
     (value) => {
@@ -2785,68 +2726,13 @@ async function generateFullList(
   subtype,
   excludedSymbols = [],
   requestedCategories,
-  requestedValues,
+  values,
   language = "de"
 ) {
   const definition =
     LIST_DEFINITIONS[
       subtype
     ];
-
-  if (!definition) {
-    throw new Error(
-      `Unbekannter Listentyp: ${subtype}`
-    );
-  }
-
-  const allowedValues =
-    definition.values.map(
-      String
-    );
-
-  const allowedValueSet =
-    new Set(
-      allowedValues
-    );
-
-  let values =
-    allowedValues;
-
-  if (
-    Array.isArray(
-      requestedValues
-    )
-  ) {
-    const normalizedRequested =
-      Array.from(
-        new Set(
-          requestedValues.map(
-            String
-          )
-        )
-      );
-
-    const invalidValues =
-      normalizedRequested.filter(
-        (value) =>
-          !allowedValueSet.has(
-            value
-          )
-      );
-
-    if (
-      invalidValues.length > 0
-    ) {
-      throw new Error(
-        `Ungültige Lernwerte: ${invalidValues.join(
-          ", "
-        )}`
-      );
-    }
-
-    values =
-      normalizedRequested;
-  }
 
   const enabledCategories =
     resolveEnabledCategories(
@@ -2877,15 +2763,6 @@ async function generateFullList(
         start +
           batchSize
       );
-
-    console.log(
-      `Generiere ${batchValues[0]} bis ${
-        batchValues[
-          batchValues.length -
-            1
-        ]
-      }`
-    );
 
     const batchItems =
       await generateUniqueBatch(
@@ -2926,317 +2803,60 @@ async function generateFullList(
 // KOMPLETTE LISTE GENERIEREN
 // ====================================================
 
-app.get(
-  "/api/lists/:subtype/template",
+const config = readRuntimeConfig(
+  process.env,
+  Math.max(...Object.values(LIST_DEFINITIONS).map(definition => definition.values.length))
+);
+const app = express();
+const openai = config.ai.enabled
+  ? new OpenAI({ apiKey: config.apiKey, logLevel: "off", maxRetries: 0 })
+  : undefined;
+const ai = createAiProtection(config.ai, openai);
+installHttpProtection(app, express, cors, config);
 
-  (req, res) => {
+function handle(operation) {
+  return async (req, res) => {
     try {
-      const subtype =
-        req.params.subtype;
-
-      if (
-        !LIST_DEFINITIONS[
-          subtype
-        ]
-      ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Unbekannter Listentyp.",
-          });
-      }
-
-      res.json({
-        subtype,
-
-        items:
-          getListTemplate(
-            subtype
-          ),
-      });
+      res.json(await operation(req, res));
     } catch (error) {
-      console.error(
-        "TEMPLATE ERROR:",
-        error
-      );
-
-      res
-        .status(500)
-        .json({
-          error:
-            "Die leere Liste konnte nicht geladen werden.",
-        });
+      sendApiError(error, req, res, console);
     }
-  }
-);
+  };
+}
 
-app.post(
-  "/api/symbols/generate",
+function aiRoute(name, generate) {
+  app.post("/api/symbols/" + name, handle((req, res) => ai.run(req, res, () => {
+    const input = validateGeneration(req.body, name, LIST_DEFINITIONS, SYMBOL_CATEGORIES, config.limits);
+    return generate(input);
+  })));
+}
 
-  async (req, res) => {
-    try {
-      // Aktuelles Frontend sendet noch "mode".
-      // "subtype" wird bereits zusätzlich unterstützt,
-      // damit wir später sauber darauf umstellen können.
-      const subtype =
-        req.body.subtype ??
-        req.body.mode;
+app.get("/api/lists/:subtype/template", handle(req => {
+  const subtype = validateSubtype(req.params.subtype, LIST_DEFINITIONS);
+  return { subtype, items: getListTemplate(subtype) };
+}));
 
-      const {
-        excludedSymbols = [],
-        enabledCategories,
-        values,
-        language: requestedLanguage,
-      } = req.body;
+aiRoute("generate", async ({ subtype, symbols, enabledCategories, values, language }) => {
+  const items = await generateFullList(subtype, symbols, enabledCategories, values, language);
+  return { mode: subtype, subtype, items };
+});
 
-      if (
-        !LIST_DEFINITIONS[
-          subtype
-        ]
-      ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Unbekannter Listentyp.",
-          });
-      }
+aiRoute("generate-pair-partner", async ({ fixedSymbol, missingValue, symbols, enabledCategories, language }) => ({
+  symbol: await generateUniqueMnemonicPartner(fixedSymbol, missingValue, symbols, enabledCategories, language),
+}));
 
-      const items =
-        await generateFullList(
-          subtype,
-          excludedSymbols,
-          enabledCategories,
-          values,
-          normalizeMnemonicLanguage(requestedLanguage)
-        );
+aiRoute("generate-pair", ({ openingValue, closingValue, symbols, enabledCategories, language }) =>
+  generateUniqueMnemonicPair(openingValue, closingValue, symbols, enabledCategories, language));
 
-      res.json({
-        mode: subtype,
-        subtype,
-        items,
-      });
-    } catch (error) {
-      console.error(
-        "GENERATE ERROR:",
-        error
-      );
+aiRoute("regenerate", async ({ value, symbols, enabledCategories, language }) => {
+  const categories = resolveEnabledCategories(enabledCategories);
+  const [item] = await generateUniqueBatch([value], symbols, categories, language);
+  return item;
+});
 
-      res
-        .status(500)
-        .json({
-          error:
-            "Die Symbol-Liste konnte nicht generiert werden.",
-        });
-    }
-  }
-);
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, supportedLists: Object.keys(LIST_DEFINITIONS) });
+});
 
-app.post(
-  "/api/symbols/generate-pair-partner",
-
-  async (req, res) => {
-    try {
-      const {
-        fixedSymbol,
-        missingValue,
-        existingSymbols = [],
-        enabledCategories,
-        language: requestedLanguage,
-      } = req.body;
-
-      if (
-        !String(
-          fixedSymbol ?? ""
-        ).trim() ||
-        !String(
-          missingValue ?? ""
-        ).trim()
-      ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Ungültiges Merksymbol-Paar.",
-          });
-      }
-
-      const symbol =
-        await generateUniqueMnemonicPartner(
-          String(fixedSymbol),
-          String(missingValue),
-          existingSymbols,
-          enabledCategories,
-          normalizeMnemonicLanguage(requestedLanguage)
-        );
-
-      res.json({
-        symbol,
-      });
-    } catch (error) {
-      console.error(error);
-
-      res.status(500).json({
-        error:
-          "Das passende Gegenstück konnte nicht erstellt werden.",
-      });
-    }
-  }
-);
-
-app.post(
-  "/api/symbols/generate-pair",
-  async (req, res) => {
-    try {
-      const {
-        openingValue,
-        closingValue,
-        existingSymbols = [],
-        enabledCategories,
-        language: requestedLanguage,
-      } = req.body;
-
-      if (
-        openingValue === undefined ||
-        closingValue === undefined ||
-        String(
-          openingValue
-        ).trim() === "" ||
-        String(
-          closingValue
-        ).trim() === ""
-      ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Ungültiges Zeichenpaar.",
-          });
-      }
-
-      const pair =
-        await generateUniqueMnemonicPair(
-          String(openingValue),
-          String(closingValue),
-          existingSymbols,
-          enabledCategories,
-          normalizeMnemonicLanguage(requestedLanguage)
-        );
-
-      res.json(pair);
-    } catch (error) {
-      console.error(error);
-
-      res.status(500).json({
-        error:
-          "Das Merksymbol-Paar konnte nicht erstellt werden.",
-      });
-    }
-  }
-);
-
-// ====================================================
-// EIN SYMBOL NEU GENERIEREN
-// ====================================================
-
-app.post(
-  "/api/symbols/regenerate",
-
-  async (req, res) => {
-    try {
-      const {
-        value,
-        existingSymbols = [],
-        enabledCategories,
-        language: requestedLanguage,
-      } = req.body;
-
-      if (
-        value ===
-          undefined ||
-        String(value).trim() ===
-          ""
-      ) {
-        return res
-          .status(400)
-          .json({
-            error:
-              "Ungültiger Lernwert.",
-          });
-      }
-
-      const categories =
-        resolveEnabledCategories(
-          enabledCategories
-        );
-
-      const result =
-        await generateUniqueBatch(
-          [
-            String(value),
-          ],
-          existingSymbols,
-          categories,
-          normalizeMnemonicLanguage(requestedLanguage)
-        );
-
-      res.json(
-        result[0]
-      );
-    } catch (error) {
-      console.error(
-        "REGENERATE ERROR:",
-        error
-      );
-
-      res
-        .status(500)
-        .json({
-          error:
-            "Es konnte kein neues Symbol generiert werden.",
-        });
-    }
-  }
-);
-
-
-// ====================================================
-// HEALTH CHECK
-// ====================================================
-
-app.get(
-  "/api/health",
-
-  (req, res) => {
-    res.json({
-      ok: true,
-
-      supportedLists:
-        Object.keys(
-          LIST_DEFINITIONS
-        ),
-    });
-  }
-);
-
-
-// ====================================================
-// SERVER STARTEN
-// ====================================================
-
-app.listen(
-  PORT,
-  () => {
-    console.log(
-      `AI-Server läuft unter http://localhost:${PORT}`
-    );
-
-    console.log(
-      "Unterstützte Listen:",
-      Object.keys(
-        LIST_DEFINITIONS
-      ).join(", ")
-    );
-  }
-);
+installHttpFallback(app, console);
+app.listen(config.port, () => console.log("Mnemo API listening on port " + config.port));

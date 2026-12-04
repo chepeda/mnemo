@@ -36,6 +36,7 @@ import { loadAllMajorListSymbols } from "../services/majorListStorage";
 import { MajorNumberCollisionError } from "../utils/majorNumberCollisions";
 
 import {
+  mnemonicApiErrorKey,
   requestListTemplate,
 } from "../services/mnemonicApi";
 
@@ -585,14 +586,8 @@ export function useMode1Controller(initialSelection?: {
         return;
       }
 
-      console.error(err);
-
-      setItems([]);
-
-
-
       setError(
-        t("mode1.error.emptyTemplate")
+        t(mnemonicApiErrorKey(err) ?? "mode1.error.emptyTemplate")
       );
     }
   }
@@ -931,10 +926,8 @@ export function useMode1Controller(initialSelection?: {
         return;
       }
 
-      console.error(err);
-
       setError(
-        t("mode1.error.generation")
+        t(mnemonicApiErrorKey(err) ?? "mode1.error.generation")
       );
     } finally {
       if (
@@ -1339,10 +1332,8 @@ export function useMode1Controller(initialSelection?: {
         })
       );
     } catch (err) {
-      console.error(err);
-
       setError(
-        t("mode1.error.bracketPair", { opening: opening.value, closing: closing.value })
+        t(mnemonicApiErrorKey(err) ?? "mode1.error.bracketPair", { opening: opening.value, closing: closing.value })
       );
     } finally {
       endMnemonicRegeneration(regeneratingKey);
@@ -1417,10 +1408,8 @@ export function useMode1Controller(initialSelection?: {
         newSymbol
       );
     } catch (err) {
-      console.error(err);
-
       setError(
-        t("mode1.error.regeneration", { value: item.value })
+        t(mnemonicApiErrorKey(err) ?? "mode1.error.regeneration", { value: item.value })
       );
     } finally {
       endMnemonicRegeneration(regeneratingKey);

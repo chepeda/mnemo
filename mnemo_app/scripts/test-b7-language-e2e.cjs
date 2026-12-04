@@ -14,7 +14,6 @@ const ts = require('typescript');
 const appRoot = path.resolve(__dirname, '..');
 const serverRoot = path.resolve(appRoot, '..', 'mnemo_server');
 const readApp = rel => fs.readFileSync(path.join(appRoot, rel), 'utf8');
-const readServer = rel => fs.readFileSync(path.join(serverRoot, rel), 'utf8');
 let count = 0;
 async function check(description, fn) {
   await fn();
@@ -35,17 +34,8 @@ function loadTs(relativePath, requireMap = {}, globals = {}) {
   return mod.exports;
 }
 
-function mockServer(languageHelpers) {
-  const routes = new Map();
+function mockServer(startMockServer) {
   const prompts = [];
-  const mockExpressApp = {
-    use() {},
-    get(url, cb) { routes.set('GET ' + url, cb); },
-    post(url, cb) { routes.set('POST ' + url, cb); },
-    listen() {},
-  };
-  const express = () => mockExpressApp;
-  express.json = () => (() => {});
   class FakeOpenAI {
     constructor() {
       this.responses = { create: async options => {
@@ -68,24 +58,15 @@ function mockServer(languageHelpers) {
       }};
     }
   }
-  const serverCode = readServer('index.js').replace(/^import\s+[^\n]+;\s*$/gm, '');
-  vm.runInNewContext(serverCode, {
-    express, cors: () => (() => {}), dotenv: { config() {} }, OpenAI: FakeOpenAI,
-    ...languageHelpers,
-    process: { env: { OPENAI_API_KEY: 'NOT_A_REAL_KEY', PORT: '3001' } },
-    console: { log() {}, warn() {}, error(msg) { throw new Error(String(msg)); } },
-  }, { filename: 'mnemo_server/index.js', timeout: 10000 });
+  const server = startMockServer({
+    OpenAI: FakeOpenAI,
+    env: { OPENAI_API_KEY: 'dummy-test-only' },
+  });
+  server.run();
   async function post(url, body) {
-    const handler = routes.get('POST ' + url);
-    assert.equal(typeof handler, 'function', 'Missing server route ' + url);
-    let status = 200;
-    let payload;
-    const res = {
-      status(nextStatus) { status = nextStatus; return this; },
-      json(obj) { payload = obj; return this; },
-    };
-    await handler({ body }, res);
-    return { ok: status >= 200 && status < 300, status, json: async () => payload };
+    assert.equal(typeof server.routes.get('POST ' + url), 'function');
+    const response = await server.request('POST', url, { body }).done;
+    return response;
   }
   return { post, prompts };
 }
@@ -192,10 +173,11 @@ function mockServer(languageHelpers) {
     assert.doesNotMatch(source, /useI18n\(|getLocalizedListName\(|getLocalizedItemDescription\(/);
   });
 
-  const helpers = await import(pathToFileURL(path.join(serverRoot, 'aiLanguage.js')).href);
-  const server = mockServer(helpers);
+  const { mockServer: startMockServer } = await import(pathToFileURL(path.join(serverRoot, 'testSupport.mjs')).href);
+  const server = mockServer(startMockServer);
   const sent = [];
   const api = loadTs('src/services/mnemonicApi.ts', {}, {
+    URL, AbortController, setTimeout, clearTimeout, __DEV__: true,
     process: { env: { EXPO_PUBLIC_API_URL: 'http://mock.local' } },
     fetch: async (url, opts) => {
       assert.ok(url.startsWith('http://mock.local/api/'));

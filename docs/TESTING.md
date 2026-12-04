@@ -118,15 +118,17 @@ Navigation, help, visual design and informational page tests check source wiring
 
 ## 5. Backend and API verification
 
+The E1 environment checks run with the normal regression runner. Run [the frontend and Git ignore check](../mnemo_app/scripts/test-environment.cjs) or [the backend startup check](../mnemo_server/test-environment.mjs) directly with Node.js 24 when dependencies are unavailable. The checks use mocked fetch and OpenAI clients, dummy credentials and Git ignore rules. They cover development and production URL handling, lazy validation, startup errors, and template trackability across both packages.
+
 The standalone [backend test](../mnemo_server/test-api-routes.mjs) evaluates the server source in a VM context with fake Express registration, a dummy credential and an OpenAI substitute that throws if called. It asserts the complete set of six regular routes, the absence of obsolete Major backend paths and files, the health response, non-empty templates for each supported subtype and a 400 response for an unknown subtype. It asserts that no OpenAI request was made.
 
-The standalone script registers all four POST handlers but invokes only the two GET handler types. The B6 and B7 frontend scripts additionally simulate POST processing. The API contract is documented in [BACKEND.md](BACKEND.md). Neither method opens a real socket, runs actual Express middleware or measures production network behaviour. The tests do not verify deployment configuration, TLS, CORS enforcement by browsers, quota controls, real SDK behaviour or model availability.
+The [production-readiness script](../mnemo_server/test-production-readiness.mjs) exercises all four POST routes, real Mnemo validation and accounting code, fixed-window limits, proxy defaults, origin checks, server deadlines and cancellation, and safe JSON errors. It substitutes Express routing and parsing, CORS response serialization and the OpenAI transport. The [frontend API script](../mnemo_app/scripts/test-api-resilience.cjs) tests response validation, cancellation, safe errors and bilingual text with mock fetch. The B6 and B7 scripts additionally exercise client/server language integration. These tests use no sockets and leave real Express parser behavior, browser CORS, hosting, TLS, proxy topology, the SDK and model availability for integration verification. See the [API contract](BACKEND.md).
 
 The absence of real credentials and network requests is deliberate. Normal test runs must not need a paid API key. Future live integration checks should be separately opt-in, bounded by cost limits and performed in an isolated environment.
 
 ## 6. Test inventory
 
-The following inventory is grouped by primary purpose or historical filename family, not by mutually exclusive testing technique. All frontend entries are located in `mnemo_app/scripts/`; the backend entry is in `mnemo_server/`. The runner remains the authoritative discovery mechanism.
+The inventory groups scripts by primary purpose or historical filename family. Frontend scripts are in `mnemo_app/scripts/` and backend scripts are in `mnemo_server/`. The runner discovers scripts automatically.
 
 ### Inheritance and language (9 scripts)
 
@@ -139,6 +141,11 @@ The following inventory is grouped by primary purpose or historical filename fam
 - [`test-b6-ai-language.cjs`](../mnemo_app/scripts/test-b6-ai-language.cjs)
 - [`test-b7-all.cjs`](../mnemo_app/scripts/test-b7-all.cjs) (intentionally skipped aggregate)
 - [`test-b7-language-e2e.cjs`](../mnemo_app/scripts/test-b7-language-e2e.cjs)
+
+### Frontend API and environment (2 scripts)
+
+- [`test-api-resilience.cjs`](../mnemo_app/scripts/test-api-resilience.cjs)
+- [`test-environment.cjs`](../mnemo_app/scripts/test-environment.cjs)
 
 ### Information pages and learning method (14 scripts)
 
@@ -212,9 +219,11 @@ The following inventory is grouped by primary purpose or historical filename fam
 - [`test-pre-c-themes.cjs`](../mnemo_app/scripts/test-pre-c-themes.cjs)
 - [`test-pre-c-typography.cjs`](../mnemo_app/scripts/test-pre-c-typography.cjs)
 
-### Backend (1 script)
+### Backend (3 scripts)
 
 - [`test-api-routes.mjs`](../mnemo_server/test-api-routes.mjs)
+- [`test-environment.mjs`](../mnemo_server/test-environment.mjs)
+- [`test-production-readiness.mjs`](../mnemo_server/test-production-readiness.mjs)
 
 ## 7. Documented results and reproducibility
 
@@ -233,6 +242,19 @@ No new project-wide TypeScript check, dependency installation, lint run, browser
 
 For future milestone verification, record the exact commit, runtime and compiler versions, dependency installation method, commands and options, exit status, script counts, skipped scripts with reasons, and any relevant manual checks. Keep environment-specific failures visible rather than silently replacing their results with a successful retry.
 
+### Phase E verification
+
+The Windows verification workspace uses Node.js 24.15.0 with neither package's local dependencies installed. The pre-change run is the E1 baseline for this comparison.
+
+| Invocation from `mnemo_app/` | Passed | Failed | Skipped | Exit code |
+|---|---:|---:|---:|---:|
+| Before E2–E6, `npm test` | 28 | 40 | 1 | 1 |
+| After E2–E6, `npm test` | 30 | 40 | 1 | 1 |
+| After E2–E6, `npm run test:frontend` | 27 | 40 | 1 | 1 |
+| After E2–E6, `npm run test:backend` | 3 | 0 | 0 | 0 |
+
+The failure list remained identical. Thirty-nine scripts could not load TypeScript, and `test-a7-inheritance.cjs` failed to spawn `tsc.cmd` on Windows with `EINVAL`. The historical B7 aggregate is intentionally skipped. Both new Phase E tests passed, including large configured lists in mocked development generation. Local TypeScript and Expo binaries were absent, so type checking and lint could not run. Web export, device, hosting and live provider checks remain pending.
+
 ## 8. Verification priorities for the public web demonstration
 
 The planned Phase E portfolio demonstration requires additional checks before publication. The following is a proposed acceptance checklist, not a record of completed tests. The demo scope and hosting provider remain undecided.
@@ -246,7 +268,7 @@ The planned Phase E portfolio demonstration requires additional checks before pu
 | Major workflow | Check initial provisioning, language selection, assignments, manual warnings, collisions, block restoration and persistence without an API connection |
 | Browser persistence | Verify reloads, fresh browser profiles, private mode where applicable, multiple tabs, navigation during pending saves and behaviour following updates; do not use personal learning data as a fixture |
 | Failure handling | Exercise unreachable backend, rejected requests, malformed responses, interruption and retry; clearly communicate unavailable demo functionality |
-| Public backend (if enabled) | Verify HTTPS, server-side credentials, request limits, access controls, concurrency limits, enforceable usage and cost quotas, CORS and failure responses; test with controlled traffic and simulated upstream calls first |
+| Public backend (if enabled) | Verify HTTPS, exact CORS origins, preflight, proxy trust, client identity, and rejected requests over the deployed HTTP stack. If AI is enabled, verify quotas, concurrency, access policy, alerts and provider restrictions with controlled traffic. |
 | Public artefact | Inspect built client assets for unintended secrets and personal data, verify the actual demo URL and document its scope and limitations in the README |
 | Accessibility and performance | Check keyboard navigation, focus, labels, zoom and contrast; measure initial load and large-list interaction on representative devices |
 
