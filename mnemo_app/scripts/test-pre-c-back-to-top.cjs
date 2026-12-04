@@ -17,7 +17,7 @@ test('Button wird nur bei einer existierenden Liste dargestellt', () => {
   assert.match(index, /\{items\.length > 0 && \(\s*<View style=\{styles\.backToTopContainer\}>/);
 });
 test('Button bleibt innerhalb der ScrollView und ist per ref verbunden', () => {
-  assert.match(index, /useRef<ScrollView>\(null\)/);
+  assert.match(index, /useRef<ScrollViewInstance>\(null\)/);
   assert.match(index, /<ScrollView\s+ref=\{scrollViewRef\}/);
   assert(index.indexOf('style={styles.backToTopContainer}') < index.lastIndexOf('</ScrollView>'));
 });

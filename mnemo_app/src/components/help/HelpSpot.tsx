@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 
 import { useHelp } from "../../context/HelpContext";
 import { useI18n } from "../../i18n";
@@ -19,7 +19,7 @@ export default function HelpSpot({ id }: Props) {
   // Alle anderen Designs behalten ihren bisherigen Akzent.
   const helpAccent = palette.id === "warmBeige" ? palette.action : palette.accent;
   const { language } = useI18n();
-  const pointRef = useRef<View>(null);
+  const pointRef = useRef<ViewInstance>(null);
 
   if (!isHelpMode) return null;
 

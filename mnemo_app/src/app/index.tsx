@@ -9,6 +9,7 @@ import { getAutomaticListName } from "../utils/listName";
 
 import {
   ScrollView,
+  type ScrollViewInstance,
   Platform,
   useWindowDimensions,
   Pressable,
@@ -40,7 +41,7 @@ export default function HomeScreen() {
   const { active, request, setActiveList, finishRequest } = useMode1DrawerNavigation();
   const [navigationInProgress, setNavigationInProgress] = useState(false);
   const [symbolTypesExpanded, setSymbolTypesExpanded] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const editorContentY = useRef(0);
   const listTitleOffsetY = useRef(0);
   const {
