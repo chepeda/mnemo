@@ -31,6 +31,16 @@ The project owner supplied these point-in-time results from an earlier audit. Co
 - Basic Git credential-pattern and history checks passed. Ignore rules covered local environment files.
 - The local production build verified eight static application pages and 23 referenced assets. The audited local output contained no typical credential patterns or targeted private file types.
 
+## Extended Git history scan
+
+On 2026-12-09, the project owner ran Gitleaks 8.30.1 against `C:\mnemo`.
+
+```powershell
+gitleaks git --redact=100 --log-opts="--all" C:\mnemo
+```
+
+The scan covered 11 commits and approximately 2.32 MB. Gitleaks reported no leaks and exited with code 0.
+
 ## Dependency audits
 
 The last recorded frontend npm audit reported three moderate findings along the chain expo@58.1.1 → @expo/fingerprint@0.22.0 → minimatch@10.2.6. Two underlying advisories propagate through this dependency chain. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)
@@ -43,6 +53,6 @@ The last recorded backend npm audit reported zero known vulnerabilities at the t
 
 - TRUSTED_PROXIES=false conservatively ignores forwarded client addresses. Different visitors may share rate-limit counters behind a proxy. Verify the actual ingress chain and client-IP isolation before a wider release or any live AI activation. Keep proxy trust restricted to verified addresses or ranges if the policy changes.
 - In-memory counters and budgets can reset when the process restarts. High-load behavior and rate-limit isolation remain unverified.
-- Gitleaks was unavailable during the prior audit. Extended secret scanning remains Phase G2 work. Basic patterns miss some secret types. Local history checks leave remote systems unexamined, and the audited local build covers only its own scanned output.
+- Basic patterns miss some secret types, and credentials outside the Gitleaks rules or scanned history may go undetected. Local history checks leave remote systems unexamined, and the audited local build covers only its own scanned output.
 - A professional penetration test has not been performed. The frontend CSP deliberately covers framing, object loading and base URLs. Comprehensive XSS protection remains outside its scope. Backend HSTS was not observed in the sampled response.
 - Application-wide empirical learning effectiveness remains unestablished. [Research review](RESEARCH.md)

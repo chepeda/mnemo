@@ -14,6 +14,8 @@ refer to development milestones, not to public app-store releases.
 - Default the interface to English and integrate the optional Major System into
   the Learning Method, Research and Project pages in About Mnemo.
 - Synchronize the README, deployment guide, security documentation and roadmap.
+- Record the successful Gitleaks history scan and prepare the verified
+  development milestone.
 - Support an explicit backend bind address and bounded shutdown on termination.
 
 - Validate API requests against the existing list definitions and protect

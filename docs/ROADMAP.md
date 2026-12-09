@@ -66,20 +66,19 @@ The first public demonstration is a distinct milestone from the production launc
 
 Phase E supplied production safety controls and the Expo SDK 58 migration. Phase F added guarded static builds, a loopback preview and smoke tooling. The public Render preview runs with live AI disabled. The English-default interface also supports German, and About Mnemo now explains the optional Major System in Learning Method, Research and Project. [Deployment guide](DEPLOYMENT.md) ? [Security status](SECURITY.md)
 
-### Remaining portfolio release work
+### Phase G development milestone
 
-| Phase | Pending work |
-|---|---|
-| G1.9 | Final verification and deployment |
-| G2 | Extended secret scanning |
-| G3 | Repository and branch management, including project-wide licensing review |
-| G4 | Versioning and GitHub release |
-| G5 | Portfolio presentation and publication |
-| G6 | Final release verification |
+| Phase | Work | Status |
+|---|---|---|
+| G1 | Final Documentation & Deployment | Completed |
+| G2 | Extended Secret Scanning | Completed |
+| G3 | Development Milestone | Current final step |
 
-These labels belong to the portfolio release work. The longer-term Training milestone retains its existing roadmap designation.
+The milestone records implemented Mode 1 (Symbolic Encoding), optional Major System integration, the public prototype web demo, technical and scientific documentation, and the verified development and deployment baseline. [Recorded verification and scan results](SECURITY.md#previously-recorded-verification)
 
-### 4.1 Publication work packages
+G4 versioning and GitHub release, G5 portfolio presentation and publication, and G6 final release verification are deferred until a future formal product release. Training and Dreamscapes remain planned. The longer-term Training milestone retains its existing roadmap designation.
+
+### 4.1 Publication work packages for a future formal release
 
 | Package | Deliverable and acceptance condition |
 |---|---|
@@ -196,7 +195,7 @@ The production phase must extend rather than postpone the safety controls needed
 | Risk or open question | Response and decision point |
 |---|---|
 | Public AI costs or abuse | Decide the demo scope in E; require enforceable limits before public live generation; retain a no-live-AI alternative. |
-| Licences and historical content | Resolve before repository publication in E; retain third-party notices and avoid distributing private data. |
+| Licences and historical content | Review before future repository publication. Retain third-party notices and avoid distributing private data. |
 | Local write races or data loss | Review before expanding persistent features; use targeted consistency and migration tests, especially before K. |
 | Pronunciation and catalogue gaps | Version and review catalogues as part of Mode 1 expansion; avoid implying linguistic validation from passing software tests. |
 | Browser and native platform differences | Verify actual builds and devices in E and before relevant research and production releases. |
