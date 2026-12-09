@@ -35,6 +35,18 @@ function getCatalog(name) {
 }
 const de = getCatalog('de'); const en = getCatalog('en');
 const keys = [...new Set([...guide.matchAll(/"(about\.method\.[\w]+)"/g)].map(m => m[1]))];
+const methodCopy = require('./about-method-copy.json');
+
+test('Major-System-Texte stimmen in beiden Sprachkatalogen mit der Skriptvorlage überein', () => {
+  const majorKeys = keys.filter(key => key.startsWith('about.method.guideMajor'));
+  assert(majorKeys.length > 0);
+  for (const [language, catalog] of [['de', de], ['en', en]]) {
+    for (const key of [...majorKeys, 'about.method.guideMode1Conclusion']) {
+      assert(catalog.get(key)?.trim(), `${language}: ${key}`);
+      assert.equal(catalog.get(key), methodCopy[language][key]);
+    }
+  }
+});
 
 test('Leitfaden wird ohne Demo in zwei aufeinanderfolgenden Teilen angezeigt', () => {
   assert(page.includes('import LearningMethodGuide from "./LearningMethodGuide"'));

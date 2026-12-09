@@ -5,10 +5,15 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
-- Prepare the Expo SDK 58 static web export for Render and add separate hosted
-  and loopback builds, a local preview and deployment smoke checks.
-- Add a free Render web service configuration for templates and health checks
-  with live AI disabled, plus explicit static route rewrites for the frontend.
+- Migrate to Expo SDK 58 and add guarded hosted and loopback static web builds,
+  a local preview and deployment smoke checks.
+- Deploy the static frontend and free Render backend for templates and health
+  checks with live AI disabled. Verify the hosted demo in the project audit.
+- Synchronize static route rewrites and the four deployed frontend security headers
+  in the Render Blueprint.
+- Default the interface to English and integrate the optional Major System into
+  the Learning Method, Research and Project pages in About Mnemo.
+- Synchronize the README, deployment guide, security documentation and roadmap.
 - Support an explicit backend bind address and bounded shutdown on termination.
 
 - Validate API requests against the existing list definitions and protect
@@ -18,7 +23,7 @@ refer to development milestones, not to public app-store releases.
 - Return stable API error codes and show German and English messages for
   unavailable generation, validation failures, timeouts and throttling.
 - Add mocked Phase E regression tests for request validation, CORS, provider
-  accounting, cancellation and redaction. Hosting verification is pending.
+  accounting, cancellation and redaction.
 
 ## [1.0.1] - Major System cleanup and manual sound-code exceptions
 

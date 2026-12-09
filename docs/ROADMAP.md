@@ -22,7 +22,7 @@ The letters identify the established project phases. A phase may contain smaller
 | C | Version freeze | Completed | Preserved `v1.0.1` reference, tests and backup. |
 | D | Documentation | In progress | Coherent technical and scientific documentation. |
 | E | Application hardening and SDK migration | Safeguards and Expo SDK 58 are in the baseline. | Validated inputs, controlled provider calls and a supported build toolchain. |
-| F | Web deployment preparation | Implementation prepared. Runtime and hosting acceptance pending. | Reproducible static export, Render infrastructure and deployment verification. |
+| F | Web deployment preparation | Completed. Public Render preview and historical hosted smoke verification recorded. | Reproducible static export, Render infrastructure and deployment verification. |
 | Research design | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
 | G | Training | Planned | Retrieval practice and application of established associations. |
 | H | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
@@ -64,9 +64,22 @@ The acceptance criteria for Phase D are consistent descriptions of the frozen im
 
 The first public demonstration is a distinct milestone from the production launch. Its purpose is to let interested readers explore the implemented application without installing a development toolchain. It should identify itself as a development prototype and describe which features are available. Publication must be based on a verified build and a reviewed repository, not merely on a successful local Expo session.
 
-Phase E supplied the application safeguards and SDK migration. Phase F1 adds guarded static builds and loopback preview. Phase F2 prepares a Render Static Site and a free Node.js Web Service with AI disabled. Phase F3 provides smoke tooling and browser and security checklists. See the [deployment guide](DEPLOYMENT.md) for the selected setup and publication gates.
+Phase E supplied production safety controls and the Expo SDK 58 migration. Phase F added guarded static builds, a loopback preview and smoke tooling. The public Render preview runs with live AI disabled. The English-default interface also supports German, and About Mnemo now explains the optional Major System in Learning Method, Research and Project. [Deployment guide](DEPLOYMENT.md) ? [Security status](SECURITY.md)
 
-### 4.1 Proposed work packages
+### Remaining portfolio release work
+
+| Phase | Pending work |
+|---|---|
+| G1.9 | Final verification and deployment |
+| G2 | Extended secret scanning |
+| G3 | Repository and branch management, including project-wide licensing review |
+| G4 | Versioning and GitHub release |
+| G5 | Portfolio presentation and publication |
+| G6 | Final release verification |
+
+These labels belong to the portfolio release work. The longer-term Training milestone retains its existing roadmap designation.
+
+### 4.1 Publication work packages
 
 | Package | Deliverable and acceptance condition |
 |---|---|
@@ -75,10 +88,10 @@ Phase E supplied the application safeguards and SDK migration. Phase F1 adds gua
 | Targeted clean-up | Review historical Expo examples, obsolete scripts and package identities. Remove only verified unused material; preserve existing storage keys or implement and test migration. |
 | Reproducible development and CI | Select a compatible Node runtime, document sanitised environment templates, install locked dependencies and establish automatic regression, type-check and export jobs. Keep standard CI independent of real AI credentials. |
 | Web export | Produce the Expo static output and verify it locally. Check direct navigation, resource paths and the intended hosting base path. |
-| Demo feature scope and safeguards | Start with templates and AI disabled. Verify the implemented validation, CORS and in-process limits with the chosen hosting topology before exposing endpoints. Approve an access and provider-usage policy before enabling live AI. |
-| Hosting | Deploy the frontend to a suitable HTTPS origin. If the demo uses a backend, deploy and configure that service separately or through a suitable same-origin arrangement. |
+| Demo feature scope and safeguards | Keep the preview scoped to templates with AI disabled. Recheck validation, CORS and in-process limits before widening access. Approve an access and provider-usage policy before enabling live AI. |
+| Hosting | Maintain the deployed Static Site and separate free backend service. Verify both HTTPS origins after updates. |
 | Acceptance | Run the demo-specific checks in [Testing](TESTING.md), including browser persistence, mobile layout, failure handling, resource loading and security checks. |
-| Documentation and presentation | Follow the [deployment guide](DEPLOYMENT.md). Add the verified live URL and demo scope after acceptance. |
+| Documentation and presentation | Follow the [deployment guide](DEPLOYMENT.md). Keep the live URL and demo scope in sync with the deployed preview. |
 | Publication | Review the public-facing branch and repository configuration, confirm the live URL and publish the approved repository and portfolio presentation. |
 
 The order is indicative; build verification and implementation changes may need iteration before the final acceptance check. The source repository is currently intended to remain private until the publication review is complete. Preserve the frozen milestone tag; create a separately identifiable demo revision if the implementation changes.
@@ -90,10 +103,10 @@ The existing frontend supports local Major System editing, phonetic validation a
 | Option | Intended scope | Requirements and trade-offs |
 |---|---|---|
 | Local-functionality demonstration | Major System, settings, informational pages and selected ordinary list functionality | Provide local templates or explicitly labelled synthetic examples if ordinary lists are included; adapt unavailable actions and ensure clear messaging. No exposed AI route is required. |
-| Hosted templates without live AI | Ordinary templates as well as local functionality | Adapt server configuration or separate template delivery from AI-dependent startup; protect and verify the public interface. AI actions remain explicitly unavailable. |
+| Hosted templates without live AI | Ordinary templates as well as local functionality | The current Render preview uses this option. The API serves templates with AI disabled. |
 | Controlled live AI demonstration | Ordinary templates and selected AI generation alongside local functionality | Hosted API, server-side credentials, input and concurrency limits, access controls, enforceable usage quotas and cost ceilings, monitoring and abuse response. |
 
-A controlled live AI demo remains a separate decision. The initial server-assisted demo uses Render and serves templates without a provider key. The actual origins and hosting behavior will be confirmed during deployment.
+A controlled live AI demo remains a separate decision. The hosted preview uses the hosted-template option on Render and serves templates without a provider key. The current origins and free-instance cold-start behavior are recorded in the [deployment guide](DEPLOYMENT.md).
 
 ```mermaid
 flowchart TD
@@ -109,7 +122,7 @@ flowchart TD
 
 The demonstration must be independently usable within its stated scope, not silently fail because it points to a visitor's localhost, and not contain a real API credential or private learning data. Verify reload, narrow and wide browser layouts, language changes, local data recovery and unavailable network states. Check generated assets and public source history. Review privacy information, including what leaves the browser if generation is enabled. For live AI, a CORS allowlist is useful but does not replace authentication or abuse controls. Set enforceable request and usage limits and define a way to disable the generation service if necessary. Provider budget alerts alone should not be assumed to prevent further charges.
 
-Record the actual tested revision, environment and scope. Do not announce a live URL before it works, and do not describe the demo as the full production product or a research-ready application. Keep the public portfolio data separate from any later study data. See [Backend](BACKEND.md), [Development](DEVELOPMENT.md) and [Testing](TESTING.md) for the related implementation and verification boundaries.
+Record the actual tested revision, environment and scope. Repeat acceptance checks before sharing a new deployment or widening access. Describe the demo as an early-stage preview. Keep the public portfolio data separate from any later study data. See [Backend](BACKEND.md), [Development](DEVELOPMENT.md) and [Testing](TESTING.md) for the related implementation and verification boundaries.
 
 ## 5. Continuous expansion of Symbol Lists
 
@@ -174,7 +187,7 @@ The database, identity provider and synchronisation protocol remain undecided. E
 |---|---|---|
 | L: Production readiness | Harden public interfaces, establish deployment and monitoring, manage secrets and budgets, address privacy, accessibility, resilience, dependency maintenance and backup recovery. | Operational controls verified; risks assessed; documented support and incident procedures; production candidate identified. |
 | M: Beta testing | Recruit external testers under an appropriate distribution and feedback process. Assess core workflows, device compatibility, usability, reliability and unresolved defects. | Critical issues addressed or release blocked; known limitations documented; regression and practical acceptance checks repeated. |
-| N: Public launch | Prepare broader web and mobile distribution, support, legal and privacy information and any selected commercial model. | Approved release candidate, operational readiness and distribution requirements verified. |
+| N: Public launch | Prepare broader web and native app distribution, support, legal and privacy information and any selected commercial model. | Approved release candidate, operational readiness and distribution requirements verified. |
 
 The production phase must extend rather than postpone the safety controls needed for the earlier demo. Commercial pricing, subscriptions, launch markets and app-store distribution details are not final. Hosting scalability and operating costs should be evaluated against actual usage and the chosen business model. No production service-level guarantee is made by this roadmap.
 

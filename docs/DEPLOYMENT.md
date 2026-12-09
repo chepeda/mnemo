@@ -1,12 +1,18 @@
 # Mnemo web demonstration deployment
 
-Phase F prepares a Render Static Site for the Expo SDK 58 export and a separate Render Node.js Web Service for Express. Visitors use the frontend HTTPS origin. It requests standard list templates from the backend HTTPS origin. The first demonstration runs with live AI disabled and without an OpenAI key. Render setup, publication and hosted verification are pending.
+The `develop` branch of the GitHub repository supplies the Expo SDK 58 build to a Render Static Site. The site serves the browser application, which requests standard list templates over HTTPS from a separate Render Node/Express web service. Live AI is disabled. See the [security status and recorded checks](SECURITY.md).
 
 ## Prerequisites
 
 Use Node.js 24.15.0 and each project's committed npm lockfile. In an authorized environment, run `npm ci` in both project directories. Review the intended GitHub repository, branch, history, assets, licensing and privacy before linking it to Render. A project owner needs access to a Render account and permission to connect the selected GitHub repository. Review current free-tier terms and quotas before provisioning.
 
+## Local development
+
+Use the Expo development server and the local Express API for source changes. The [development guide](DEVELOPMENT.md) covers local environment files, ports and physical devices.
+
 ## Local production preview
+
+This workflow exercises the static export and production backend settings on loopback. The hosted demo uses its own HTTPS origins.
 
 Run the production API in one PowerShell terminal from the repository root.
 
@@ -32,34 +38,36 @@ npm run preview:web
 
 Open `http://127.0.0.1:8081` and refresh each route listed below. Use the same hostname as the configured CORS origin. Stop both processes with Ctrl+C. Build scripts use the installed Expo CLI for `expo export --platform web` and verify `mnemo_app/dist/`. The guarded builds skip Expo dotenv loading and take the API origin from the process environment. A direct `npx --no-install expo export --platform web` uses Expo's normal environment handling and can be verified separately with `npm run verify:web:local` or `npm run verify:web`. Use the guarded hosted build for publication.
 
-## Manual Render setup
+## Hosted production demo
 
-1. Sign in to Render, authorize the GitHub connection for the intended repository and choose the reviewed branch for both services. Keep automatic deploys off during setup if the dashboard offers that option.
-2. Create the backend as a **Web Service** with the settings below. Leave `ALLOWED_ORIGINS` unset for this initial deploy. Production starts with an empty browser allowlist, and health works without an Origin header. Wait for health to pass, then copy the actual backend HTTPS origin from the service dashboard.
-3. Create the frontend as a **Static Site** with the settings below. Set `EXPO_PUBLIC_API_URL` to the backend HTTPS origin copied in step 2. Add the exact rewrites below. Copy the actual frontend HTTPS origin from the site dashboard.
-4. On the backend, set `ALLOWED_ORIGINS` to the frontend HTTPS origin copied in step 3. Use scheme and hostname, with a port only if non-default. Omit the trailing slash. Redeploy the backend and confirm health. Verify the frontend deployment and the completed CORS configuration together.
-5. Run the hosted smoke command and complete the browser and security checks below. Record the deployed revision, URLs and outcomes before sharing the frontend link.
+| Setting | Frontend | Backend |
+|---|---|---|
+| Render service | `mnemo` | `mnemo-backend` |
+| Public origin | [mnemo-nx28.onrender.com](https://mnemo-nx28.onrender.com) | [mnemo-backend-8qj1.onrender.com](https://mnemo-backend-8qj1.onrender.com) |
+| Hosting | Static Site | Node Web Service, Free instance |
+| Branch | `develop` | `develop` |
+| Root directory | `mnemo_app` | `mnemo_server` |
+| Build command | `npm ci --include=dev && npm run build:web` | `npm ci` |
+| Publish directory | `dist` | |
+| Start command | | `npm start` |
+| Health check | | `/api/health` |
+| Auto-deploy | Off | Off |
 
-| Backend setting | Value |
+| Service | Environment variables |
 |---|---|
-| Type and runtime | Web Service, Node |
-| Service root | `mnemo_server` |
-| Plan | Free |
-| Build and start | `npm ci` and `npm start` |
-| Health | `/api/health` |
-| Environment | `NODE_VERSION=24.15.0`, `NODE_ENV=production`, `BIND_HOST=0.0.0.0`, `AI_ENABLED=false`, `TRUSTED_PROXIES=false`, `ALLOWED_ORIGINS` set in step 4 |
+| Both | `NODE_VERSION=24.15.0` |
+| Frontend | `EXPO_PUBLIC_API_URL=https://mnemo-backend-8qj1.onrender.com` |
+| Backend | `NODE_ENV=production`, `BIND_HOST=0.0.0.0`, `AI_ENABLED=false`, `TRUSTED_PROXIES=false`, `ALLOWED_ORIGINS=https://mnemo-nx28.onrender.com` |
 
-Render supplies `PORT`. Leave `OPENAI_API_KEY` unset. Keep the existing request, rate and AI limits at their production defaults.
+Render supplies `PORT`. The disabled-AI demo runs without `OPENAI_API_KEY`. The backend compares browser origins against the exact allowlist. Use the scheme and hostname without a trailing slash. Check backend availability at [the health endpoint](https://mnemo-backend-8qj1.onrender.com/api/health).
 
-| Frontend setting | Value |
-|---|---|
-| Type and runtime | Static Site |
-| Service root | `mnemo_app` |
-| Build | `npm ci --include=dev && npm run build:web` |
-| Publish path | `dist` relative to the service root |
-| Environment | `NODE_VERSION=24.15.0`, `EXPO_PUBLIC_API_URL` set in step 3 |
+### Manual deployment
 
-The [Blueprint](../render.yaml) records the same settings. Its two `sync: false` values are deployment-specific. If both origins are already known, supply them during Blueprint setup. For first-time creation, use the manual sequence above to obtain the origins without placeholders. The Blueprint selects the backend's free plan and the static hosting runtime.
+1. Confirm the reviewed revision on `develop` and compare the two Render dashboards with the settings on this page.
+2. Deploy the affected services manually in Render. For changes affecting both services, verify backend health before deploying the frontend. Rebuild the frontend if its embedded API origin changes.
+3. Run the hosted smoke command and complete the browser and security checks below. Record the deployed revision and the results.
+
+The existing services were configured manually. Editing the [Blueprint](../render.yaml) leaves the dashboard settings unchanged until someone updates them separately. For a separate deployment, the Blueprint uses `sync: false` for `EXPO_PUBLIC_API_URL` and `ALLOWED_ORIGINS` so the operator can supply the corresponding HTTPS origins. If origins are not yet available, bring up the backend with an empty browser allowlist, configure the frontend with its API origin, then set the backend allowlist to the new frontend origin and redeploy the backend.
 
 ### Static routes
 
@@ -77,6 +85,17 @@ Serve `/` as `index.html`. In Render's Redirects/Rewrites settings, add the foll
 
 Keep unknown routes as 404s and avoid a wildcard rewrite to the homepage. If a browser or host introduces trailing slashes, verify how Render handles them and add exact redirects to the canonical paths if needed.
 
+### Frontend security headers
+
+Apply all four headers on `/*` in the Static Site settings.
+
+| Name | Value |
+|---|---|
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Content-Security-Policy` | `frame-ancestors 'none'; object-src 'none'; base-uri 'self'` |
+
 ## Build-time configuration and demo behavior
 
 Expo embeds `EXPO_PUBLIC_API_URL` in the bundle. Rebuild and redeploy the frontend whenever its API URL changes. A CORS-only change requires a backend redeploy. If the frontend origin changes, replace the backend allowlist entry with the new origin and recheck CORS. Keep all private values out of the frontend environment and bundles.
@@ -87,7 +106,9 @@ Lists and settings are local to the browser profile and origin. They are isolate
 
 ## Verification commands
 
-From the repository root, run the real local HTTP smoke test with installed backend dependencies. It starts a loopback-only production server on a temporary port, blanks application environment inheritance and substitutes a provider tripwire. It checks startup, health, templates, CORS, preflight, safe errors, body size, missing routes and disabled AI. It shuts the child process down afterwards.
+For a hosted-target build, set `EXPO_PUBLIC_API_URL` to the live backend HTTPS origin in the process environment and run `npm run build:web` in `mnemo_app/`. The build verifies the output automatically. Run `npm run verify:web` with that same environment value to recheck an existing `dist/`. For a loopback export, use the matching `build:web:local` and `verify:web:local` commands and a loopback origin. See [what the verifier checks](SECURITY.md#build-and-deployment-checks).
+
+From the repository root, run the real local HTTP smoke test with Node.js 24.15.0 and installed backend dependencies. It needs loopback networking and permission to spawn a child process. It starts a loopback-only production server on a temporary port, blanks application environment inheritance and substitutes a provider tripwire. It checks startup, health, templates, CORS, preflight, safe errors, body size, missing routes and disabled AI. It shuts the child process down afterwards.
 
 ```powershell
 node scripts/smoke-deployment.mjs local
@@ -96,9 +117,7 @@ node scripts/smoke-deployment.mjs local
 After hosting, use the two exact HTTPS origins from the Render dashboards.
 
 ```powershell
-$frontend = Read-Host 'Frontend HTTPS origin'
-$backend = Read-Host 'Backend HTTPS origin'
-node scripts/smoke-deployment.mjs hosted $frontend $backend
+node scripts/smoke-deployment.mjs hosted https://mnemo-nx28.onrender.com https://mnemo-backend-8qj1.onrender.com
 ```
 
 The hosted smoke test checks the static pages including nested routes, a 404, health, a template and CORS. The disabled-AI probe sends an empty JSON object. With AI disabled it gets `503 AI_DISABLED`; with AI enabled the payload fails required-field validation before generation. The script uses bounded timeouts and sends no usable generation request. Run it again after a cold start finishes if the first health request times out.
@@ -117,17 +136,17 @@ The hosted smoke test checks the static pages including nested routes, a 404, he
 - Inspect the published assets and tracked files for secrets, private environment files, private user data and accidental development endpoints. Check the compiled API origin against the backend dashboard.
 - Verify that AI remains disabled without a key and that logs show zero provider calls. Verify body limits, route rate limits and AI budgets locally with the existing regression suite. Exercise production settings without generating paid requests or load-testing the public service.
 - Check that errors and platform logs avoid keys, request bodies, personal mnemonic data, paths and stack traces. Check the proxy chain and how Render supplies forwarding headers. Keep `TRUSTED_PROXIES=false` unless the actual ingress and narrow trusted addresses are verified. With proxy trust disabled, clients may share a rate bucket behind a common proxy. Confirm acceptable behavior for the demo.
-- Review the three unresolved moderate frontend audit findings in the Expo fingerprint/minimatch chain for deployment relevance. Keep the locked SDK versions and record the disposition before publishing.
+- Inspect live frontend response headers separately and compare all four values above. Review [dependency findings and remaining limits](SECURITY.md#dependency-audits) before publication.
 
 ## Troubleshooting and rollback
 
 If the frontend build rejects its API URL, copy the exact HTTPS origin again and rebuild. For missing nested pages, inspect the generated filenames, publish path and individual rewrite rules. For CORS, compare the actual browser Origin with the exact deployed allowlist and retest after backend redeploy. When health fails, check startup and Render logs for environment validation, the assigned port, bind address or service suspension. The Express root path is not a health probe.
 
-On a bad release, redeploy the last verified revision of each affected service through Render, or use its rollback action if available. Restore the corresponding environment values and rewrite rules explicitly, keep AI disabled and rebuild the frontend if its embedded API origin needs to change. Re-run hosted checks and verify that the frontend still uses the expected origin for browser data. Pause sharing if no previously verified revision exists.
+On a bad release, redeploy the last verified revision of each affected service through Render, or use its rollback action if available. Restore the corresponding environment values, rewrite rules and frontend headers explicitly, keep AI disabled and rebuild the frontend if its embedded API origin needs to change. Re-run hosted checks and verify that the frontend still uses the expected origin for browser data. Pause sharing if no previously verified revision exists.
 
 ## Future controlled AI activation
 
-Keep `AI_ENABLED=false` for the first demonstration. Any later activation requires project-owner approval, a reviewed access and provider-usage policy, and a private backend-only key. Confirm all controls with mocked tests first. The backend documentation lists [all runtime settings and limits](BACKEND.md#2-runtime-configuration).
+Keep `AI_ENABLED=false` for the hosted preview. Any later activation requires project-owner approval, a reviewed access and provider-usage policy, and a private backend-only key. Confirm all controls with mocked tests first. The backend documentation lists [all runtime settings and limits](BACKEND.md#2-runtime-configuration).
 
 | Control | Default in production |
 |---|---|

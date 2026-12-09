@@ -165,7 +165,7 @@ These distinctions assume the application itself is already available. They are 
 
 ### Phase F web demonstration
 
-The prepared Render architecture uses a Static Site for route-specific Expo HTML and assets, plus a separate Node.js Web Service for Express. The hosted build requires an explicit HTTPS API origin. The API listens on Render's assigned port and restricts browser access to the configured frontend origin. The initial configuration disables AI and proxy trust. Service setup and browser verification are pending. [Deployment guide](DEPLOYMENT.md)
+The public preview runs on a Render Static Site for route-specific Expo HTML and assets, with a separate Node.js Web Service for Express. The hosted build requires an explicit HTTPS API origin. The API listens on Render?s assigned port and restricts browser access to the configured frontend origin. The hosted demo disables AI and proxy trust. [Deployment guide](DEPLOYMENT.md) ? [Security status](SECURITY.md)
 
 ## 7. Architectural trade-offs and open verification areas
 

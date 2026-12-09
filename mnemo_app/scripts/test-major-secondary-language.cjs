@@ -49,8 +49,9 @@ const entry = (value, symbol) => ({ value, symbol, reviewed: true, source: 'manu
   saved = await settingsStore.loadAppSettings();
   assert.equal(saved.majorSystemSecondaryLanguage, null);
   assert.equal((await majorStore.loadMajorList('en'))['9'].symbol, 'Bee', 'disabling secondary must not delete it');
-  await settingsStore.saveAppSettings({ ...saved, majorSystemLanguage: 'en', majorSystemSecondaryLanguage: 'de' });
+  await settingsStore.saveAppSettings({ ...saved, language: 'de', majorSystemLanguage: 'en', majorSystemSecondaryLanguage: 'de' });
   saved = await settingsStore.loadAppSettings();
+  assert.equal(saved.language, 'de', 'the saved app language is independent of the Major System language');
   assert.equal(saved.majorSystemLanguage, 'en');
   assert.equal(saved.majorSystemSecondaryLanguage, 'de');
   assert.equal((await majorStore.loadMajorList('de'))['9'].symbol, 'Po', 'switching primary must preserve former primary');

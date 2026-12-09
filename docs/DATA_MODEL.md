@@ -371,11 +371,11 @@ English-primary lists do not currently receive a separate automatic default cata
 
 Future language-combination-specific catalogues should have distinct catalogue identities and compatibility rules. The current language-partitioned keys and single German seed marker must not be assumed to be sufficient for every future combination.
 
-## 9. Data protection and the planned web demonstration
+## 9. Data protection and the hosted web demonstration
 
 The application uses local JSON storage, not a user account or a synchronised database. The source does not implement application-level encryption, an export/import interface, an automated personal-data backup system or a complete recovery workflow. Do not treat client storage as appropriate for secrets. The OpenAI API key belongs to the backend configuration and must never be embedded in a public web export or saved as a client setting.
 
-The planned Phase E demo should be verified on its actual HTTPS origin. Web persistence must be considered browser- and origin-specific: changing the scheme, host or port may create a different storage context. Local development data should not be assumed to appear in a hosted demo. Clearing site data, private browsing, storage restrictions and browser policies can affect availability. Test reload, separate sessions, updates, storage failure and multi-tab behaviour with synthetic data. Provide clear information about what is stored locally and what may be sent to the backend for generation; individual personal mnemonic words can be included in exclusions or pair-generation inputs.
+Verify deployment changes on the [hosted demo?s HTTPS origin](DEPLOYMENT.md). Web persistence must be considered browser- and origin-specific: changing the scheme, host or port may create a different storage context. Local development data should not be assumed to appear in a hosted demo. Clearing site data, private browsing, storage restrictions and browser policies can affect availability. Test reload, separate sessions, updates, storage failure and multi-tab behaviour with synthetic data. Provide clear information about what is stored locally and what may be sent to the backend for generation; individual personal mnemonic words can be included in exclusions or pair-generation inputs.
 
 A public demo does not require exposing personal lists from the development environment. A static or restricted demo can use clearly labelled synthetic examples if live generation is unavailable. The deployment origin, data retention policy and live generation access remain future decisions. See [BACKEND.md](BACKEND.md) for server-side boundaries.
 

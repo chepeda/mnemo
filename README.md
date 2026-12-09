@@ -6,7 +6,7 @@
 
 **Development milestone:** `v1.0.1` | **Status:** Functional development prototype | **Implemented:** Mode 1: Symbol Lists
 
-**Portfolio web demonstration:** Render deployment configuration and a verification guide are available. Hosting setup and verification are pending. [Deployment guide](docs/DEPLOYMENT.md)
+**[Live Demo](https://mnemo-nx28.onrender.com)** ? Early-stage portfolio preview. Live AI generation is disabled. [Deployment guide](docs/DEPLOYMENT.md)
 
 ## Contents
 
@@ -61,11 +61,11 @@ The concept draws on associative learning, paired-associate learning, visual enc
 
 | Mode | Primary focus | Status |
 |---|---|---|
-| Mode 1: Symbol Lists | Building personal mnemonic associations | Implemented |
+| Mode 1: Symbolic Encoding (Symbol Lists in the app) | Building personal mnemonic associations | Implemented |
 | Mode 2: Training | Strengthening and applying associations | Planned |
 | Mode 3: Dreamscapes | Connecting information through narratives and spatial environments | Planned |
 
-### Mode 1: Symbol Lists
+### Mode 1: Symbolic Encoding
 
 Users assign concrete mnemonic words to abstract learning items. These associations can be created manually or with optional AI assistance, modified individually and reused across related lists where supported. A local Major System provides an alternative, phonetically structured approach to numerical encoding.
 
@@ -81,7 +81,7 @@ Unlike the classical method of loci, which commonly uses fixed locations along a
 
 ## Features
 
-The following features are implemented in `v1.0.1`.
+The current implementation includes the following features.
 
 ### Personalised Symbol Lists
 
@@ -104,8 +104,8 @@ These counts describe available positions in predefined templates, not the numbe
 ### Major System
 
 - Editable predefined catalogue covering the numbers 0 to 999, with 982 single-word positions and 18 structured two-word reserve positions.
-- Configurable phonetic assignments and separate German and English assignment profiles.
-- German-oriented default catalogue with optional English fallback words. A complete English-only default catalogue is not yet available.
+- Configurable consonant-sound assignments and separate German and English profiles. Major System word languages are selected independently of the interface language.
+- The German-primary list can be populated locally from an editable starter catalogue, with optional English fallback words. The separate English-primary list is built manually. Dedicated catalogues for further language combinations are planned.
 - Local phonetic validation, duplicate checks and manual sound-code exceptions with visible warnings.
 - Local editing, saving and catalogue initialisation without backend communication or AI generation.
 
@@ -114,9 +114,9 @@ The predefined catalogue is an editable starting point, not a mandatory or indep
 ### Interface and Persistence
 
 - Shared frontend for web and mobile target platforms, with responsive layouts.
-- German and English interfaces, four selectable visual themes and collapsible drawer navigation.
+- English by default, with German available in settings. Includes four selectable visual themes and collapsible drawer navigation.
 - Contextual help and information pages about learning methods, research and the project.
-- Automatic local saving of mnemonic lists, Major System profiles and application settings.
+- Load standard list templates from the backend, edit associations manually and reopen saved lists. Mnemonic lists, Major System profiles and application settings are stored locally.
 
 Further mnemonic categories, learning list types and dedicated Major System catalogues for each supported language combination are planned.
 
@@ -139,10 +139,6 @@ The associations are illustrative, not fixed assignments or Major System encodin
 
 Segmentation alone is not necessarily chunking. A chunking effect may emerge as the pairs become familiar and are processed as unified representations. Mnemo currently supports creating and managing the underlying associations. Dedicated training exercises and Dreamscape environments are planned.
 
-<!--
-Screenshot integration: add a visible Screenshots section here after obtaining approved, genuine images of the documented version. Suggested paths: docs/screenshots/desktop-symbol-lists.png, docs/screenshots/major-system.png, docs/screenshots/mobile-symbol-lists.png. Check language, version and absence of sensitive data before publishing. Do not activate links until files exist.
--->
-
 ## Technology Stack
 
 | Area | Technologies |
@@ -152,6 +148,7 @@ Screenshot integration: add a visible Screenshots section here after obtaining a
 | Programming languages | TypeScript (frontend), JavaScript ES modules (backend) |
 | State management | React Hooks and React Context |
 | Backend | Node.js, Express |
+| Hosting | Render Static Site and Render Node Web Service |
 | AI integration | OpenAI SDK and Responses API |
 | Persistence | AsyncStorage, JSON |
 | Styling | React Native StyleSheet, CSS, custom theme system |
@@ -232,7 +229,7 @@ mnemo/
 
 ## Technical Documentation
 
-The following technical references describe the application source frozen at `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). They were prepared after that tag and are maintained on the documentation and development branch. Planned extensions are identified separately from existing functionality.
+The technical references cover the Mode 1 baseline and subsequent web deployment work. They label historical results and planned extensions where applicable.
 
 | Document | Purpose |
 |---|---|
@@ -243,13 +240,15 @@ The following technical references describe the application source frozen at `v1
 | [Major System](docs/MAJOR_SYSTEM.md) | Phonetic encoding, language profiles, catalogue and manual editing |
 | [Testing and Quality Assurance](docs/TESTING.md) | Test inventory, reproducibility, limitations and release checks |
 | [Development Guide](docs/DEVELOPMENT.md) | Setup, configuration, contribution workflow and troubleshooting |
+| [Deployment](docs/DEPLOYMENT.md) | Local production preview, hosted configuration and verification |
+| [Security](docs/SECURITY.md) | Implemented controls, audit history and open limitations |
 | [Technical Roadmap](docs/ROADMAP.md) | Planned milestones, public demo and technical acceptance criteria |
 
 Start with the architecture for a system overview or the development guide to work on the source. For the conceptual foundations and evidence review, see the [scientific documentation](#scientific-foundations) below.
 
 ## Getting Started
 
-The current milestone is intended for trusted local development and evaluation, not public hosting. The planned portfolio web demonstration will require separate build, deployment and acceptance work.
+Use the following steps for development. The deployment guide covers the separate [local production preview](docs/DEPLOYMENT.md#local-production-preview).
 
 ### Prerequisites
 
@@ -326,7 +325,7 @@ npx expo start --clear
 
 Previously saved regular lists, manual editing of existing associations, settings and the Major System do not require external AI requests. New regular list templates require the backend. AI generation additionally requires valid credentials, access to the configured model and internet connectivity.
 
-The backend has no production authentication or usage controls. Do not expose it directly to the public internet. Do not run the inherited Expo `reset-project` script, as it can remove or relocate existing project files.
+The hosted backend applies validation, CORS and in-process limits and runs with AI disabled. Authenticated access remains future work. [Security status](docs/SECURITY.md) Do not run the inherited Expo `reset-project` script, as it can remove or relocate existing project files.
 
 ## Testing and Quality Assurance
 
@@ -342,7 +341,7 @@ Mnemo includes a custom Node.js regression suite combining unit tests, simulated
 
 One historical test runner (`test-b7-all.cjs`) is intentionally skipped because its constituent scripts are executed individually. These figures count scripts, not individual assertions or code coverage. The recorded repeat run used Node.js 22.16.0, TypeScript 5.8.3 and experimental TypeScript type stripping, rather than a fresh installation of the committed TypeScript 6.0.3 environment. It does not replace project-wide type checking.
 
-Tests address inheritance, persistence, internationalisation, Major System phonetics and catalogue handling, simulated AI interactions, navigation, responsive layout, visual themes and contextual help. The Phase E checks also exercise all six API routes, validation, throttling, quotas, cancellation and bilingual failure messages with mocked dependencies. See [current Phase E verification](docs/TESTING.md#phase-e-verification) for the separate workspace results.
+Tests address inheritance, persistence, internationalisation, Major System phonetics and catalogue handling, simulated AI interactions, navigation, responsive layout, visual themes and contextual help. The Phase E checks also exercise all six API routes, validation, throttling, quotas, cancellation and bilingual failure messages with mocked dependencies. See [Phase E verification](docs/TESTING.md#phase-e-verification) and the [later project audit](docs/SECURITY.md#previously-recorded-verification).
 
 ### Running the Tests
 
@@ -361,7 +360,7 @@ npm run test:frontend
 npm run test:backend
 ```
 
-The central runner (`mnemo_app/scripts/run-tests.cjs`) discovers scripts, executes them in separate Node.js processes and writes individual logs to a temporary directory. Neither the Expo application nor the regular HTTP server needs to be running. The standalone backend package's `npm test` script is still a placeholder; use the frontend runner for backend tests.
+The central runner (`mnemo_app/scripts/run-tests.cjs`) discovers scripts, executes them in separate Node.js processes and writes individual logs to a temporary directory. Neither the Expo application nor the regular HTTP server needs to be running. Running `npm test` from `mnemo_server/` invokes the backend group through the same runner.
 
 Run the separate TypeScript check from the same directory:
 
@@ -436,7 +435,7 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 | Milestone | Objective |
 |---|---|
 | Documentation | Prepare technical and scientific documentation. |
-| Public repository and portfolio web demonstration | Review the repository and publish a verified web demo using the Phase F deployment guide. |
+| Public repository and portfolio presentation | Complete repository and licence review and verify the preview for publication. |
 | Scientific study design | Define research questions, hypotheses, conditions and outcome measures. |
 | Mode 2: Training | Implement retrieval exercises, distributed practice and application tasks. |
 | Research version preparation | Establish a stable, reproducible version for research. |
@@ -449,9 +448,9 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 
 The roadmap is a development direction, not a commitment to release dates. Research findings, technical requirements and user needs may change its scope or sequence. See the [technical roadmap](docs/ROADMAP.md) for dependencies and proposed acceptance criteria.
 
-### Planned Portfolio Web Demonstration
+### Portfolio Web Demonstration
 
-The planned Render demonstration pairs a static Expo export with an Express API for regular templates. The initial prototype demo uses an exact browser-origin allowlist and disables live AI generation. It supports the local Major System, manual editing, settings and informational pages. See the [deployment guide](docs/DEPLOYMENT.md) and [verification criteria](docs/TESTING.md#phase-f-deployment-verification).
+Render serves the Expo static site and a separate free Express API for standard templates. Live AI generation is intentionally disabled. Manual editing, saved lists, Major System workflows, settings, contextual help and About pages remain available. The free backend can take time to wake up, so initial template requests may be delayed. Saved lists stay in the current browser profile and site origin. Use sample data and avoid entering confidential information while Mnemo is under development. [Deployment guide](docs/DEPLOYMENT.md)
 
 ## Current Limitations
 
@@ -460,12 +459,12 @@ The planned Render demonstration pairs a static Expo export with an Express API 
 - Offline functionality is partial. New regular templates require the backend and AI generation requires external service access.
 - AI suggestions vary in suitability and distinctiveness. Users can review and edit them.
 - The Major catalogue is not independently linguistically validated. Phonetic rules and pronunciation data do not cover every word or dialect; manual review remains important.
-- Production security, automated device testing and systematic performance and coverage measurements are outstanding. The current application is not production-ready. The public portfolio demo has not yet been deployed or accepted.
+- Broader security assessment, automated device testing and systematic performance and coverage measurements are outstanding. [Security status](docs/SECURITY.md)
 - The effectiveness of Mnemo itself has not yet been established through controlled research. The planned pilot study is a first investigation, not a guarantee of positive findings or definitive validation.
 
 ## Licence and Third-Party Resources
 
-A project-wide licence for Mnemo has not yet been established. Its licensing status and third-party obligations are to be reviewed before public repository publication. This README does not grant an additional licence to the project source code.
+A project-wide licence for Mnemo has not yet been established. Phase G3 must clarify project-wide licensing and third-party obligations before repository publication.
 
 Existing notices include:
 

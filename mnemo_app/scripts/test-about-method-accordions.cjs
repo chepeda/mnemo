@@ -10,9 +10,9 @@ const page = fs.readFileSync(path.join(root, 'src/components/about/AboutPage.tsx
 const tsx = ts.createSourceFile('LearningMethodGuide.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let passed = 0;
 const test = (name, fn) => { fn(); console.log(`OK ${++passed}: ${name}`); };
-const openAccordions = [];
+const accordions = [];
 const visit = node => {
-  if (ts.isJsxElement(node) && node.openingElement.tagName.getText(tsx) === 'ModeAccordion') openAccordions.push(node);
+  if (ts.isJsxElement(node) && node.openingElement.tagName.getText(tsx) === 'ModeAccordion') accordions.push(node);
   ts.forEachChild(node, visit);
 };
 visit(tsx);
@@ -20,12 +20,19 @@ const prop = (node, name) => {
   const attr = node.openingElement.attributes.properties.find(v => ts.isJsxAttribute(v) && v.name.getText(tsx) === name);
   return attr?.initializer?.text;
 };
+const openAccordions = accordions.filter(node => prop(node, 'eyebrow'));
 
 // Alle Tests lesen die erzeugte Komponente und ersetzen keinen echten Browser-E2E-Test.
 test('TSX laesst sich ohne Parsefehler einlesen', () => {
   assert.equal(tsx.parseDiagnostics.length, 0, tsx.parseDiagnostics.map(x => x.messageText).join('; '));
 });
 test('Es gibt genau drei Modus-Akkordeons', () => assert.equal(openAccordions.length, 3));
+test('Das optionale Major-System verwendet dasselbe Akkordeon innerhalb von Modus 1', () => {
+  const nested = accordions.filter(node => !prop(node, 'eyebrow'));
+  assert.equal(nested.length, 1);
+  assert.equal(prop(nested[0], 'title'), 'about.method.guideMajorTitle');
+  assert.equal(nested[0].parent, openAccordions[0]);
+});
 test('Die Reihenfolge ist Modus 1 – Modus 2 – Modus 3', () => {
   assert.deepEqual(openAccordions.map(n => prop(n, 'eyebrow')), [1, 2, 3].map(n => `about.method.guideMode${n}Eyebrow`));
 });

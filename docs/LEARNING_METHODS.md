@@ -24,7 +24,7 @@ Mnemo is a personalised, research-informed mnemonic learning system that current
 
 The constituent approaches are informed by existing research. The effectiveness of their particular integration within Mnemo has not yet been established. Mnemo is not presented as a new scientifically established memory technique, nor as a replacement for conceptual understanding, instruction or domain-specific practice.
 
-The current application implements Mode 1: Symbol Lists. Mode 2: Training and Mode 3: Dreamscapes are planned. The availability of explanatory screens for all three modes does not imply implementation of their learning exercises.
+The current application implements Mode 1, Symbolic Encoding, through the Symbol Lists interface. Mode 2: Training and Mode 3: Dreamscapes are planned. The availability of explanatory screens for all three modes does not imply implementation of their learning exercises.
 
 ## Terminology for the application
 
@@ -80,7 +80,7 @@ The most appropriate general description of the ordinary list feature is *person
 
 Ordinary Symbol Lists allow associations without a mandatory sound-based numerical code. A learner may choose words using personal relevance, semantic similarity, visual resemblance, phonetic similarity or arbitrary preference. A concrete word is a candidate mediator; its suitability depends on the learner and task.
 
-The Major System uses configurable consonant-sound assignments to derive or evaluate numerical word encodings. For example, Puppe can represent 99 under the documented German default profile. The application allows advisory sound-code mismatches for manual entries, so not every stored Major word must conform to the phonetic rule. The current German-oriented catalogue has optional English fallback. Dedicated catalogues for each supported language combination are planned, as are further mnemonic categories and learning list types.
+The Major System uses configurable consonant-sound assignments to derive or evaluate numerical word encodings. For example, Puppe can represent 99 under the documented German default profile. The application allows advisory sound-code mismatches for manual entries, so not every stored Major word must conform to the phonetic rule. The German-primary list has an editable starter catalogue with optional English fallback. The separate English-primary list is built manually. Major System word languages are configured independently of the interface language. Dedicated catalogues for each supported language combination are planned, as are further mnemonic categories and learning list types.
 
 The Major System and digit-image mnemonics overlap when a phonetic word is visualised and used to remember a digit sequence. They are not identical: a digit-image association need not obey a phonetic system. [Patton et al. (1991)](https://doi.org/10.1002/acp.2350050207) and [Pan et al. (2023)](https://doi.org/10.1038/s41539-023-00177-8) are relevant starting points for the separate evidence review.
 

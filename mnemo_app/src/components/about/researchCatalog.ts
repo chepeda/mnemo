@@ -287,6 +287,24 @@ export const RESEARCH_CATALOG: readonly ResearchStudy[] = [
     },
   },
   {
+    id: "hill-1997", authors: "Hill, R. D., Campbell, B. W., Foxley, D., & Lindsay, S.", year: 1997,
+    title: "Effectiveness of the number-consonant mnemonic for retention of numeric material in community-dwelling older adults",
+    publication: "Experimental Aging Research, 23(3), 275–286 (DOI 10.1080/03610739708254284)", url: "https://pubmed.ncbi.nlm.nih.gov/9248820/",
+    result: {
+      de: "Bei 36 selbstständig lebenden Erwachsenen ab 60 Jahren zeigte sich direkt nach dem Training kein Unterschied zwischen den Gruppen. Beim Erinnern von Zahlenmaterial hatte die Gruppe mit Zahl-Konsonanten-Training nach drei Tagen einen kleinen und nach sieben Tagen einen statistisch signifikanten Vorteil.",
+      en: "Among 36 community-dwelling adults aged 60 or older, there was no between-group difference at the immediate posttest. The number-consonant training group showed a modest advantage in recalling numerical material after three days and a statistically significant advantage after seven days.",
+    },
+  },
+  {
+    id: "patton-lantzy-1987", authors: "Patton & Lantzy", year: 1987,
+    title: "Testing the limits of the phonetic mnemonic system",
+    publication: "Applied Cognitive Psychology, 1, 263-271", url: "https://doi.org/10.1002/acp.2350010405",
+    result: {
+      de: "Im ersten Experiment zeigte sich gegenüber den Kontrollgruppen kein Vorteil. Im zweiten erinnerte sich die trainierte Gruppe nach intensiverem Training und mit mehr Abrufzeit besser. Der Beitrag der einzelnen Änderungen bleibt offen. Im dritten Experiment erinnerten sich Teilnehmende, die unter den getesteten Bedingungen eigene Merkwörter bildeten, schlechter als die Kontrollgruppen.",
+      en: "The first experiment found no advantage over controls. In the second, the trained group recalled more after more intensive training and with more time for recall. The contribution of each change remains unclear. In the third experiment, participants who generated their own mnemonic keywords recalled less than controls under the conditions tested.",
+    },
+  },
+  {
     id: "wagner-2021", authors: "Wagner et al.", year: 2021,
     title: "Durable memories and efficient neural coding through mnemonic training using the method of loci",
     publication: "Science Advances, 7, eabc7606", url: "https://doi.org/10.1126/sciadv.abc7606",
@@ -307,6 +325,7 @@ export const RESEARCH_CATEGORIES: readonly ResearchCategory[] = [
   { id: "recall", name: { de: "Active Recall", en: "Active Recall" }, studies: ["roediger-2006", "karpicke-2008", "goncalves-2025", "donoghue-2021"] },
   { id: "spacing", name: { de: "Spaced Repetition", en: "Spaced Repetition" }, studies: ["cepeda-2006", "cepeda-2008", "ruitenburg-2026"] },
   { id: "digitImage", name: { de: "Zahl-Bild-Kodierung", en: "Digit–Image Mnemonics" }, studies: ["pan-2023", "hu-ericsson-2012", "hu-2009", "yin-2015", "pan-2017", "roberts-2025"] },
+  { id: "majorSystem", name: { de: "Major-System / Phonetische Zahlenkodierung", en: "Major System / Phonetic Number Encoding" }, studies: ["hill-1997", "patton-lantzy-1987"] },
   { id: "loci", name: { de: "Loci-Methode (Gedächtnispalast)", en: "Method of Loci (Memory Palace)" }, studies: ["roediger-1980", "legge-2012", "dresler-2017", "wagner-2021", "kluger-2022", "ondrej-2025"] },
 ] as const;
 

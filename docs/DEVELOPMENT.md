@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) | [System architecture](ARCHITECTURE.md) | [Testing and quality assurance](TESTING.md)
 
-**Technical baseline:** Mnemo v1.0.1 (`8035534a6e938a66bdf37b094d76f708a37310bc`). This guide covers trusted local development and preparation for the planned portfolio demonstration. It does not describe an existing production deployment. The documentation was prepared after the frozen application tag.
+**Technical baseline:** Mnemo v1.0.1 (`8035534a6e938a66bdf37b094d76f708a37310bc`). This guide covers trusted local development. The [deployment guide](DEPLOYMENT.md) describes the hosted portfolio demo and local production preview. The documentation was prepared after the frozen application tag.
 
 ## 1. Development environment
 
@@ -164,7 +164,7 @@ The local Major System, settings and previously saved regular lists do not requi
 | `npm run build:web` | `mnemo_app/` | Validate a hosted HTTPS API origin, export and verify `dist/` |
 | `npm start` | `mnemo_server/` | Start Express with the configured environment |
 
-The backend's own `npm test` script is a placeholder that returns an error; use the frontend runner for combined or backend-only checks. The Expo lint command exists but the baseline has no dedicated checked-in ESLint configuration or explicit ESLint dependency. Establish and review any required lint tooling separately before treating lint as a reproducible release gate. Some Expo tooling may offer to install packages or create configuration; review such changes rather than accepting them blindly.
+The backend package?s `npm test` script invokes the backend group through the same runner. Use the frontend package for a combined run. The Expo lint command exists but the baseline has no dedicated checked-in ESLint configuration or explicit ESLint dependency. Establish and review any required lint tooling separately before treating lint as a reproducible release gate. Some Expo tooling may offer to install packages or create configuration; review such changes rather than accepting them blindly.
 
 After application changes, install dependencies if necessary and run from `mnemo_app/`:
 
@@ -181,7 +181,7 @@ NODE_OPTIONS=--experimental-strip-types npm test
 
 In PowerShell, the equivalent for the current terminal session is `$env:NODE_OPTIONS = '--experimental-strip-types'` followed by `npm test`; restore the prior value afterwards. This is a runtime compatibility workaround, not a change to the application. The central runner inherits the environment for child processes. Review the per-script logs printed by the runner if any check fails.
 
-The documented v1.0.1 result is 66 passing scripts, zero failures and one intentional skip. This counts scripts, not assertions or coverage. The TypeScript check must run independently, using installed project dependencies. Perform appropriate manual browser and native checks as well. See [TESTING.md](TESTING.md) for the test inventory, known runtime dependency, coverage limitations and planned demo acceptance criteria.
+The documented v1.0.1 result is 66 passing scripts, zero failures and one intentional skip. This counts scripts, not assertions or coverage. The TypeScript check must run independently, using installed project dependencies. Perform appropriate manual browser and native checks as well. See [TESTING.md](TESTING.md) for the test inventory, known runtime dependency, coverage limitations and demo verification criteria.
 
 **Do not run `npm run reset-project`.** The inherited Expo script can move or recursively delete `src/` and `scripts/` and replace the application routes with a blank starter. Historical `apply-*.cjs` scripts are not a general maintenance or installation procedure either. Review their purpose and intended revision before any use.
 
@@ -268,7 +268,7 @@ Diagnose one layer at a time: tools and dependencies, backend process, network r
 | Environment changes are not visible | Stop Expo, check conflicting environment values, then run `npx expo start --clear`. |
 | Health is successful but AI generation fails | Inspect sanitised server errors, credentials, model availability, quota, network access and request validity. Health does not exercise OpenAI. |
 | Four Major tests fail while parsing TypeScript on Node 22.16.0 | Use the documented type-stripping option or a verified compatible runtime. |
-| Backend `npm test` fails immediately | Use the central frontend runner; the server package script is a placeholder. |
+| Backend runner cannot be found | Keep both packages as sibling directories. The server package invokes the test runner in the frontend package. |
 | Lists appear missing after a new URL or app identity | Check the storage context before resetting data; see the persistence documentation. |
 | Hosted page refresh returns 404 or assets are missing | Check static host routing, export output and base-path configuration. |
 
@@ -276,7 +276,7 @@ For bug reports, include the revision, Node/npm versions, operating system, targ
 
 ## 10. Maintenance boundaries and implementation references
 
-The following items are deliberate follow-up work rather than requirements already satisfied by the frozen version: a pinned development runtime, sanitised environment examples, consistent package scripts, reproducible lint tooling, continuous integration, public demo hosting, reviewed project licensing and safe removal of unused starter assets or historical code. Preserve third-party notices and review tests before deleting old files. Do not remove old storage compatibility merely to simplify names.
+The following items are deliberate follow-up work rather than requirements already satisfied by the frozen version: a pinned development runtime, sanitised environment examples, consistent package scripts, reproducible lint tooling, continuous integration, reviewed project licensing and safe removal of unused starter assets or historical code. Preserve third-party notices and review tests before deleting old files. Do not remove old storage compatibility merely to simplify names.
 
 Key implementation references:
 

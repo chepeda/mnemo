@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) | [System architecture](ARCHITECTURE.md) | [Frontend](FRONTEND.md)
 
-**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document includes the Phase E backend safeguards. Examples use local addresses and illustrative mnemonic responses. Deployment verification is pending.
+**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document includes the Phase E backend safeguards. Examples use local addresses and illustrative mnemonic responses. See the [deployment guide](DEPLOYMENT.md) for the hosted API and [security status](SECURITY.md) for the recorded verification and open limits.
 
 ## 1. Responsibilities and source organisation
 

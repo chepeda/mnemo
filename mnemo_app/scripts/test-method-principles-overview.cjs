@@ -56,7 +56,7 @@ test('Die drei Prinzipien sind mit kurzen DE- und EN-Beschreibungen versehen',()
   }
 });
 test('Die drei Modus-Akkordeons bleiben separat und anfangs zugeklappt',()=>{
-  assert.equal((guide.match(/<ModeAccordion\s/g)||[]).length,3);
+  assert.equal((guide.match(/<ModeAccordion\s+eyebrow=/g)||[]).length,3);
   assert(guide.includes('const [expanded, setExpanded] = useState(false)'));
 });
 test('Die Menü-Reihenfolge und Kopfzeilenposition bleiben unberührt',()=>{

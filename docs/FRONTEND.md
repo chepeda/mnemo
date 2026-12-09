@@ -68,6 +68,8 @@ The drawer disables the planned Mode 2 and Mode 3 entries. Major navigation is c
 | [`Mode1DrawerNavigationContext`](../mnemo_app/src/context/Mode1DrawerNavigationContext.tsx) | Active list, pending request, request identifiers | Shared across routes in the running application |
 | [`HelpContext`](../mnemo_app/src/context/HelpContext.tsx) | Help activation, selected topic and measured anchor rectangle | In-memory UI state |
 
+The interface defaults to English on a fresh setup. German is available in settings, and Major System word languages are chosen independently.
+
 The navigation context starts with `numbers/zeroToHundred`. `requestList` assigns a monotonically increasing request identifier; `finishRequest` clears only the matching pending request. The active destination survives regular editor remounts within the root provider lifetime, but is not itself saved as a persistent setting for a new application session.
 
 ```mermaid
@@ -216,11 +218,11 @@ The help system uses [`FloatingHelpButton`](../mnemo_app/src/components/help/Flo
 
 The three informational routes use [`AboutPage.tsx`](../mnemo_app/src/components/about/AboutPage.tsx) with section-specific content. The main content components are `LearningMethodGuide`, `ResearchEvidence` and `ProjectOverview`; research references are maintained in [`researchCatalog.ts`](../mnemo_app/src/components/about/researchCatalog.ts). The research page presents informational content, not results from an empirical Mnemo study.
 
-## 8. Platform boundaries and planned web demonstration
+## 8. Platform boundaries and hosted web demonstration
 
 The baseline uses a shared source tree, with platform-specific variants for selected template utilities and splash behaviour. Native layouts, browser layouts, keyboard handling, scrollbars and font fallback must still be verified separately. The [Expo configuration](../mnemo_app/app.json) selects `web.output: static`; this is a configuration for web export, not evidence that a deployed build has been tested.
 
-Phase F uses `npm run build:web` for Render static builds with an explicit public HTTPS API origin and `npm run build:web:local` for loopback previews. The API origin is embedded at build time. Render rewrites the extensionless paths to their corresponding exported HTML files. Local Major editing and settings can work without a backend. Regular templates require Express and the first demo disables live AI. [Deployment guide](DEPLOYMENT.md)
+Phase F uses `npm run build:web` for Render static builds with an explicit public HTTPS API origin and `npm run build:web:local` for loopback previews. The API origin is embedded at build time. Render rewrites the extensionless paths to their corresponding exported HTML files. Local Major editing and settings can work without a backend. Regular templates require Express and the hosted demo disables live AI. [Deployment guide](DEPLOYMENT.md)
 
 ## 9. Maintenance and verification priorities
 

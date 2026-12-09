@@ -1,4 +1,4 @@
-/** Updated research accordions test: bilingual, 10 method groups, source links and shortlist. */
+/** Research accordions test: bilingual method groups, source links and shortlist. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,11 +9,31 @@ const ui = read('src/components/about/ResearchEvidence.tsx');
 const page = read('src/components/about/AboutPage.tsx');
 let count=0;
 const check=(title,fn)=>{fn();console.log(`OK ${++count}: ${title}`);};
-const categories=['story','chunking','association','pairs','mnemonics','visual','recall','spacing','digitImage','loci'];
+const categories=['story','chunking','association','pairs','mnemonics','visual','recall','spacing','digitImage','majorSystem','loci'];
 const studies=[...catalog.matchAll(/id: "([a-z]+(?:-[a-z]+)*-\d{4})", authors: "([^"]+)", year: (\d{4})/g)];
-check('Genau zehn Kategorien mit individuellen Titeln',()=>{
-  for (const id of categories) assert(catalog.includes(`{ id: "${id}", name: { de: `));
-  assert.equal((catalog.match(/\{ id: "(?:story|chunking|association|pairs|mnemonics|visual|recall|spacing|digitImage|loci)", name:/g) || []).length,10);
+check('Elf Kategorien mit individuellen Titeln',()=>{
+  assert.deepEqual([...catalog.matchAll(/\{ id: "(\w+)", name:/g)].map(match => match[1]), categories);
+});
+check('Major-System-Kategorie verlinkt beide Quellen ohne doppelte Einträge',()=>{
+  assert.match(catalog, /id: "majorSystem", name: \{ de: "Major-System[^"]+", en: "Major System[^"]+" \}, studies: \["hill-1997", "patton-lantzy-1987"\]/);
+  for (const [id, source] of [
+    ['hill-1997', 'https://pubmed.ncbi.nlm.nih.gov/9248820/'],
+    ['patton-lantzy-1987', 'https://doi.org/10.1002/acp.2350010405'],
+  ]) {
+    const entries = catalog.split(/^  \{\r?\n    id: "/m).filter(part => part.startsWith(`${id}"`));
+    assert.equal(entries.length, 1, id);
+    assert(entries[0].includes(`url: "${source}"`));
+  }
+});
+check('Major-System-Studien bilden zeitliche Befunde und gemischte Ergebnisse ab',()=>{
+  const { RESEARCH_CATALOG } = require('../src/components/about/researchCatalog.ts');
+  const hill = RESEARCH_CATALOG.find(study => study.id === 'hill-1997');
+  assert.match(hill.publication, /23\(3\), 275–286.*10\.1080\/03610739708254284/);
+  assert.match(hill.result.de, /kein Unterschied.*drei Tagen.*kleinen.*sieben Tagen.*statistisch signifikanten/);
+  assert.match(hill.result.en, /no between-group difference.*modest advantage.*three days.*statistically significant.*seven days/);
+  const patton = RESEARCH_CATALOG.find(study => study.id === 'patton-lantzy-1987');
+  assert.match(patton.result.de, /dritten Experiment.*eigene Merkwörter.*schlechter/);
+  assert.match(patton.result.en, /third experiment.*generated their own mnemonic keywords.*recalled less/);
 });
 check('Knapp dreißig oder mehr referenzierte Primärquellen und Übersichten',()=>assert(studies.length >= 29,`Found ${studies.length}`));
 check('Jede Studie hat Originaltitel, Journal, URL und zwei kurze Ergebnisse',()=>{

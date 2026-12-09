@@ -50,7 +50,7 @@ check('Ueberleitung steht direkt nach den Prinzipien und vor Modus 1',()=>{
  assert(a>=0&&b>a&&c>b);
 });
 check('Die drei Prinzipien haben keine Modus-Nummern',()=>{
- assert(!guide.includes('stage.number'));assert.equal((guide.match(/<ModeAccordion\s/g)||[]).length,3);
+ assert(!guide.includes('stage.number'));assert.equal((guide.match(/<ModeAccordion\s+eyebrow=/g)||[]).length,3);
 });
 check('Akkordeons starten weiterhin geschlossen',()=>{
  assert(guide.includes('const [expanded, setExpanded] = useState(false)'));

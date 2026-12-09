@@ -39,12 +39,12 @@ const EXAMPLE_STEPS: readonly { number: string; title: TranslationKey; body: Tra
 ];
 
 type ModeAccordionProps = PropsWithChildren<{
-  eyebrow: TranslationKey;
+  eyebrow?: TranslationKey;
   title: TranslationKey;
-  tagline: TranslationKey;
+  tagline?: TranslationKey;
 }>;
 
-/** Jeder Modus startet zugeklappt; seine dreizeilige Ueberschrift bleibt immer sichtbar. */
+/** Die Überschrift bleibt sichtbar, auch wenn der Abschnitt zugeklappt ist. */
 function ModeAccordion({ eyebrow, title, tagline, children }: ModeAccordionProps) {
   const [expanded, setExpanded] = useState(false);
   const { t } = useI18n();
@@ -54,15 +54,15 @@ function ModeAccordion({ eyebrow, title, tagline, children }: ModeAccordionProps
     <View style={styles.section}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${t(eyebrow)}. ${t(title)}. ${t(tagline)}`}
+        accessibilityLabel={eyebrow && tagline ? `${t(eyebrow)}. ${t(title)}. ${t(tagline)}` : t(title)}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(value => !value)}
         style={({ pressed }) => [styles.modeToggle, pressed && styles.modeTogglePressed]}
       >
         <View style={styles.modeHeading}>
-          <Text style={[styles.sectionOverline, { color: palette.textMuted }]}>{t(eyebrow)}</Text>
+          {eyebrow && <Text style={[styles.sectionOverline, { color: palette.textMuted }]}>{t(eyebrow)}</Text>}
           <Text style={[styles.sectionTitle, { color: palette.text }]}>{t(title)}</Text>
-          <Text style={[styles.tagline, { color: palette.accent }]}>{t(tagline)}</Text>
+          {tagline && <Text style={[styles.tagline, { color: palette.accent }]}>{t(tagline)}</Text>}
         </View>
         <Text style={[styles.modeChevron, { color: palette.accent }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {expanded ? "▴" : "▾"}
@@ -127,6 +127,20 @@ export default function LearningMethodGuide({ part }: { part: GuidePart }) {
           </View>
           {concepts(ASSOCIATION_CONCEPTS)}
           <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode1Conclusion")}</Text>
+          <ModeAccordion title="about.method.guideMajorTitle">
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorIntro")}</Text>
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorEncoding")}</Text>
+            <View style={[styles.exampleHighlight, { backgroundColor: palette.mutedSurface, borderColor: palette.border }]}>
+              <Text style={[styles.caption, { color: palette.textMuted }]}>{t("about.method.guideMajorExampleNote")}</Text>
+              <Text style={[styles.exampleBig, { color: palette.text }]}>{t("about.method.guideMajorExample32")}</Text>
+              <Text style={[styles.exampleBig, { color: palette.text }]}>{t("about.method.guideMajorExample14")}</Text>
+              <Text style={[styles.exampleBig, { color: palette.text }]}>{t("about.method.guideMajorExample99")}</Text>
+            </View>
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorAssociations")}</Text>
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorApplication")}</Text>
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorSettings")}</Text>
+            <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMajorCatalog")}</Text>
+          </ModeAccordion>
         </ModeAccordion>
       </View>
     );

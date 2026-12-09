@@ -253,11 +253,11 @@ The Windows verification workspace uses Node.js 24.15.0 with neither package's l
 | After E2–E6, `npm run test:frontend` | 27 | 40 | 1 | 1 |
 | After E2–E6, `npm run test:backend` | 3 | 0 | 0 | 0 |
 
-The failure list remained identical. Thirty-nine scripts could not load TypeScript, and `test-a7-inheritance.cjs` failed to spawn `tsc.cmd` on Windows with `EINVAL`. The historical B7 aggregate is intentionally skipped. Both new Phase E tests passed, including large configured lists in mocked development generation. Local TypeScript and Expo binaries were absent, so type checking and lint could not run. Web export, device, hosting and live provider checks remain pending.
+The failure list remained identical. Thirty-nine scripts could not load TypeScript, and `test-a7-inheritance.cjs` failed to spawn `tsc.cmd` on Windows with `EINVAL`. The historical B7 aggregate is intentionally skipped. Both new Phase E tests passed, including large configured lists in mocked development generation. Local TypeScript and Expo binaries were absent, so type checking and lint could not run. That run did not cover web export, devices, hosting or the live provider.
 
 ## 8. Phase F deployment verification
 
-The [deployment guide](DEPLOYMENT.md) includes the Render setup and hosted smoke command. Phase F was checked on Windows with Node.js 24.15.0 before service creation.
+The [deployment guide](DEPLOYMENT.md) includes the Render setup and hosted smoke command. Phase F was checked on Windows with Node.js 24.15.0 before service creation. The table preserves that historical run. The project owner later recorded successful local and hosted smoke tests and a successful production export. [Recorded audit results](SECURITY.md#previously-recorded-verification)
 
 | Check | Result |
 |---|---|
@@ -267,9 +267,9 @@ The [deployment guide](DEPLOYMENT.md) includes the Render setup and hosted smoke
 | Local Express HTTP smoke | Startup attempted and stopped at missing Express. HTTP assertions remain pending. |
 | Loopback preview | The preview process started against synthetic files. The sandbox denied a loopback client connection with `EACCES`, so route serving and reload remain unverified. |
 | Web export, compiler and Expo compatibility check | Local Expo and TypeScript binaries were absent. Lint is also unconfigured. No hosted or loopback Expo export was produced here. |
-| Hosted HTTP, browser and proxy checks | Pending actual deployment. No live provider requests were made. |
+| Hosted HTTP, browser and proxy checks | Hosting was pending at the time of this run. No live provider requests were made. |
 
-With installed dependencies in an authorized environment, run the full regression suite and `npx --no-install tsc --noEmit` and `npx --no-install expo install --check` from `mnemo_app/`. Run `node scripts/smoke-deployment.mjs local` from the repository root and complete the local preview. The hosted checks require both real HTTPS origins. The three moderate frontend audit findings in the Expo fingerprint/minimatch chain remain open for deployment relevance review.
+With installed dependencies in an authorized environment, run the full regression suite and `npx --no-install tsc --noEmit` and `npx --no-install expo install --check` from `mnemo_app/`. Run `node scripts/smoke-deployment.mjs local` from the repository root and complete the local preview. The hosted checks require both real HTTPS origins. The [dependency audit findings](SECURITY.md#dependency-audits) remain open.
 
 ### Publication checks
 

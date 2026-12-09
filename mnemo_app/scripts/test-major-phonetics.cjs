@@ -33,4 +33,14 @@ const { encodeMajorWord, validateMajorCandidate, isPoorMajorMnemonic } = require
   assert.equal(isPoorMajorMnemonic("Em"), true);
   assert.equal(validateMajorCandidate("em", 3, "de", de).decision, "rejected");
   assert.equal(validateMajorCandidate("en", 2, "de", de).decision, "rejected");
+  const methodCopy = require("./about-method-copy.json");
+  for (const [language, mapping] of [["de", de], ["en", en]]) {
+    for (const code of ["32", "14", "99"]) {
+      const [displayCode, displayedSounds, word] = methodCopy[language][`about.method.guideMajorExample${code}`].split(" → ");
+      const encoded = encodeMajorWord(word, language, mapping);
+      assert.equal(displayCode, code);
+      assert.equal(encoded.code, code, word);
+      assert.equal(encoded.sounds.join("/"), displayedSounds, word);
+    }
+  }
   console.log("M5/M6.1: alle Tests bestanden.");

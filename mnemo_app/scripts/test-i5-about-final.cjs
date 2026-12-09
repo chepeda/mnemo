@@ -112,9 +112,9 @@ check('Alle Übungsaktionen sind im Hilfemodus deaktiviert', () => {
   assert(files.demo.includes('accessibilityState={{ disabled: isHelpMode }}'));
   assert(files.demo.includes('disabled={isHelpMode || (step === 0 && !selected)}'));
 });
-check('Studienbereich hat zehn unabhängig aufklappbare Methodenkategorien', () => {
+check('Studienbereich hat elf unabhängig aufklappbare Methodenkategorien', () => {
   const catalog = read('src/components/about/researchCatalog.ts');
-  assert.equal((catalog.match(/\{ id: "(?:story|chunking|association|pairs|mnemonics|visual|recall|spacing|digitImage|loci)", name:/g) || []).length, 10);
+  assert.equal((catalog.match(/\{ id: "\w+", name:/g) || []).length, 11);
   assert(files.research.includes('const [expandedIds, setExpandedIds] = useState<string[]>([])'));
   assert(files.research.includes('accessibilityState={{ expanded, disabled: isHelpMode }}'));
 });
@@ -153,6 +153,14 @@ check('Projektstatus unterscheidet nutzbare und geplante Modi', () => {
   assert(files.project.includes('available: true'));
   assert.equal((files.project.match(/available: false/g)||[]).length,2);
   assert(files.project.includes('item.available ? palette.action : palette.mutedSurface'));
+});
+check('Major-System steht im verfügbaren Meilenstein für Modus 1', () => {
+  assert.match(files.project, /id: "lists"[^\n]+body: "about\.project\.milestoneListsBody", available: true/);
+  for (const [catalog, name] of [[de, /optionale Major-System/], [en, /optional Major System/]]) {
+    assert.match(catalog.get('about.project.milestoneListsBody'), name);
+    assert(!name.test(catalog.get('about.project.milestoneTrainingBody')));
+    assert(!name.test(catalog.get('about.project.milestoneDreamscapesBody')));
+  }
 });
 check('Ungewünschte Projektsektionen enthalten keine interaktiven Reste', () => {
   for (const token of ['const PRINCIPLES', 'const QUESTIONS', 'expandedQuestion', 'setExpandedQuestion', 'faqList', 'styles.transparency']) {
