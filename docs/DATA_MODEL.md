@@ -405,6 +405,40 @@ The baseline was recovered from the verified release backup. Both archive SHA-25
 | [`test-pre-c-clear.cjs`](../mnemo_app/scripts/test-pre-c-clear.cjs) | Pass: eight source-level checks of clear-list behaviour |
 | [`test-pre-c-keep-list.cjs`](../mnemo_app/scripts/test-pre-c-keep-list.cjs) | Pass: eleven checks of navigation and saved-list reopening behaviour |
 
-These checks do not constitute a device-level persistence test, a migration fuzz test, a concurrent-write stress test or a fresh full regression run. No real user records, live backend or deployed demo were used. No application source files were changed.
+These checks do not constitute a device-level persistence test, a migration fuzz test, a concurrent-write stress test or a fresh full regression run. That documentation audit used no real user records, live backend or deployed demo.
 
 Further source references: [`useMode1Controller.ts`](../mnemo_app/src/hooks/useMode1Controller.ts), [`mode1SaveService.ts`](../mnemo_app/src/services/mode1SaveService.ts), [`major/assignment.tsx`](../mnemo_app/src/app/major/assignment.tsx), [`major/list.tsx`](../mnemo_app/src/app/major/list.tsx), [`majorDefaultCatalog.ts`](../mnemo_app/src/services/majorDefaultCatalog.ts). See the [frontend document](FRONTEND.md) for UI coordination and the [architecture document](ARCHITECTURE.md) for system boundaries.
+
+## 12. List export and exchange
+
+The regular and Major list editors create a local snapshot when the user selects a download format. Regular lists use the live editor entries, including visible inherited associations. Major System export includes all 1,000 positions in the active Major language across the ten editor blocks. Unsaved Major drafts take precedence over their stored values. Export does not write to storage or contact the backend.
+
+| Format | Representation |
+|---|---|
+| TXT | Localized title and headings, followed by the original value, display description where available, and mnemonics. Source line breaks are kept, with two spaces added before continuation text. Additional mnemonics start on indented lines. Use TXT for reading and JSON for reconstruction. |
+| CSV | UTF-8 with BOM, quoted fields and CRLF record separators. Each mnemonic gets a row, ordered by entry and mnemonic position. Entries with no mnemonic have a blank mnemonic index. |
+| JSON | UTF-8 canonical snapshot with `format: "mnemo-list"` and `schemaVersion: 1`. The entries array preserves order, original string values, mnemonic arrays and empty positions. |
+
+CSV prefixes an apostrophe to fields that begin with formula markers (including common fullwidth variants), markers after leading whitespace or control characters, or leading tab, carriage return or newline. This reduces formula execution risk. Spreadsheet behavior varies. Excel and similar tools may coerce numeric-looking text even when the CSV bytes preserve leading zeros. Import those columns as text when the spreadsheet offers that option.
+
+JSON keeps stored and localized names separate. For regular lists it keeps the category, subtype, original descriptions, display descriptions, entry identifiers and group, pair and inheritance metadata. For an existing saved list it also keeps the list identifier and creation timestamp. For Major lists it keeps the active and fallback languages, assignment mappings with revisions, and available provenance and reserve-word metadata. A Major draft is explicitly marked and carries the current text. It has no stored-entry provenance until the editor saves it. Global settings outside the list context and storage bookkeeping stay outside this exchange format. An import can reconstruct supported list data through the existing storage model once validation and conflict handling are implemented.
+
+### Printable documents
+
+Word and PDF use the same presentation model. It applies the A4 document standard with 20 mm margins, a white page, fixed Mnemo colors, localized headings, and a count of populated positions separate from the number of available learning positions. Web actions download a generated file through a temporary browser URL. Native Android and iOS actions write TXT, CSV or JSON to a unique app cache directory and open the system share sheet. The receiving app can still read the file after the sheet closes. Mnemo attempts to remove its share directories after seven days on a later export, and the OS can clear its cache sooner. Word packs editable OOXML locally.
+
+| Layout | Subtypes | Arrangement |
+|---|---|---|
+| Compact portrait | Number lists, Major System, Latin, Greek and Hebrew letter lists | Two tables with 25/75 percent value and mnemonic columns. Page order is left table top to bottom, then right table top to bottom. |
+| Standard portrait | Math, physics, chemistry, IT operators, and unrecognized subtypes | One table with 40/60 percent columns. The original symbol precedes its display description. |
+| Wide landscape | Bash, Git Bash, Python built-ins and coding syntax | One table with 60/40 percent columns. Commands use a monospace font, with descriptions and mnemonics set in the standard font. |
+
+The compact planner budgets the two columns using estimated Word font widths and available page height. More than four estimated lines in an association row or three in the title switches the entire document to the standard portrait layout. Word receives paragraphs and runs with source line breaks and tabs, native wrapping, repeated headings, and keep-together rows. An oversized full-page row can continue under Word's table pagination rules. Font substitution and pagination can differ across document readers. JSON remains the exchange format for exact source content and ordering.
+
+Word requests Noto Sans, Noto Sans Mono, Noto Sans Hebrew and Noto Sans Math. These fonts are reader-side fonts for Word export. Open the resulting documents with the intended fonts installed when verifying pagination and glyphs.
+
+The web menu offers PDF only when the five required static Noto TrueType faces are bundled. All five faces are present and the production build verifies their bytes and copies the four supplied SIL Open Font License 1.1 notices and the supplementary font attribution. The loader reads cached font bytes from same-origin static app assets. Native has a local asset reader, while both PDF and Word remain out of the native menu pending device and runtime verification.
+
+PDF emits embedded selectable text. It uses per-run fonts and reorders mixed Hebrew and Latin glyphs visually while retaining logical line text in PDF marked content. PDF readers can differ in extraction order, particularly between compact columns. Missing glyphs, unsupported code points and input requiring unimplemented text shaping produce a localized error with JSON as the alternative. The supplied Noto fonts generated PDFs for all 15 built-in list types in English and German and for all 1,000 Major positions. Visual checks in a document reader remain pending.
+
+For the PDF bundle and verification fixtures, place the five static TrueType builds in `mnemo_app/assets/document-fonts/`. Obtain them from the official Noto project and retain each supplied SIL Open Font License notice and attribution with its assets. Use Noto Sans Regular and Bold and Noto Sans Mono Regular from the Latin/Greek/Cyrillic releases, Noto Sans Hebrew Regular from the Hebrew release, and Noto Sans Math Regular from the Math release. The Hebrew notice names the Noto Project Authors (2022), while the face names the Noto Project Authors (2024). The Math notice names the Noto Project Authors (2022), while the face names Google LLC (2022). The supplementary attribution records the exact embedded statements, versions, source references and SHA-256 hashes. The supplied notice texts are preserved verbatim. Exact upstream release tags and download provenance remain unverified. [Bundled font attribution](../mnemo_app/assets/document-fonts/FONT-ATTRIBUTION.txt) [Noto Latin, Greek and Cyrillic](https://github.com/notofonts/latin-greek-cyrillic/releases) · [Noto Hebrew](https://github.com/notofonts/hebrew/releases) · [Noto Math](https://github.com/notofonts/math/releases) · [SIL Open Font License](https://openfontlicense.org/)

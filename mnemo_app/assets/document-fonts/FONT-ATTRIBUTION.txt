@@ -1,0 +1,65 @@
+Mnemo bundled Noto TrueType font attribution
+
+The original supplied LICENSE-noto-*.txt files contain the SIL Open Font
+License 1.1 terms. This inventory supplements those notices with the exact
+copyright statements from the supplied font binaries.
+
+The Hebrew and Math entries are supplements to LICENSE-noto-sans-hebrew.txt
+and LICENSE-noto-sans-math.txt, respectively. Their embedded statements differ
+from the copyright lines in the supplied notices, which are preserved verbatim.
+
+The project URLs below come from the supplied notices. The version, unique
+ID, manufacturer, vendor URL and copyright are embedded TrueType name records.
+The SHA-256 identifies the local binary. No authoritative release archive,
+tag or upstream checksum was supplied, so the exact upstream release and
+download provenance remain unverified.
+
+NotoSans-Regular.ttf
+  Version: Version 2.015
+  Unique ID: 2.015;GOOG;NotoSans-Regular
+  SHA-256: fe8c022f48d8dd29f17b744d16f9346f4357e16f7d4f7be58b000ae7c291b614
+  Supplied notice: LICENSE-noto-sans.txt
+  Project named in supplied notice: https://github.com/notofonts/latin-greek-cyrillic
+  Embedded manufacturer: Monotype Imaging Inc.
+  Embedded vendor URL: http://www.google.com/get/noto/
+  Embedded copyright: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+NotoSans-Bold.ttf
+  Version: Version 2.015
+  Unique ID: 2.015;GOOG;NotoSans-Bold
+  SHA-256: 13a813c49624ae3ba3c5c6e72c5ebffc4b9e1e6ea32f421c04069b037c6ad431
+  Supplied notice: LICENSE-noto-sans.txt
+  Project named in supplied notice: https://github.com/notofonts/latin-greek-cyrillic
+  Embedded manufacturer: Monotype Imaging Inc.
+  Embedded vendor URL: http://www.google.com/get/noto/
+  Embedded copyright: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+NotoSansMono-Regular.ttf
+  Version: Version 2.014
+  Unique ID: 2.014;GOOG;NotoSansMono-Regular
+  SHA-256: 11b5d661e57865bce89d3f103a654cfa4faf9347abebac252e30742be1e657b2
+  Supplied notice: LICENSE-noto-sans-mono.txt
+  Project named in supplied notice: https://github.com/notofonts/latin-greek-cyrillic
+  Embedded manufacturer: Monotype Imaging Inc.
+  Embedded vendor URL: http://www.google.com/get/noto/
+  Embedded copyright: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+NotoSansHebrew-Regular.ttf
+  Version: Version 3.001
+  Unique ID: 3.001;GOOG;NotoSansHebrew-Regular
+  SHA-256: e0ee753f09733337b9236221018d4bf71fd6d06c87dd76bbc83120514bc55911
+  Supplied notice: LICENSE-noto-sans-hebrew.txt
+  Project named in supplied notice: https://github.com/notofonts/hebrew
+  Embedded manufacturer: Google LLC
+  Embedded vendor URL: http://www.google.com/get/noto/
+  Embedded copyright: Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)
+
+NotoSansMath-Regular.ttf
+  Version: Version 3.000; ttfautohint (v1.8.4.7-5d5b)
+  Unique ID: 3.000;GOOG;NotoSansMath-Regular
+  SHA-256: b4a1dfdbfa13b4755e5eac20cb25c1d17ed5a745ceb89639595e8cf45a2b1e07
+  Supplied notice: LICENSE-noto-sans-math.txt
+  Project named in supplied notice: https://github.com/notofonts/math
+  Embedded manufacturer: Monotype Imaging Inc., Delve Fonts LLC
+  Embedded vendor URL: http://www.google.com/get/noto/
+  Embedded copyright: Copyright 2022 Google LLC. All Rights Reserved.

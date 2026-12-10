@@ -4,6 +4,8 @@ import {
   ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View,
 } from "react-native";
 
+import ListDownload from "../../components/export/ListDownload";
+import { createMajorExportSnapshot } from "../../services/export/createExportSnapshot";
 import { useAppSettings } from "../../context/AppSettingsContext";
 import { useI18n } from "../../i18n";
 import {
@@ -87,7 +89,7 @@ function MajorRow({
 export default function MajorListScreen() {
   const router = useRouter();
   const { settings, isLoaded } = useAppSettings();
-  const { t } = useI18n();
+  const { t, language: interfaceLanguage } = useI18n();
   const palette = useThemePalette();
   const language = settings.majorSystemLanguage;
   const secondaryLanguage = settings.majorSystemSecondaryLanguage;
@@ -97,6 +99,8 @@ export default function MajorListScreen() {
   const [entries, setEntries] = useState<MajorListEntries>({});
   const [numberSymbols, setNumberSymbols] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const exportLanguageKey = language + ":" + (secondaryLanguage ?? "");
+  const [loadedLanguageKey, setLoadedLanguageKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [savingEdits, setSavingEdits] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState(false);
@@ -148,6 +152,7 @@ export default function MajorListScreen() {
       setSecondaryProfile(secondary);
       setEntries(stored);
       setNumberSymbols(majorNumberSymbolSet(lists));
+      setLoadedLanguageKey(language + ":" + (secondaryLanguage ?? ""));
       setLoading(false);
     })().catch(() => {
       if (active) { setError(t("major.listLoadError")); setLoading(false); }
@@ -321,9 +326,24 @@ export default function MajorListScreen() {
 
   if (!isLoaded || !settings.majorSystemEnabled) return null;
 
+  const canDownload = !loading && !busy && loadedLanguageKey === exportLanguageKey && profile !== null;
   const header = (
     <View style={styles.heading}>
-      <Text style={[styles.title, { color: palette.text }]}>{t("mode1.majorList")}</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: palette.text }]}>{t("mode1.majorList")}</Text>
+        <ListDownload key={exportLanguageKey} disabled={!canDownload}
+          createSnapshot={() => {
+            if (!canDownload || !profile) return null;
+            const profiles = [{ language, profile }];
+            // Existing fallback words can outlive the fallback setting.
+            if (secondaryProfile) profiles.push({ language: language === "de" ? "en" : "de", profile: secondaryProfile });
+            return createMajorExportSnapshot({
+              name: t("mode1.majorList"), interfaceLanguage, language, secondaryLanguage,
+              entries, drafts: draftsRef.current, profiles,
+            });
+          }}
+        />
+      </View>
       <Text style={[styles.intro, { color: palette.textMuted }]}>{t("major.listIntro")}</Text>
       {language === "de" && <Text style={[styles.intro, { color: palette.textMuted }]}>
         {t("major.catalogReviewNotice")}
@@ -450,7 +470,8 @@ export default function MajorListScreen() {
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 100, width: "100%", maxWidth: 1000, alignSelf: "center" },
   heading: { gap: 10, marginBottom: 18 },
-  title: { ...typography.sectionTitle },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  title: { ...typography.sectionTitle, flex: 1, minWidth: 0 },
   intro: { ...typography.caption },
   blocks: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 8 },
   blockButton: { minWidth: 110, minHeight: 44, padding: 12, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },

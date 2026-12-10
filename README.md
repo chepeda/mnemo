@@ -120,6 +120,10 @@ The predefined catalogue is an editable starting point, not a mandatory or indep
 
 Further mnemonic categories, learning list types and dedicated Major System catalogues for each supported language combination are planned.
 
+### List export
+
+Use **Export** in either list editor to download TXT, CSV, versioned Mnemo JSON or Word on web. Android and iOS builds offer TXT, CSV and JSON through the system share sheet. Native device acceptance is pending. Web also offers PDF when the five Noto faces are bundled, as in the verified production build. Exports use the current list, including unsaved edits, and process its data locally. [Export formats and limitations](docs/DATA_MODEL.md#12-list-export-and-exchange)
+
 ## Example Use Case
 
 Consider the sequence `074208`. A learner who has previously established personal numerical associations could use the following approach:
@@ -455,7 +459,7 @@ Render serves the Expo static site and a separate free Express API for standard 
 ## Current Limitations
 
 - Only Symbol Lists is implemented. The available lists, mnemonic categories and languages represent an initial selection.
-- Local data is not synchronised across devices. User accounts, central persistence and a general user-facing export and import system are not yet available.
+- Local data is not synchronised across devices. User accounts, central persistence and file import are not yet available.
 - Offline functionality is partial. New regular templates require the backend and AI generation requires external service access.
 - AI suggestions vary in suitability and distinctiveness. Users can review and edit them.
 - The Major catalogue is not independently linguistically validated. Phonetic rules and pronunciation data do not cover every word or dialect; manual review remains important.

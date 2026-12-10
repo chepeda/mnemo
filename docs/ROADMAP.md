@@ -24,14 +24,16 @@ The letters identify the established project phases. A phase may contain smaller
 | E | Application hardening and SDK migration | Safeguards and Expo SDK 58 are in the baseline. | Validated inputs, controlled provider calls and a supported build toolchain. |
 | F | Web deployment preparation | Completed. Public Render preview and historical hosted smoke verification recorded. | Reproducible static export, Render infrastructure and deployment verification. |
 | Research design | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
-| G | Training | Planned | Retrieval practice and application of established associations. |
-| H | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
-| I | Pilot study | Planned | Feasibility and preliminary empirical observations. |
-| J | Dreamscapes | Planned | Narrative and spatial mnemonic environments. |
-| K | Accounts and synchronisation | Planned | Account-linked persistence and cross-device continuity. |
-| L | Production readiness | Planned | Operational, security, privacy and reliability controls. |
-| M | Beta testing | Planned | External usability and functionality evaluation. |
-| N | Public launch | Planned | Broader distribution of the production application. |
+| G | Development milestone | Recorded | Documentation, hosted prototype and development baseline. |
+| H | Document Export & Data Interoperability | Implementation available in part. Owner acceptance pending. | Local downloads, native sharing and versioned exchange data. |
+| I | Mode 2: Training | Planned | Retrieval practice and application of established associations. |
+| J | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
+| K | Pilot study | Planned | Feasibility and preliminary empirical observations. |
+| L | Dreamscapes | Planned | Narrative and spatial mnemonic environments. |
+| M | Accounts and synchronisation | Planned | Account-linked persistence and cross-device continuity. |
+| N | Production readiness | Planned | Operational, security, privacy and reliability controls. |
+| O | Beta testing | Planned | External usability and functionality evaluation. |
+| P | Public launch | Planned | Broader distribution of the production application. |
 
 ```mermaid
 flowchart TD
@@ -39,20 +41,22 @@ flowchart TD
     C --> D["D: Documentation"]
     D --> E["E: Hardening and SDK migration"]
     E --> F["F: Web deployment preparation"]
-    F --> R["Scientific study design"]
-    R --> G["Training"]
-    G --> H["H: Research freeze"]
-    H --> I["I: Pilot study"]
-    I --> J["J: Dreamscapes"]
-    J --> K["K: Accounts and synchronisation"]
-    K --> L["L: Production readiness"]
-    L --> M["M: Beta testing"]
-    M --> N["N: Public launch"]
-    I -. Findings inform later work .-> J
-    M -. Feedback and fixes .-> L
+    F --> G["G: Development milestone"]
+    G --> H["H: Document export and data interoperability"]
+    H --> R["Scientific study design"]
+    R --> I["I: Training"]
+    I --> J["J: Research freeze"]
+    J --> K["K: Pilot study"]
+    K --> L["L: Dreamscapes"]
+    L --> M["M: Accounts and synchronisation"]
+    M --> N["N: Production readiness"]
+    N --> O["O: Beta testing"]
+    O --> P["P: Public launch"]
+    K -. Findings inform later work .-> L
+    O -. Feedback and fixes .-> N
 ```
 
-This is the current planning order, not a prohibition on preparatory work in parallel. Security and privacy are cross-cutting responsibilities: controls required for the demo or research must be established before those activities, rather than deferred until Phase L.
+This is the current planning order, not a prohibition on preparatory work in parallel. Security and privacy are cross-cutting responsibilities: controls required for the demo or research must be established before those activities, rather than deferred until Phase N.
 
 ## 3. Documentation and public project preparation
 
@@ -76,7 +80,7 @@ Phase E supplied production safety controls and the Expo SDK 58 migration. Phase
 
 The milestone records implemented Mode 1 (Symbolic Encoding), optional Major System integration, the public prototype web demo, technical and scientific documentation, and the verified development and deployment baseline. [Recorded verification and scan results](SECURITY.md#previously-recorded-verification)
 
-G4 versioning and GitHub release, G5 portfolio presentation and publication, and G6 final release verification are deferred until a future formal product release. Training and Dreamscapes remain planned. The longer-term Training milestone retains its existing roadmap designation.
+G4 versioning and GitHub release, G5 portfolio presentation and publication, and G6 final release verification are deferred until a future formal product release. Training and Dreamscapes remain planned. Training continues in Phase I.
 
 ### 4.1 Publication work packages for a future formal release
 
@@ -138,7 +142,9 @@ The existing 15 ordinary list subtypes and four mnemonic categories are an initi
 
 The existing German-oriented Major catalogue with optional English fallback is not equivalent to independently maintained complete catalogues for all language combinations. A complete separate English catalogue and further language combinations remain future work. The supported combinations, catalogue selection mechanism and migration policy must be defined when this extension is implemented. See [Major System](MAJOR_SYSTEM.md).
 
-## 6. Phases F to I: Research preparation, Training and pilot study
+## 6. Phase H: Document export and subsequent research
+
+Phase H adds local web exports and native sharing. Word and Noto PDF artifact checks passed. Completing Phase H still requires owner acceptance of rendered documents, PDF reader extraction and native sharing on devices. The font attribution records both copyright statements where the supplied notice and embedded metadata differ. Exact upstream release provenance remains unverified. File import remains a future extension. [Export verification](TESTING.md#list-export-verification)
 
 ### 6.1 Scientific study design
 
@@ -146,7 +152,7 @@ Define the research questions, hypotheses, comparator or control conditions, eli
 
 The technical output is a research requirements specification: which application features must be available, what events or scores need to be captured, how versions and conditions are identified, and how research data is separated from normal user data. No trial design, sample size or institutional partnership is considered final in this roadmap.
 
-### 6.2 Phase G: Training
+### 6.2 Phase I: Mode 2 training
 
 Training is intended to support active retrieval and application of previously created associations, not merely review of visible answers. Planned capabilities include retrieval in both directions, sequence practice, distributed practice and application tasks. The precise exercise design, scoring rules and repetition algorithm remain open.
 
@@ -154,39 +160,39 @@ Technical work should define stable references to the underlying learning values
 
 Acceptance requires documented exercise rules, functional tests of progress and scheduling logic, regression checks against Symbol Lists and a practical usability check. Where a feature is outside the study scope, it need not be completed before the research freeze.
 
-### 6.3 Phase H: Research version freeze
+### 6.3 Phase J: Research version freeze
 
 Establish an identifiable research build with fixed application and catalogue versions, relevant configuration, study-specific tasks and reproducible setup instructions. Record the commit, locked dependencies, permitted conditions, test results and known limitations. Verify the measurement pipeline with synthetic sessions, including missing data, repeated submissions and recovery from interruptions. Any live AI or other external dependency used in study tasks must be controlled or documented in a way that supports the study design.
 
 A research freeze is a separate milestone from the portfolio demo. The research build must satisfy the selected protocol, applicable ethical and data-protection requirements, and the technical checks needed for data collection. Changes after the freeze should be controlled, recorded and reviewed for their impact on the study.
 
-### 6.4 Phase I: Pilot study
+### 6.4 Phase K: Pilot study
 
 The pilot is intended to assess study feasibility and investigate selected aspects of the learning concept. Collect only the data required by the approved design, with suitable participant information, access controls, retention rules and a defined process for handling withdrawal and incidents where applicable. Record deviations and technical problems as well as results. A pilot is not a guarantee of a positive effect or definitive evidence for the whole application.
 
 The intended outputs are an evaluation of feasibility, a transparent account of observed outcomes and limitations, and prioritised improvements for subsequent research and product development. Findings may require revisiting Training or the study design. Dreamscapes should not be described as evaluated by a pilot that only investigates Symbol Lists or Training.
 
-## 7. Phases J and K: Dreamscapes and connected persistence
+## 7. Phases L and M: Dreamscapes and connected persistence
 
-### 7.1 Phase J: Dreamscapes
+### 7.1 Phase L: Dreamscapes
 
 Dreamscapes are intended to connect familiar mnemonic images in learner-defined narrative and spatial environments. The concept draws inspiration from story and linking methods and the method of loci, without requiring a fixed real-world route. The intended functionality is not yet implemented and its effectiveness requires separate investigation.
 
 The implementation should define how scenes, locations, sequences and associations refer to one another; how learners edit, revisit and recall them; and how changes to underlying mnemonic words are handled. A scene description need not imply a rendered 3D world, AI image generation or any particular visual technology. Those design decisions should follow usability and implementation requirements. Acceptance includes preservation of existing associations, reliable editing and recovery, and functional tests of the selected representation and retrieval workflows.
 
-### 7.2 Phase K: Accounts and synchronisation
+### 7.2 Phase M: Accounts and synchronisation
 
 Introduce identity, ownership and central persistence when required for the connected application. The frozen client currently stores its personal lists, settings and Major profiles locally. A future service should support authorised access, migration of local data, cross-device synchronisation, consistent identifiers and conflict resolution without silently discarding personal associations.
 
 The database, identity provider and synchronisation protocol remain undecided. Evaluate data portability, deletion, backup and recovery, concurrent modifications, interrupted connections and offline behaviour. Establish server-side access controls for every account-linked data operation. Research data must not automatically become part of general account records. Acceptance requires migration tests, isolation between accounts, recovery testing and practical multi-device verification.
 
-## 8. Phases L to N: Production, beta and launch
+## 8. Phases N to P: Production, beta and launch
 
 | Phase | Intended work | Proposed release gate |
 |---|---|---|
-| L: Production readiness | Harden public interfaces, establish deployment and monitoring, manage secrets and budgets, address privacy, accessibility, resilience, dependency maintenance and backup recovery. | Operational controls verified; risks assessed; documented support and incident procedures; production candidate identified. |
-| M: Beta testing | Recruit external testers under an appropriate distribution and feedback process. Assess core workflows, device compatibility, usability, reliability and unresolved defects. | Critical issues addressed or release blocked; known limitations documented; regression and practical acceptance checks repeated. |
-| N: Public launch | Prepare broader web and native app distribution, support, legal and privacy information and any selected commercial model. | Approved release candidate, operational readiness and distribution requirements verified. |
+| N: Production readiness | Harden public interfaces, establish deployment and monitoring, manage secrets and budgets, address privacy, accessibility, resilience, dependency maintenance and backup recovery. | Operational controls verified; risks assessed; documented support and incident procedures; production candidate identified. |
+| O: Beta testing | Recruit external testers under an appropriate distribution and feedback process. Assess core workflows, device compatibility, usability, reliability and unresolved defects. | Critical issues addressed or release blocked; known limitations documented; regression and practical acceptance checks repeated. |
+| P: Public launch | Prepare broader web and native app distribution, support, legal and privacy information and any selected commercial model. | Approved release candidate, operational readiness and distribution requirements verified. |
 
 The production phase must extend rather than postpone the safety controls needed for the earlier demo. Commercial pricing, subscriptions, launch markets and app-store distribution details are not final. Hosting scalability and operating costs should be evaluated against actual usage and the chosen business model. No production service-level guarantee is made by this roadmap.
 
@@ -196,11 +202,11 @@ The production phase must extend rather than postpone the safety controls needed
 |---|---|
 | Public AI costs or abuse | Decide the demo scope in E; require enforceable limits before public live generation; retain a no-live-AI alternative. |
 | Licences and historical content | Review before future repository publication. Retain third-party notices and avoid distributing private data. |
-| Local write races or data loss | Review before expanding persistent features; use targeted consistency and migration tests, especially before K. |
+| Local write races or data loss | Review before expanding persistent features; use targeted consistency and migration tests, especially before M. |
 | Pronunciation and catalogue gaps | Version and review catalogues as part of Mode 1 expansion; avoid implying linguistic validation from passing software tests. |
 | Browser and native platform differences | Verify actual builds and devices in E and before relevant research and production releases. |
-| Research feasibility and evidence | Define the protocol in F, freeze the study implementation in H, interpret findings with limitations in I. |
-| Personal and research data protection | Establish appropriate controls before collection or exposure; revisit at H, K and L. |
+| Research feasibility and evidence | Define the protocol in F, freeze the study implementation in J, and interpret findings with limitations in K. |
+| Personal and research data protection | Establish appropriate controls before collection or exposure; revisit at J, M and N. |
 | Scope and resource constraints | Prioritise usable milestones and revise later work according to actual capacity and evidence. |
 
 The roadmap intentionally avoids prescribing a database, cloud vendor, research design, commercial model, training algorithm or release calendar before their requirements are established. Incubator or university collaboration may influence those choices, but no funding, partnership or approval is implied.

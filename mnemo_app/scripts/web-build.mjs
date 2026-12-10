@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deploymentOrigin, staticPages } from "./web-deployment.mjs";
@@ -10,6 +11,54 @@ const dist = resolve(app, "dist");
 const [action, mode] = process.argv.slice(2);
 const secretName = /(?:api.?key|secret|password|credential|private.?key|token)/i;
 const secretContent = /\bsk-[a-zA-Z0-9_-]{20,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+
+const documentFontDir = join(app, "assets", "document-fonts");
+const bundledFontDir = "assets/assets/document-fonts";
+const documentFontNotices = {
+  "NotoSans-Regular": "LICENSE-noto-sans.txt",
+  "NotoSans-Bold": "LICENSE-noto-sans.txt",
+  "NotoSansMono-Regular": "LICENSE-noto-sans-mono.txt",
+  "NotoSansHebrew-Regular": "LICENSE-noto-sans-hebrew.txt",
+  "NotoSansMath-Regular": "LICENSE-noto-sans-math.txt",
+};
+
+function documentFonts() {
+  return Object.entries(documentFontNotices)
+    .filter(([name]) => existsSync(join(documentFontDir, name + ".ttf")));
+}
+
+function documentNotices(fonts) {
+  const notices = new Set(fonts.map(([, notice]) => notice));
+  if (fonts.length) notices.add("FONT-ATTRIBUTION.txt");
+  return notices;
+}
+
+function copyFontNotices() {
+  const notices = documentNotices(documentFonts());
+  if (!notices.size) return;
+  const target = join(dist, bundledFontDir);
+  mkdirSync(target, { recursive: true });
+  for (const notice of notices) copyFileSync(join(documentFontDir, notice), join(target, notice));
+}
+
+function verifyDocumentFonts(files) {
+  const fonts = documentFonts();
+  for (const [name] of fonts) {
+    const source = readFileSync(join(documentFontDir, name + ".ttf"));
+    const hash = createHash("md5").update(source).digest("hex");
+    const bundled = bundledFontDir + "/" + name + "." + hash + ".ttf";
+    assert.ok(files.has(bundled), "Missing bundled document font: " + name);
+    assert.ok(source.equals(readFileSync(join(dist, bundled))), "Bundled document font differs: " + name);
+  }
+  const notices = documentNotices(fonts);
+  for (const notice of notices) {
+    const bundled = bundledFontDir + "/" + notice;
+    assert.ok(files.has(bundled), "Missing bundled document font notice: " + notice);
+    assert.ok(readFileSync(join(documentFontDir, notice)).equals(readFileSync(join(dist, bundled))),
+      "Bundled document font notice differs: " + notice);
+  }
+  if (fonts.length) console.log("Verified " + fonts.length + " bundled document fonts and " + notices.size + " notices.");
+}
 
 function verify(origin) {
   assert.ok(existsSync(dist), "dist is missing. Export the web app first.");
@@ -36,6 +85,7 @@ function verify(origin) {
     }
   }
   walk(dist);
+  verifyDocumentFonts(files);
   for (const route of Object.values(staticPages)) {
     assert.ok(files.has(route), `Missing static page: ${route}`);
   }
@@ -102,6 +152,7 @@ try {
     });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`Expo web export failed (${result.status ?? result.signal}).`);
+    copyFontNotices();
   }
   verify(origin);
 } catch (error) {

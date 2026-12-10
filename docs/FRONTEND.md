@@ -246,3 +246,9 @@ The baseline regression suite has documented results of 66 passing scripts, zero
 The [frontend package definition](../mnemo_app/package.json) contains the development and test commands. Use `npm ci` for installation, `npm start` for development, and `npm run web` for browser development from `mnemo_app/`. Use `npm test` or `npm run test:frontend` for automated checks and `npx --no-install tsc --noEmit` for a separate project-wide type check after installation. The inherited `reset-project` script is not a safe routine maintenance command for Mnemo.
 
 Consult the [project overview](../README.md) for initial setup and the [system architecture](ARCHITECTURE.md) for system-wide responsibilities. When adding a feature, update the relevant typed contracts, UI behaviour, translations and regression tests together. The detailed API, persistence, Major System and development instructions are maintained in their respective specialist documents as they become available.
+
+## List export on web and native
+
+Both editors provide Export beside the list title. The web action uses a responsive text or icon trigger and a body-level menu for browser downloads. Native builds use an icon, a themed modal and the Android or iOS share sheet for TXT, CSV and JSON. Modal dismissal completes before the iOS share sheet is presented. Word is available on web. PDF requires the local font bundle, and native Word and PDF are withheld pending runtime verification.
+
+Exports read the live editor snapshot, including unsaved edits and visible inherited associations. Major export covers all 1,000 positions in the active Major language. Serializers run locally and leave stored lists intact. [Format and delivery details](DATA_MODEL.md#12-list-export-and-exchange)

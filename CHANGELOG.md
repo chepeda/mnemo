@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+- Add local list export for TXT, CSV and versioned Mnemo JSON, editable Word on web,
+  and Android and iOS sharing for the three data formats. Prepare web PDF for
+  builds with the required font bundle. Platform acceptance remains pending.
+
 - Migrate to Expo SDK 58 and add guarded hosted and loopback static web builds,
   a local preview and deployment smoke checks.
 - Deploy the static frontend and free Render backend for templates and health

@@ -310,3 +310,9 @@ A sensible future release gate combines a known source revision, successful requ
 - [Project README](../README.md)
 
 The inventory and runner above describe the source at v1.0.1. Update this document when test commands, supported runtimes, coverage boundaries or release requirements change.
+
+## List export verification
+
+From `mnemo_app/`, run `npm test` or run `node scripts/test-export-document.cjs` and `node scripts/test-export-integration.cjs` for focused checks. The document script inspects actual Word ZIP/XML and, with jsPDF and the existing app fonts, generates a Latin PDF fixture to check embedded text, 1,000-position order and oversized-row continuation. It reports the Noto PDF checks as blocked when their files are missing. The native integration test uses file-system and sharing mocks.
+
+Owner acceptance remains open. Check both editors on desktop and mobile web, open the Word files in the intended editor, and test the Android and iOS share sheets on devices. The offline build now verifies all five supplied Noto fonts, the four original notices and the supplementary attribution. Actual Noto PDFs were checked for all built-in list types in both interface languages. Inspect visual glyph placement, mixed Hebrew direction, reader extraction order and wrapping in the intended PDF reader. A static export establishes bundling and prerendering only. [Document and asset details](DATA_MODEL.md#12-list-export-and-exchange)

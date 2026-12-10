@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useMode1DrawerNavigation } from "../context/Mode1DrawerNavigationContext";
 import { useHelp } from "../context/HelpContext";
 import HelpSpot from "../components/help/HelpSpot";
+import ListDownload from "../components/export/ListDownload";
+import { createSymbolExportSnapshot } from "../services/export/createExportSnapshot";
 import { useI18n } from "../i18n";
 import { getAutomaticListName } from "../utils/listName";
 
@@ -53,6 +55,7 @@ export default function HomeScreen() {
     navigationReady,
 
     items,
+    listName,
 
     inheritanceMode,
     settingsLoaded,
@@ -173,10 +176,19 @@ export default function HomeScreen() {
                 listTitleOffsetY.current = event.nativeEvent.layout.y;
               }}
             >
-              <Text style={styles.listName}>
-                {getAutomaticListName(selectedSubtype, language)}
-              </Text>
-              <HelpSpot id="mode1.title" />
+              <View style={styles.listTitleArea}>
+                <Text style={styles.listName}>
+                  {getAutomaticListName(selectedSubtype, language)}
+                </Text>
+                <HelpSpot id="mode1.title" />
+              </View>
+              <ListDownload key={selectedSubtype} disabled={loading}
+                createSnapshot={() => createSymbolExportSnapshot({
+                  name: listName, category: selectedListType, subtype: selectedSubtype,
+                  interfaceLanguage: language, inheritanceMode, items,
+                  savedList: savedLists.find(list => list.id === editingListId),
+                })}
+              />
             </View>
           )}
 
@@ -407,13 +419,13 @@ const baseStyles = StyleSheet.create({
       gap: 12,
     },
 
+    listTitleArea: { flex: 1, minWidth: 0, position: "relative" },
+
     listName: {
 
       ...typography.listTitle,
       ...(Platform.OS === "web" ? {} : { fontSize: 23, lineHeight: 31 }),
-      flex: 1,
-
-      marginBottom: 11,
+      marginBottom: Platform.OS === "web" ? 0 : 11,
     },
 
     backToTopContainer: {
