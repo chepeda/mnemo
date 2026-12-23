@@ -48,8 +48,8 @@ async function verifyApi(api, origin, local) {
   assert.equal(template.headers.get("access-control-allow-credentials"), null);
   const body = await template.json();
   assert.equal(body.subtype, "zeroToHundred");
-  assert.equal(body.items.length, 101);
-  assert.equal(body.items[0].value, "0");
+  assert.equal(body.items.length, 104);
+  assert.deepEqual(body.items.slice(0, 5).map(item => item.value), ["0000", "000", "00", "0", "1"]);
 
   const denied = await request(api, templatePath, 403, { headers: { Origin: "https://unlisted.invalid" } });
   assert.equal(denied.headers.get("access-control-allow-origin"), null);
