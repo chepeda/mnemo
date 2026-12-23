@@ -17,6 +17,9 @@ export type ListSubtype =
   | "greekUppercase"
   | "greekLowercase"
   | "hebrew"
+  | "hiragana"
+  | "katakana"
+  | "specialCharacters"
 
   // Wissenschaft
   // Wissenschaft > Mathe

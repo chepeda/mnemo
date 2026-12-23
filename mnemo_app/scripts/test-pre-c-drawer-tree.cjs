@@ -33,19 +33,19 @@ const allLeaves = collect(MODE1_DRAWER_TREE);
 const leaves = allLeaves.filter(node => node.subtype);
 const required = {
   numbers: ['zeroToHundred', 'thousands'],
-  letters: ['latinUppercase', 'latinLowercase', 'greekUppercase', 'greekLowercase', 'hebrew'],
+  letters: ['latinUppercase', 'latinLowercase', 'greekUppercase', 'greekLowercase', 'hebrew', 'hiragana', 'katakana', 'specialCharacters'],
   science: ['mathematicalSymbols', 'physicalSymbols', 'chemicalSymbols', 'itSymbols',
     'codingSyntax', 'bashCommands', 'gitBashCommands', 'pythonFunctions'],
 };
 
 check('Major-System als zuschaltbare Hauptkategorie vor Zahlen, Buchstaben, Wissenschaft', () => {
-  assert.deepEqual(Array.from(MODE1_DRAWER_TREE, x => x.id), ['major-system', 'numbers', 'letters', 'science']);
+  assert.deepEqual(Array.from(MODE1_DRAWER_TREE, x => x.id), ['major-system', 'numbers', 'letters', 'special-characters', 'science']);
   assert.equal(MODE1_DRAWER_TREE[0].requiresMajorSystem, true);
-  assert.deepEqual(Array.from(MODE1_DRAWER_TREE.filter(x => !x.requiresMajorSystem), x => x.id), ['numbers', 'letters', 'science']);
+  assert.deepEqual(Array.from(MODE1_DRAWER_TREE.filter(x => !x.requiresMajorSystem), x => x.id), ['numbers', 'letters', 'special-characters', 'science']);
   assert.match(drawer, /MODE1_DRAWER_TREE\.filter\(node => !node\.requiresMajorSystem \|\| \(settingsLoaded && settings\.majorSystemEnabled\)\)/);
 });
 check('Major-Zuweisung und Major-Liste sind eigene geschützte Routen', () => {
-  assert.equal(allLeaves.length, 17);
+  assert.equal(allLeaves.length, 20);
   const majorLeaves = allLeaves.filter(x => x.route);
   assert.deepEqual(Array.from(majorLeaves, x => x.route).sort(), ['/major/assignment', '/major/list']);
   for (const leaf of majorLeaves) {
@@ -54,8 +54,8 @@ check('Major-Zuweisung und Major-Liste sind eigene geschützte Routen', () => {
   }
   assert.match(drawer, /if \(node\.route\) \{\s*if \(settingsLoaded && settings\.majorSystemEnabled\) navigateTo\(node\.route\);\s*return;/);
 });
-check('Alle 15 bestehenden Listen sind exakt einmal erreichbar', () => {
-  assert.equal(leaves.length, 15);
+check('Alle 18 bestehenden Listen sind exakt einmal erreichbar', () => {
+  assert.equal(leaves.length, 18);
   const expected = Object.values(required).flat().sort();
   assert.deepEqual(Array.from(leaves, x => x.subtype).sort(), expected);
 });
@@ -89,6 +89,10 @@ check('Latein und Griechisch klappen getrennt auf', () => {
 });
 check('Hebräisch ist direkt unter Buchstaben', () => {
   assert.deepEqual(Array.from(drawerPathForSubtype('hebrew')), ['letters']);
+  assert.deepEqual(Array.from(drawerPathForSubtype('specialCharacters')), []);
+  for (const script of ['hiragana', 'katakana']) {
+    assert.deepEqual(Array.from(drawerPathForSubtype(script)), ['letters', 'japanese']);
+  }
 });
 check('Alle übersetzbaren Zweige sind in DE und EN vorhanden', () => {
   const de = translations.de; const en = translations.en;
@@ -103,7 +107,7 @@ check('Alle übersetzbaren Zweige sind in DE und EN vorhanden', () => {
 });
 check('Drawer klappt Zweige auf und öffnet Blätter', () => {
   assert.match(drawer, /isFolder\s*\?\s*onToggle\(node\.id\)\s*:\s*onSelect\(node\)/);
-  assert.match(drawer, /requestList\(node\.listType, node\.subtype\)/);
+  assert.match(drawer, /navigateTo\("\/", \(\) => requestList\(node\.listType, subtype\)\)/);
 });
 check('Drawer nutzt auch auf mobilen Geräten ScrollView und Overlay', () => {
   assert.match(drawer, /<ScrollView/);

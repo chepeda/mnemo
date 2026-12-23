@@ -1,11 +1,14 @@
 export type PdfFont = {
-  family: "sans" | "mono" | "hebrew" | "math";
+  family: "sans" | "mono" | "hebrew" | "math" | "jp";
   weight: "normal" | "bold";
   filename: string;
   base64: string;
 };
 
 const requiredFaces = ["sans:normal", "sans:bold", "mono:normal", "hebrew:normal", "math:normal"];
+
+export const needsJapaneseFont = (text: string) =>
+  /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\u3000-\u303f\u30a0-\u30ff\uff01-\uff9f]/u.test(text);
 
 export class PdfContentError extends Error {}
 

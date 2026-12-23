@@ -121,6 +121,13 @@ function getListLabel(
     case "greekLowercase":
       return t("mode1.savedLabel.greekLowercase");
 
+    case "specialCharacters":
+      return t("mode1.specialCharacters");
+
+    case "hiragana":
+      return t("training.hiragana");
+    case "katakana":
+      return t("training.katakana");
     case "hebrew":
       return t("mode1.savedLabel.hebrew");
 

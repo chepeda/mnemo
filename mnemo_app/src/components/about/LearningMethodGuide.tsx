@@ -154,6 +154,21 @@ export default function LearningMethodGuide({ part }: { part: GuidePart }) {
         tagline="about.method.guideMode2Tagline"
       >
         <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode2Intro")}</Text>
+        {concepts(DREAMSCAPE_CONCEPTS)}
+        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode2Routes")}</Text>
+        <View style={[styles.noteBox, { backgroundColor: palette.panel, borderColor: palette.borderStrong }]}
+        >
+          <Text style={[styles.noteTitle, { color: palette.text }]}>{t("about.method.guideMode2ExampleTitle")}</Text>
+          <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode2ExampleBody")}</Text>
+        </View>
+        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode2Contrast")}</Text>
+      </ModeAccordion>
+      <ModeAccordion
+        eyebrow="about.method.guideMode3Eyebrow"
+        title="about.method.guideMode3Title"
+        tagline="about.method.guideMode3Tagline"
+      >
+        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3Intro")}</Text>
         {concepts(TRAINING_CONCEPTS)}
         <View style={[styles.examplePanel, { backgroundColor: palette.panel, borderColor: palette.borderStrong }]}
         >
@@ -175,22 +190,7 @@ export default function LearningMethodGuide({ part }: { part: GuidePart }) {
           </View>
         </View>
         <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideChunkingNote")}</Text>
-        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode2Transfer")}</Text>
-      </ModeAccordion>
-      <ModeAccordion
-        eyebrow="about.method.guideMode3Eyebrow"
-        title="about.method.guideMode3Title"
-        tagline="about.method.guideMode3Tagline"
-      >
-        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3Intro")}</Text>
-        {concepts(DREAMSCAPE_CONCEPTS)}
-        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3Routes")}</Text>
-        <View style={[styles.noteBox, { backgroundColor: palette.panel, borderColor: palette.borderStrong }]}
-        >
-          <Text style={[styles.noteTitle, { color: palette.text }]}>{t("about.method.guideMode3ExampleTitle")}</Text>
-          <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3ExampleBody")}</Text>
-        </View>
-        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3Contrast")}</Text>
+        <Text style={[styles.body, { color: palette.text }]}>{t("about.method.guideMode3Transfer")}</Text>
       </ModeAccordion>
     </View>
   );

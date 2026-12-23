@@ -17,6 +17,7 @@ export type AppSettings = {
 
   language:
     AppLanguage;
+  mnemonicLanguage?: AppLanguage | null;
 
   theme: AppTheme;
 

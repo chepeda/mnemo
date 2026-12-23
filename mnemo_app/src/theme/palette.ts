@@ -17,6 +17,7 @@ export type ThemePalette = {
   actionText: string;
   accent: string;
   danger: string;
+  success: string;
   scrollbarTrack: string;
   scrollbarThumb: string;
   scrollbarThumbHover: string;
@@ -28,7 +29,7 @@ export const THEME_PALETTES: Record<AppTheme, ThemePalette> = {
     card: "#FFFFFF", mutedSurface: "#E8E8E8", text: "#242424",
     textMuted: "#737373", border: "#DDDDDD", borderStrong: "#B8B8B8",
     action: "#272727", actionPressed: "#444444", secondaryAction: "#969696",
-    actionText: "#FFFFFF", accent: "#272727", danger: "#B91C1C",
+    actionText: "#FFFFFF", accent: "#272727", danger: "#B91C1C", success: "#21834C",
     scrollbarTrack: "#E8E8E8", scrollbarThumb: "#969696", scrollbarThumbHover: "#767676",
   },
   classicInverted: {
@@ -36,7 +37,7 @@ export const THEME_PALETTES: Record<AppTheme, ThemePalette> = {
     card: "#282828", mutedSurface: "#363636", text: "#F9F9F9",
     textMuted: "#C7C7C7", border: "#494949", borderStrong: "#787878",
     action: "#474747", actionPressed: "#555555", secondaryAction: "#505050",
-    actionText: "#FFFFFF", accent: "#E0E0E0", danger: "#FFA8A8",
+    actionText: "#FFFFFF", accent: "#E0E0E0", danger: "#FFA8A8", success: "#77D69B",
     scrollbarTrack: "#242424", scrollbarThumb: "#858585", scrollbarThumbHover: "#A0A0A0",
   },
   nightBlue: {
@@ -44,7 +45,7 @@ export const THEME_PALETTES: Record<AppTheme, ThemePalette> = {
     card: "#222E50", mutedSurface: "#2A3A62", text: "#F8F9FF",
     textMuted: "#BFCAE6", border: "#43557C", borderStrong: "#6D84BA",
     action: "#3956AC", actionPressed: "#526CC1", secondaryAction: "#304773",
-    actionText: "#FFFFFF", accent: "#88AAFF", danger: "#FF9B9B",
+    actionText: "#FFFFFF", accent: "#88AAFF", danger: "#FF9B9B", success: "#77D69B",
     scrollbarTrack: "#1D2545", scrollbarThumb: "#6077B5", scrollbarThumbHover: "#7F94CC",
   },
   warmBeige: {
@@ -52,7 +53,7 @@ export const THEME_PALETTES: Record<AppTheme, ThemePalette> = {
     card: "#F7E8DF", mutedSurface: "#ECD0C0", text: "#241915",
     textMuted: "#6C5147", border: "#C79D8A", borderStrong: "#A77462",
     action: "#B95035", actionPressed: "#9E412B", secondaryAction: "#D9896A",
-    actionText: "#FFFFFF", accent: "#D27354", danger: "#A93422",
+    actionText: "#FFFFFF", accent: "#D27354", danger: "#A93422", success: "#247443",
     scrollbarTrack: "#D9B5A2", scrollbarThumb: "#A86B55", scrollbarThumbHover: "#915642",
   },
 };

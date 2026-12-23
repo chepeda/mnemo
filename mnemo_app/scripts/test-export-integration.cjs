@@ -164,7 +164,7 @@ async function checkNativeDelivery() {
   assert.equal(calls.filter(call => call[0] === "delete").length, 2);
 }
 
-function checkBundledPdfGate() {
+async function checkBundledPdfGate() {
   let ts;
   try { ts = require("typescript"); } catch { return; }
   const modules = [
@@ -198,6 +198,24 @@ function checkBundledPdfGate() {
   assert.equal(availability([]), false);
   for (const missing of modules) assert.equal(availability(modules.filter(key => key !== missing)), false);
   assert.equal(availability(modules), true);
+  const jp = "./document-fonts/NotoSansJP-Variable.ttf";
+  const loaded = [];
+  const imports = name => name === "expo-asset"
+    ? { Asset: { fromModule: key => key } }
+    : require("../src/services/export/document/documentFonts.ts");
+  imports.context = (_path, _recursive, filter) => {
+    assert.ok(filter.test(jp));
+    return Object.assign(key => key, { keys: () => [...modules, jp] });
+  };
+  const loader = {};
+  new Function("require", "exports", compiled)(imports, loader);
+  const load = loader.createPdfFontLoader(async key => { loaded.push(key); return "data"; });
+  assert.equal((await load({ entries: [{ value: "β", mnemonics: ["שלום"] }] })).length, 5);
+  assert.ok(!loaded.includes(jp));
+  assert.equal((await load({ entries: [{ value: "1", mnemonics: ["日本"] }] })).length, 6);
+  assert.equal((await load({ entries: [{ value: "ア" }] })).length, 6);
+  assert.equal(loaded.filter(key => key === jp).length, 1);
+  assert.equal((await load({ entries: [] })).length, 5);
 }
 
 function checkFormatIconColors(palettes) {
@@ -236,7 +254,7 @@ async function main() {
   await checkBrowserDelivery();
   await checkNativeDelivery();
   checkMenuPosition();
-  checkBundledPdfGate();
+  await checkBundledPdfGate();
 
   const native = read("components/export/ListDownload.tsx");
   for (const format of ["txt", "csv", "json"]) assert.ok(native.includes('["' + format + '",'));

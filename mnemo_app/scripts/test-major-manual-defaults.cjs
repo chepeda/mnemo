@@ -134,7 +134,7 @@ const init=evaluate('src/services/majorDefaultInitialization.ts',{
   assert.match(ui,/existing\?\.source === "manual"/,'saved manual exceptions keep the warning');
   assert.match(ui,/assessManualMajorEntry\(candidate, item, language, profile,/);
   assert.match(ui,/\?\.soundMatches/);
-  assert.match(ui,/const proposed = manualEntry\(symbol, Number\(key\), assignment\);/);
+  assert.match(ui,/const proposed = manualEntry\(symbol, key, assignment\);/);
   assert.match(ui,/next\[key\] = proposed;/);
   console.log('M7.15: default initialization, manual edits, two-word reserves and AI-free MJ UI passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

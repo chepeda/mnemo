@@ -142,6 +142,7 @@ type GenerateRegeneratedMnemonicPairParams = {
 
 type GenerateRegeneratedMnemonicForItemParams = {
   selectedListType: ListType;
+  selectedSubtype?: ListSubtype;
   item: AssociationItem;
 
   currentItems:
@@ -247,7 +248,7 @@ Promise<AssociationItem[]> {
         item.meaning,
 
       sharedOperatorKey:
-        item.sharedOperatorKey,
+        item.sharedOperatorKey ?? originalItemsByValue.get(String(item.value))?.sharedOperatorKey,
 
       // Der individuelle Schalter muss auch VOR dem Zusammenführen
       // für die Vererbung berücksichtigt werden.
@@ -639,6 +640,7 @@ generateRegeneratedMnemonicPair({
 export async function
 generateRegeneratedMnemonicForItem({
   selectedListType,
+  selectedSubtype,
   item,
   currentItems,
   symbolHistory,
@@ -672,6 +674,7 @@ Promise<string> {
     item.value,
     existingSymbols,
     enabledCategories,
-    language
+    language,
+    selectedListType === "letters" && selectedSubtype !== "specialCharacters" ? selectedSubtype : undefined,
   );
 }

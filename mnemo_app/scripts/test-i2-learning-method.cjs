@@ -143,8 +143,8 @@ test('I1-Platzhalter "folgt in I2" ist entfernt', () => {
 test('Wissenschaftliche Vorsicht und Entwicklungsstand bleiben sichtbar', () => {
   assert.match(de.get('about.method.demoDisclaimer'), /kein Wirksamkeitsnachweis/);
   assert.match(en.get('about.method.demoDisclaimer'), /not.*evidence/);
-  assert.match(de.get('about.method.card2Body'), /Entwicklung/);
-  assert.match(en.get('about.method.card2Body'), /development/);
+  assert.match(de.get('about.method.card2Body'), /Abruf/);
+  assert.match(en.get('about.method.card2Body'), /active recall/);
 });
 
 test('Studien- und Projektseiten behalten ihre bisherigen Inhalte', () => {

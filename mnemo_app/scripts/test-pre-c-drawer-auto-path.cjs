@@ -34,17 +34,21 @@ function collectLeaves(nodes) {
   return nodes.flatMap(n => n.children ? collectLeaves(n.children) : [n]);
 }
 
-check('Alle 15 Ziel-Listen haben einen eindeutigen Pfad', () => {
+check('Alle 18 Ziel-Listen haben einen eindeutigen Pfad', () => {
   const allLeaves = collectLeaves(MODE1_DRAWER_TREE);
   const leaves = allLeaves.filter(n => n.subtype);
-  assert.equal(allLeaves.length, 17);
-  assert.equal(leaves.length, 15);
-  assert.equal(new Set(leaves.map(n => n.subtype)).size, 15);
+  assert.equal(allLeaves.length, 20);
+  assert.equal(leaves.length, 18);
+  assert.equal(new Set(leaves.map(n => n.subtype)).size, 18);
   for (const leaf of leaves) {
     const ids = [...drawerPathForSubtype(leaf.subtype)];
-    assert.ok(ids.length >= 1, leaf.subtype);
+    if (leaf.subtype === 'specialCharacters') assert.equal(ids.length, 0);
+    else assert.ok(ids.length >= 1, leaf.subtype);
     assert.deepEqual(openIds(leaf.subtype), ids.sort(), leaf.subtype);
   }
+});
+check('Japanese paths open the same ancestors on selection and initial render', () => {
+  for (const script of ['hiragana', 'katakana']) eqOpen(script, ['letters', 'japanese']);
 });
 check('Zwei Major-Routen sind getrennt von den normalen Listen erreichbar', () => {
   const majorLeaves = collectLeaves(MODE1_DRAWER_TREE).filter(n => n.route);
@@ -107,7 +111,7 @@ check('Beim ersten Oeffnen wird nur der aktuelle Listenpfad gezeigt', () => {
 });
 check('Manuelle Auffaecherung und Navigieren bleiben getrennt', () => {
   assert.match(drawer, /onPress=\{\(\) => isFolder \? onToggle\(node\.id\) : onSelect\(node\)\}/);
-  assert.match(drawer, /requestList\(node\.listType, node\.subtype\)/);
+  assert.match(drawer, /navigateTo\("\/", \(\) => requestList\(node\.listType, subtype\)\)/);
   assert.match(editor, /setActiveList\(selectedListType, selectedSubtype\)/);
   assert.match(controller, /await saveBeforeListChange\(\)/);
   assert.match(context, /current\.listType === listType && current\.subtype === subtype/);

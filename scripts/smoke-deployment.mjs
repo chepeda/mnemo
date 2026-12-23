@@ -128,6 +128,15 @@ async function runLocal() {
   }
 }
 
+const trainingHeadings = {
+  "/training": "Mode 3 · Training",
+  "/training/list-trainer": "List Trainer",
+  "/training/survival": "Survival Mode",
+  "/training/classic": "Classic Survival",
+  "/training/account-number": "Account Number Survival",
+  "/training/password": "Password Survival",
+};
+
 async function runHosted(frontend, backend) {
   const origin = deploymentOrigin(frontend, "hosted", "Frontend URL");
   const api = deploymentOrigin(backend, "hosted", "Backend URL");
@@ -136,7 +145,10 @@ async function runHosted(frontend, backend) {
     const response = await request(origin, path, 200);
     try {
       assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i, path);
-    } finally { await response.body?.cancel(); }
+      if (Object.hasOwn(trainingHeadings, path)) {
+        assert.ok((await response.text()).includes(trainingHeadings[path]), "Unexpected Training page at " + path);
+      }
+    } finally { if (!response.bodyUsed) await response.body?.cancel(); }
   }));
   const missing = await request(frontend, "/phase-f-missing-route", 404);
   await missing.body?.cancel();

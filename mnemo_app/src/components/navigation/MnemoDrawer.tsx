@@ -1,7 +1,7 @@
 import { useThemedStyles } from "../../theme/useThemeStyles";
 import { typography } from "../../styles/typography";
-import { usePathname, useRouter } from "expo-router";
-import { type PropsWithChildren, useEffect, useRef, useState } from "react";
+import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
+import { type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   Platform,
@@ -19,6 +19,8 @@ import { useAppSettings } from "../../context/AppSettingsContext";
 import HelpSpot from "../help/HelpSpot";
 import { useHelp } from "../../context/HelpContext";
 import { MODE1_DRAWER_TREE, drawerExpandedForSubtype, drawerPathForMajorRoute, drawerPathForSubtype, type MajorDrawerRoute, type Mode1DrawerNode } from "../../config/mode1DrawerTree";
+import { listTrainerRoute, recallDrawerMode, resolveRecallMode, trainingDrawerAncestors, trainingDrawerRoot, type RecallRouteMode, type TrainingDrawerDestination, type TrainingRoute } from "../../config/trainingNavigation";
+import { TrainingExitGuardContext } from "../training/useTrainingExit";
 import { useMode1DrawerNavigation } from "../../context/Mode1DrawerNavigationContext";
 
 // Auf breiten Fenstern bleibt der Drawer neben der Seite stehen.
@@ -28,7 +30,8 @@ const DRAWER_WIDTH = 274;
 
 type NavigationItemProps = {
   title: string;
-  symbol: string;
+  symbol: ReactNode;
+  expanded?: boolean;
   selected?: boolean;
   disabled?: boolean;
   onPress?: () => void;
@@ -37,6 +40,7 @@ type NavigationItemProps = {
 function NavigationItem({
   title,
   symbol,
+  expanded,
   selected = false,
   disabled = false,
   onPress,
@@ -46,7 +50,7 @@ function NavigationItem({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ selected, disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -56,8 +60,56 @@ function NavigationItem({
         disabled && styles.navigationItemDisabled,
       ]}
     >
-      <Text style={styles.navigationSymbol}>{symbol}</Text>
-      <Text style={[styles.navigationText, selected && styles.navigationTextSelected]}>
+      {typeof symbol === "string" ? <Text style={styles.navigationSymbol}>{symbol}</Text>
+        : <View style={styles.navigationIcon}>{symbol}</View>}
+      <Text style={[styles.navigationText, expanded !== undefined && styles.navigationFolderLabel, selected && styles.navigationTextSelected]}>
+        {title}
+      </Text>
+      {expanded !== undefined && <View style={styles.treeChevron}>
+        <View style={[styles.treeChevronMark, expanded && styles.treeChevronExpanded, selected && styles.treeChevronActive]} />
+      </View>}
+    </Pressable>
+  );
+}
+
+function DrawerTreeRow({ title, depth, selected, inActivePath = false, expanded, onPress, accessibilityLabel }: {
+  title: string;
+  depth: number;
+  selected: boolean;
+  inActivePath?: boolean;
+  expanded?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}) {
+  const styles = useThemedStyles(baseStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ selected, expanded }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.treeItem,
+        { paddingLeft: 9 + depth * 13 },
+        selected && styles.treeItemSelected,
+        pressed && styles.navigationItemPressed,
+      ]}
+    >
+      <View style={styles.treeChevron}>
+        {expanded !== undefined && (
+          <View
+            style={[
+              styles.treeChevronMark,
+              expanded && styles.treeChevronExpanded,
+              inActivePath && styles.treeChevronActive,
+            ]}
+          />
+        )}
+      </View>
+      <Text
+        numberOfLines={1}
+        style={[styles.treeText, depth === 0 && styles.treeRootText, depth === 1 && styles.treeBranchText, selected && styles.treeSelectedText, inActivePath && styles.treeActiveText]}
+      >
         {title}
       </Text>
     </Pressable>
@@ -80,7 +132,6 @@ type TreeNodeProps = {
 function DrawerTreeNode({
   node, depth, expanded, activePath, selectedSubtype, selectedMajorRoute, majorSystemEnabled, onToggle, onSelect, titleFor,
 }: TreeNodeProps) {
-  const styles = useThemedStyles(baseStyles);
   const isFolder = Boolean(node.children?.length);
   const isExpanded = Boolean(expanded[node.id]);
   const selected = node.route
@@ -91,36 +142,8 @@ function DrawerTreeNode({
 
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        accessibilityState={{ selected, expanded: isFolder ? isExpanded : undefined }}
-        onPress={() => isFolder ? onToggle(node.id) : onSelect(node)}
-        style={({ pressed }) => [
-          styles.treeItem,
-          { paddingLeft: 9 + depth * 13 },
-          selected && styles.treeItemSelected,
-          pressed && styles.navigationItemPressed,
-        ]}
-      >
-        <View style={styles.treeChevron}>
-          {isFolder && (
-            <View
-              style={[
-                styles.treeChevronMark,
-                isExpanded && styles.treeChevronExpanded,
-                inActivePath && styles.treeChevronActive,
-              ]}
-            />
-          )}
-        </View>
-        <Text
-          numberOfLines={1}
-          style={[styles.treeText, depth === 0 && styles.treeRootText, depth === 1 && styles.treeBranchText, selected && styles.treeSelectedText, inActivePath && styles.treeActiveText]}
-        >
-          {title}
-        </Text>
-      </Pressable>
+      <DrawerTreeRow title={title} depth={depth} selected={selected} inActivePath={inActivePath}
+        expanded={isFolder ? isExpanded : undefined} onPress={() => isFolder ? onToggle(node.id) : onSelect(node)} />
       {isFolder && isExpanded && node.children?.filter(child => !child.requiresMajorSystem || majorSystemEnabled).map(child => (
         <DrawerTreeNode
           key={child.id}
@@ -140,9 +163,48 @@ function DrawerTreeNode({
   );
 }
 
+function TrainingDrawerNode({ node, depth, pathname, mode = "general", open, onToggle, onSelect }: {
+  node: TrainingDrawerDestination;
+  depth: number;
+  pathname: string;
+  mode?: RecallRouteMode;
+  open: readonly string[];
+  onToggle: (id: string) => void;
+  onSelect: (route: TrainingRoute, mode?: RecallRouteMode) => void;
+}) {
+  const { t } = useI18n();
+  const styles = useThemedStyles(baseStyles);
+  const opened = open.includes(node.id);
+  const selected = pathname === node.route && (node.mode === undefined || node.mode === recallDrawerMode(mode));
+  const parent = trainingDrawerAncestors(pathname).includes(node.id);
+  const title = t(node.title);
+
+  const root = depth < 0;
+  const folder = Boolean(node.children?.length);
+  const onPress = () => {
+    if (folder) onToggle(node.id);
+    else if (node.route) onSelect(node.route, node.mode);
+  };
+  const items = folder && opened && node.children?.map(child => <TrainingDrawerNode key={child.id} node={child}
+    depth={depth + 1} pathname={pathname} mode={mode} open={open} onToggle={onToggle} onSelect={onSelect} />);
+
+  return <View>
+    {root ? <NavigationItem title={title} selected={selected || parent} expanded={opened} onPress={onPress}
+      symbol={<View style={styles.dumbbell}>
+        <View style={[styles.dumbbellShaft, { backgroundColor: styles.navigationSymbol.color }]} />
+        {[2, 12].map(top => <View key={top} style={[styles.dumbbellPlate,
+          { top, backgroundColor: styles.navigationSymbol.color }]} />)}
+      </View>} />
+      : <DrawerTreeRow title={title} depth={depth} selected={folder ? selected && !opened : selected}
+        inActivePath={parent || (folder && selected)} expanded={folder ? opened : undefined} onPress={onPress} />}
+    {root && items ? <View style={styles.treeRoot}>{items}</View> : items}
+  </View>;
+}
+
 export default function MnemoDrawer({ children }: PropsWithChildren) {
   const router = useRouter();
   const pathname = usePathname();
+  const recallMode = resolveRecallMode(useGlobalSearchParams().mode);
   const { t } = useI18n();
   const { settings, isLoaded: settingsLoaded } = useAppSettings();
   const styles = useThemedStyles(baseStyles);
@@ -154,6 +216,8 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
   const compactNative = Platform.OS !== "web" && width < 600;
   const [desktopExpanded, setDesktopExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const trainingExitGuard = useRef<((navigate?: () => void) => void) | null>(null);
+  const [trainingOpen, setTrainingOpen] = useState(() => trainingDrawerAncestors(pathname));
   const [aboutExpanded, setAboutExpanded] = useState(() => pathname.startsWith("/about/"));
   // Navigation links und Markenname sind voneinander entkoppelt.
   const drawerOffset = isDesktop && desktopExpanded ? DRAWER_WIDTH : 0;
@@ -185,6 +249,15 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
     setExpanded(Object.fromEntries(path.map(id => [id, true])));
   }, [selectedDestinationKey, selectedMajorRoute, active.subtype]);
 
+  useEffect(() => {
+    const parents = trainingDrawerAncestors(pathname);
+    if (parents.length) setTrainingOpen(current => [...new Set([...current, ...parents])]);
+  }, [pathname]);
+
+  const toggleTrainingBranch = (route: string) => {
+    setTrainingOpen(current => current.includes(route) ? current.filter(branch => branch !== route) : [...current, route]);
+  };
+
   const toggleBranch = (id: string) => {
     setExpanded(current => ({ ...current, [id]: !current[id] }));
   };
@@ -213,12 +286,14 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
     return () => listener.remove();
   }, [isDesktop, mobileOpen]);
 
+  const isTraining = pathname === "/training" || pathname.startsWith("/training/");
   const isSettings = pathname === "/settings";
   const isAbout = pathname.startsWith("/about/");
   const pageTitle = compactNative && isMode1
     ? t("navigation.mode1").split(" · ")[0]
     : isSettings
     ? t("navigation.settings")
+    : isTraining ? t("navigation.mode3")
     : pathname === "/about/method" ? t("navigation.aboutMethod")
     : pathname === "/about/research" ? t("navigation.aboutResearch")
     : pathname === "/about/project" ? t("navigation.aboutProject")
@@ -247,14 +322,31 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
     }
   };
 
-  const navigateTo = (destination: "/" | "/settings" | "/about/method" | "/about/research" | "/about/project" | MajorDrawerRoute) => {
+  const navigateTo = (destination: "/" | "/settings" | TrainingRoute | "/about/method" | "/about/research" | "/about/project" | MajorDrawerRoute, beforeNavigate?: () => void) => {
     selectHelp(null);
     setMobileOpen(false);
-    if (pathname !== destination) {
+    const navigate = () => {
+      beforeNavigate?.();
+      if (pathname === destination) return;
       // navigate() kehrt zu einer vorhandenen Stack-Seite zurück, wenn möglich.
       // So bleibt der Editor beim kurzen Öffnen der Einstellungen erhalten.
       router.navigate(destination);
+    };
+    if (pathname !== destination && trainingExitGuard.current) trainingExitGuard.current(navigate);
+    else navigate();
+  };
+
+  const selectTraining = (route: TrainingRoute, mode?: RecallRouteMode) => {
+    if (route !== listTrainerRoute || !mode) {
+      navigateTo(route);
+      return;
     }
+    selectHelp(null);
+    setMobileOpen(false);
+    if (pathname === route && mode === recallDrawerMode(recallMode)) return;
+    const navigate = () => router.navigate({ pathname: listTrainerRoute, params: { mode } });
+    if (trainingExitGuard.current) trainingExitGuard.current(navigate);
+    else navigate();
   };
 
   const selectDrawerLeaf = (node: Mode1DrawerNode) => {
@@ -262,10 +354,9 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
       if (settingsLoaded && settings.majorSystemEnabled) navigateTo(node.route);
       return;
     }
-    if (!node.subtype) return;
-    selectHelp(null); // Neue Liste -> evtl. alter Hilfepunkt ist ungueltig.
-    requestList(node.listType, node.subtype);
-    navigateTo("/");
+    const { subtype } = node;
+    if (!subtype) return;
+    navigateTo("/", () => requestList(node.listType, subtype));
   };
 
   const drawerContents = (
@@ -321,9 +412,9 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
             ))}
           </View>
 
-          <NavigationItem title={t("navigation.mode2")} symbol="◷" disabled />
-          <NavigationItem title={t("navigation.mode3")} symbol="◇" disabled />
-          <Text style={styles.comingSoon}>{t("navigation.comingSoon")}</Text>
+          <NavigationItem title={t("navigation.mode2")} symbol="◇" disabled />
+          <TrainingDrawerNode node={trainingDrawerRoot} depth={-1} pathname={pathname} mode={recallMode}
+            open={trainingOpen} onToggle={toggleTrainingBranch} onSelect={selectTraining} />
 
           {/* Informationsbereich ist kein vierter Lernmodus. */}
           <View style={[styles.separator, styles.aboutSeparator]} />
@@ -435,7 +526,9 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
             </View>
           </View>
         </View>
-        <View style={[styles.content, compactNative && { paddingBottom: insets.bottom }]}>{children}</View>
+        <TrainingExitGuardContext.Provider value={trainingExitGuard}>
+          <View style={[styles.content, compactNative && { paddingBottom: insets.bottom }]}>{children}</View>
+        </TrainingExitGuardContext.Provider>
       </View>
 
       {!isDesktop && mobileOpen && (
@@ -590,6 +683,11 @@ const baseStyles = StyleSheet.create({
   navigationItemDisabled: {
     opacity: 0.43,
   },
+  dumbbell: { width: 19, height: 19, alignItems: "center", justifyContent: "center" },
+  dumbbellShaft: { width: 3, height: 15, borderRadius: 1.5 },
+  dumbbellPlate: { position: "absolute", left: 2, width: 15, height: 5, borderRadius: 2 },
+  navigationIcon: { width: 19, alignItems: "center" },
+  navigationFolderLabel: { flex: 1 },
   navigationSymbol: {
     width: 19,
     color: "#333333",
@@ -604,13 +702,6 @@ const baseStyles = StyleSheet.create({
   },
   navigationTextSelected: {
     ...typography.labelStrong,
-  },
-  comingSoon: {
-    ...typography.tiny,
-    color: "#888888",
-
-    paddingHorizontal: 14,
-    marginTop: 6,
   },
   aboutSeparator: {
     marginTop: 14,

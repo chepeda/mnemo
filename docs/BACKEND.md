@@ -32,7 +32,7 @@ The backend is separately managed from the Expo frontend. The client HTTP adapte
 
 ## 2. Runtime configuration
 
-From the repository root, install the backend dependencies with `cd mnemo_server && npm ci`. Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` for local work. Set `AI_ENABLED=false` for template-only use, or supply `OPENAI_API_KEY` there for local AI generation. Production reads its configuration from the process environment.
+Local generation requires explicit server-side `AI_ENABLED=true` and a private backend `OPENAI_API_KEY`. Local dotenv fills settings absent from the process environment. The startup banner and `/api/health` report the configured AI state. Production reads its configuration from the process environment. [Local startup commands](DEVELOPMENT.md#4-run-the-application-locally)
 
 Start the server from `mnemo_server/`:
 
@@ -52,7 +52,7 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 | `PORT` | HTTP listen port | 3001 | 3001 | 1–65535 |
 | `BIND_HOST` | HTTP listen address | Node's default wildcard bind | Render sets `0.0.0.0` | IPv4 or IPv6 address |
 | `OPENAI_API_KEY` | Private provider key | Required with AI enabled | Required only when enabled | Nonblank server-side value |
-| `AI_ENABLED` | Enable the four generation routes | `true` | `false` | `true`, `false` |
+| `AI_ENABLED` | Enable the four generation routes | `false` | `false` | `true`, `false` |
 | `ALLOWED_ORIGINS` | Browser origin allowlist | HTTP on `localhost`, `127.0.0.1`, `[::1]`, ports 8081 and 19006 | Empty allowlist when unset | Comma-separated HTTP(S) origins with optional ports. Production public origins require HTTPS. Explicit HTTP loopback is allowed. No paths, userinfo, queries, fragments, duplicates or wildcards. |
 | `TRUSTED_PROXIES` | Express proxy trust | `false` | `false` | `false` or comma-separated IP addresses and CIDRs with nonzero prefixes |
 | `API_BODY_BYTES` | Aggregate uncompressed JSON body size | 262144 | 65536 | 1024–1048576 bytes |
@@ -78,7 +78,7 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 
 The browser allowlist matches exact origins and supports OPTIONS preflight for registered route methods and `Content-Type`. CORS credentials are disabled. The development defaults cover the documented local web workflow. For another Expo port or a browser on the LAN, add its exact origin. Expo Go, other native clients and server-to-server callers may omit `Origin`. They remain unauthenticated and subject to rate and AI limits. Configure `TRUSTED_PROXIES` only after verifying the hosting topology and header sanitisation. With the default, forwarded IP headers do not affect rate limits.
 
-Rate counters use fixed windows with separate health, template and AI groups. A fresh window expires the previous records. Once a group is full, it rejects new client identifiers until the window changes. Time-based limits provide `Retry-After`. The lighter health and template budgets leave room for ordinary navigation and monitoring. The production AI limits aim to constrain an unauthenticated demo to short interactions. A 24-value request may still need multiple batches and uniqueness attempts. Development supports whole configured lists, including 101 numbers and 168 Bash positions, with more room for accumulated exclusions and multiple batches. The demo may reject a whole list or a large exclusion set with 413. Use smaller requests where the client workflow supports them, or set a reviewed override. Requests are never silently truncated.
+Rate counters use fixed windows with separate health, template and AI groups. A fresh window expires the previous records. Once a group is full, it rejects new client identifiers until the window changes. Time-based limits provide `Retry-After`. The lighter health and template budgets leave room for ordinary navigation and monitoring. The production AI limits aim to constrain an unauthenticated demo to short interactions. A 24-value request may still need multiple batches and uniqueness attempts. Development supports whole configured lists, including 104 number strings (0–100 plus 00, 000 and 0000) and 168 Bash positions, with more room for accumulated exclusions and multiple batches. The demo may reject a whole list or a large exclusion set with 413. Use smaller requests where the client workflow supports them, or set a reviewed override. Requests are never silently truncated.
 
 Every upstream attempt reserves a per-request, per-minute and daily call slot before invoking the SDK. Batches, uniqueness retries and failed responses all count. Automatic SDK retries are disabled. A server-wide concurrency limit bounds active generation requests. Request cancellation and whole-request or call deadlines propagate an abort signal. The input-byte limit includes fixed instructions and accumulated exclusions. Output tokens are capped per call. The byte counts are input bounds, and call counters measure attempts. Actual token consumption and provider charges vary. Mocked tests cover these controls. Model performance under the selected output and time limits remains to be verified.
 
@@ -90,13 +90,16 @@ The in-memory limits reset on process restart and apply to one process. Multiple
 
 | Subtype identifier | Internal list type | Positions | Batch size |
 |---|---|---:|---:|
-| `zeroToHundred` | numbers | 101 | 20 |
+| `zeroToHundred` | numbers | 104 | 20 |
 | `thousands` | numbers | 20 | 20 |
 | `latinUppercase` | letters | 26 | 13 |
 | `latinLowercase` | letters | 26 | 13 |
 | `greekUppercase` | letters | 24 | 12 |
 | `greekLowercase` | letters | 24 | 12 |
 | `hebrew` | letters | 27 | 14 |
+| `hiragana` | letters | 46 | 14 |
+| `katakana` | letters | 46 | 14 |
+| `specialCharacters` | letters | 32 | 20 |
 | `mathematicalSymbols` | science | 25 | 13 |
 | `physicalSymbols` | science | 15 | 15 |
 | `chemicalSymbols` | science | 24 | 12 |
@@ -228,11 +231,14 @@ Illustrative successful response (200):
 
 Both identifier fields are returned for compatibility. Results follow the selected value order and receive the corresponding predefined metadata. The endpoint returns a single completed response, not streamed intermediate batches. If a later batch fails, the handler returns an error instead of a partial list, although earlier model calls may already have incurred costs.
 
+Japanese lists use explicit romanized readings in gojūon order, including shi, chi, tsu, fu, wo and n. Japanese, Latin, Greek and Hebrew requests use the canonical letter metadata to supply the original glyph, localized traditional name and allowed initial for the requested mnemonic language. Initial or uniqueness failures are retried within the existing maximum of four batch attempts and the existing request budgets. The other subtypes retain their current prompts and validation.
+
 ### 4.4 POST /api/symbols/regenerate
 
 | Request field | Intended type | Behaviour |
 |---|---|---|
 | `value` | string | Learning value to regenerate |
+| `subtype` | string, optional | Canonical list type. If supplied, the value must belong to that list. Phonetic initials apply to the Japanese, Latin, Greek and Hebrew subtypes. |
 | `existingSymbols` | string array, optional | Words to exclude; defaults to an empty array |
 | `enabledCategories` | string array, optional | Category selection |
 | `language` | `de` or `en`, optional | New word language |

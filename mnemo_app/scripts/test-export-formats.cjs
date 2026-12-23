@@ -48,14 +48,14 @@ const numberSnapshot = regular(numbers, { savedList });
 assert.deepEqual(numberSnapshot.savedList, { id: "0001", createdAt: savedList.createdAt });
 assert.equal(numberSnapshot.schemaVersion, 1);
 assert.equal(numberSnapshot.format, "mnemo-list");
-assert.deepEqual(numberSnapshot.entries.map(entry => entry.value), ["0", "00", "001", "0100"]);
-assert.deepEqual(numberSnapshot.entries.map(entry => entry.mnemonics), [[], ["  Ähre 🌻 "], [""], []]);
+assert.deepEqual(numberSnapshot.entries.map(entry => entry.value), ["00", "0", "001", "0100"]);
+assert.deepEqual(numberSnapshot.entries.map(entry => entry.mnemonics), [["  Ähre 🌻 "], [], [""], []]);
 assert.equal(regular([]), null);
 roundTrip(numberSnapshot);
 assert.ok(!exportList(numberSnapshot, "json").content.includes("unrelatedSecret"));
 assert.deepEqual(numbers, original);
 numbers[1].mnemonics[0] = "later edit";
-assert.equal(numberSnapshot.entries[1].mnemonics[0], "  Ähre 🌻 ");
+assert.equal(numberSnapshot.entries[0].mnemonics[0], "  Ähre 🌻 ");
 
 const greek = regular([{ id: "alpha", value: "α", transcription: "Alpha", mnemonics: ["Äpfel"] }],
   { category: "letters", subtype: "greekLowercase" });
@@ -105,10 +105,11 @@ const major = createMajorExportSnapshot({
   name: "MJ 0–999", interfaceLanguage: "en", language: "de", secondaryLanguage: "en",
   entries, drafts, profiles: [{ language: "de", profile: assignment }],
 });
-assert.equal(major.entries.length, 1000);
-assert.deepEqual(major.entries[7], { value: "7", mnemonics: ["  Kühe  "], draft: true });
-assert.deepEqual(major.entries[999], { value: "999", mnemonics: [""], draft: true });
-assert.deepEqual(major.entries[832].major.parts.map(part => part.value), ["8", "32"]);
+assert.equal(major.entries.length, 1003);
+assert.deepEqual(major.entries.slice(0, 5).map(row => row.value), ["0000", "000", "00", "0", "1"]);
+assert.deepEqual(major.entries[10], { value: "7", mnemonics: ["  Kühe  "], draft: true });
+assert.deepEqual(major.entries[1002], { value: "999", mnemonics: [""], draft: true });
+assert.deepEqual(major.entries[835].major.parts.map(part => part.value), ["8", "32"]);
 assert.match(exportList(major, "txt").content, /Major language \(de \/ en\)/);
 roundTrip(major);
 assert.equal(entries[7].symbol, "Kuh");
@@ -161,3 +162,20 @@ assert.equal(translate("en", "export.exportAs"), "Export as");
 assert.equal(translate("de", "export.exportAs"), "Exportieren als");
 assert.equal(translate("de", "export.noList"), "Keine Liste zum Exportieren verfügbar");
 console.log("Export snapshots, TXT, CSV, JSON, filenames and translations passed.");
+
+const punctuation = [...".,:;!?'\"`()[]{}<>+-*/=%&|^~\\_@#$"];
+const subtype = "specialCharacters";
+const items = punctuation.map(value => ({
+  id: "letters:" + subtype + ":" + value, value, mnemonics: ["Image one", "Image two"],
+}));
+const special = regular(items, { name: "Letters · Special Characters", category: "letters", subtype });
+roundTrip(special);
+const text = exportList(special, "txt").content;
+for (const value of punctuation) assert.ok(text.includes(value + " - Image one"));
+const fields = line => [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)]
+  .map(match => match[1].replace(/""/g, '"'));
+const csvLines = exportList(special, "csv").content.trim().split("\r\n").slice(1);
+assert.deepEqual(csvLines.map(line => fields(line)[7]), punctuation.flatMap(value => {
+  const csvValue = /^[=+@-]$/.test(value) ? "'" + value : value;
+  return [csvValue, csvValue];
+}));

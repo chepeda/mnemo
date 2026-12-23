@@ -23,13 +23,14 @@ const DEFAULT_SEED_MARKER = "@mnemo_major_v10_seeded_v1_de";
 export async function initializeMajorDefaultsOnce(
   language: MajorSystemLanguage,
   allowEnglish: boolean,
+  { preview = false } = {},
 ): Promise<MajorListEntries> {
   if (language !== "de") return loadMajorList(language);
   if (await AsyncStorage.getItem(DEFAULT_SEED_MARKER)) return loadMajorList("de");
 
   const [de, en, ordinary, separateEnglish] = await Promise.all([
     loadMajorAssignment("de"), loadMajorAssignment("en"),
-    loadStoredLists(), loadMajorList("en"),
+    loadStoredLists({ persistMigration: !preview }), loadMajorList("en"),
   ]);
   // Do not silently seed words which would be invalid after a custom
   // mapping. The user can still edit their existing list manually.
@@ -40,10 +41,12 @@ export async function initializeMajorDefaultsOnce(
 
   const blocked = majorNumberSymbolSet(ordinary);
   for (const entry of Object.values(separateEnglish)) blocked.add(majorWordKey(entry.symbol));
-  const entries = await updateMajorList("de", (current) => planMajorDefaultImportAll({
+  const withDefaults = (current: MajorListEntries) => planMajorDefaultImportAll({
     current, blockedWords: blocked, allowEnglish,
     deAssignmentRevision: de.revision, enAssignmentRevision: en.revision,
-  }).entries);
+  }).entries;
+  if (preview) return withDefaults(await loadMajorList("de"));
+  const entries = await updateMajorList("de", withDefaults);
   // Set this ONLY after the list is persisted, so a crash never records an
   // initialization that didn't actually happen.
   await AsyncStorage.setItem(DEFAULT_SEED_MARKER, "done");

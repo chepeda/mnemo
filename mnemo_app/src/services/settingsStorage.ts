@@ -54,6 +54,7 @@ function normalizeSettings(value: unknown): AppSettings {
     language: isAppLanguage(candidate.language)
       ? candidate.language
       : DEFAULT_APP_SETTINGS.language,
+    ...(isAppLanguage(candidate.mnemonicLanguage) ? { mnemonicLanguage: candidate.mnemonicLanguage } : {}),
     theme: isAppTheme(candidate.theme)
       ? candidate.theme
       : DEFAULT_APP_SETTINGS.theme,

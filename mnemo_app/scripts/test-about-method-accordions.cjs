@@ -65,8 +65,8 @@ test('Offen und geschlossen sind durch Pfeil unterscheidbar', () => {
 test('Die Beispiele bleiben in ihren eigenen Modus-Bereichen', () => {
   for (let i = 1; i <= 3; i++) assert(openAccordions[i - 1].getText(tsx).includes(`guideMode${i}Intro`));
   assert(openAccordions[0].getText(tsx).includes('07 →'));
-  assert(openAccordions[2].getText(tsx).includes('DREAMSCAPE_CONCEPTS'));
-  assert(openAccordions[1].getText(tsx).includes('074208 → 07 · 42 · 08'));
+  assert(openAccordions[1].getText(tsx).includes('DREAMSCAPE_CONCEPTS'));
+  assert(openAccordions[2].getText(tsx).includes('074208 → 07 · 42 · 08'));
 });
 test('Die vorgeschaltete Drei-Schritte-Uebersicht bleibt immer sichtbar', () => {
   assert(source.includes('STAGES.map'));

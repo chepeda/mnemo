@@ -78,10 +78,10 @@ check('Rückkehr zu Buchstaben → Griechisch funktioniert', () => {
   assert.equal(c.selectedListType, 'letters');
   assert.equal(c.selectedSubtype, 'greekLowercase');
 });
-check('Alle 15 vorhandenen Listen können als Startauswahl wiederhergestellt werden', () => {
+check('Alle 16 vorhandenen Listen können als Startauswahl wiederhergestellt werden', () => {
   const map = {
     numbers: ['zeroToHundred', 'thousands'],
-    letters: ['latinUppercase','latinLowercase','greekUppercase','greekLowercase','hebrew'],
+    letters: ['latinUppercase','latinLowercase','greekUppercase','greekLowercase','hebrew', 'specialCharacters'],
     science: ['mathematicalSymbols','physicalSymbols','chemicalSymbols','itSymbols','codingSyntax','bashCommands','gitBashCommands','pythonFunctions'],
   };
   for (const [listType, subtypes] of Object.entries(map)) {

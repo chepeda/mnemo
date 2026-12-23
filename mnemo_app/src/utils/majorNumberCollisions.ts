@@ -4,9 +4,11 @@ import type { SavedList } from "../types/lists";
 export class MajorNumberCollisionError extends Error {
   readonly symbol: string;
   readonly number: string;
-  constructor(symbol: string, number: string) {
+  readonly positions: string[];
+  constructor(symbol: string, number: string, positions: string[] = []) {
     super(`MJ 0–999: the word "${symbol}" is already used (number ${number}).`);
     this.name = "MajorNumberCollisionError";
+    this.positions = positions;
     this.symbol = symbol;
     this.number = number;
   }
@@ -17,6 +19,10 @@ export type NewNumberMajorCollision = { symbol: string; number: string };
 
 export function normalizedMajorSymbol(word: string): string {
   return word.trim().normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+export function majorLocations(symbols: ReadonlySet<string> & { positions?: Map<string, string[]> }, word: string) {
+  return symbols.positions?.get(normalizedMajorSymbol(word)) ?? [];
 }
 
 /** Only check newly introduced numbers-word associations. Historic collisions

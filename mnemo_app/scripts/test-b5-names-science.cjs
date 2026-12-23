@@ -25,10 +25,10 @@ let passed=0;
 const check=(label, fn) => { fn(); passed++; console.log('OK  '+label); };
 const subtypes = [
   'zeroToHundred','thousands','latinUppercase','latinLowercase','greekUppercase','greekLowercase',
-  'hebrew','mathematicalSymbols','physicalSymbols','chemicalSymbols','itSymbols','codingSyntax',
+  'hebrew','specialCharacters','mathematicalSymbols','physicalSymbols','chemicalSymbols','itSymbols','codingSyntax',
   'bashCommands','gitBashCommands','pythonFunctions',
 ];
-check('15 automatische Listentypen auf Deutsch und Englisch', () => {
+check('16 automatische Listentypen auf Deutsch und Englisch', () => {
   for(const subtype of subtypes) {
     assert.ok(names.getAutomaticListName(subtype,'de'));
     assert.ok(names.getAutomaticListName(subtype,'en'));

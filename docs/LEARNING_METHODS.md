@@ -24,7 +24,7 @@ Mnemo is a personalised, research-informed mnemonic learning system that current
 
 The constituent approaches are informed by existing research. The effectiveness of their particular integration within Mnemo has not yet been established. Mnemo is not presented as a new scientifically established memory technique, nor as a replacement for conceptual understanding, instruction or domain-specific practice.
 
-The current application implements Mode 1, Symbolic Encoding, through the Symbol Lists interface. Mode 2: Training and Mode 3: Dreamscapes are planned. The availability of explanatory screens for all three modes does not imply implementation of their learning exercises.
+The current application implements symbolic encoding through the Mode 1 List Editor. Mode 2 Dreamscapes is planned. Mode 3 Training offers List Trainer and Survival exercises for active recall.
 
 ## Terminology for the application
 
@@ -122,7 +122,7 @@ A place need not have been familiar for years to serve as a cue. A free imagined
 | Retrieval practice | Deliberate use of retrieval opportunities to learn | Repeated low-stakes practice |
 | Testing effect | Retention benefit of prior testing relative to a specified comparison | An empirical result, not a guarantee of success |
 | Distributed practice | Practice episodes separated in time | Avoid concentrating all repetitions in one session |
-| Spaced repetition | A practical scheduling approach for repeated study or retrieval | A possible feature of Mode 2 |
+| Spaced repetition | A practical scheduling approach for repeated study or retrieval | A possible feature of Mode 3 |
 | Spaced retrieval practice | Retrieval opportunities distributed in time | Combine recall, feedback and later review |
 | Successive relearning | Retrieval to a criterion across separated sessions | Candidate approach to durable mapping mastery |
 | Transfer | Performance on tasks different from those practised | Apply learnt mappings to new sequences or domain-specific problems |
@@ -154,17 +154,21 @@ Retrieving a previously learned mapping while encoding a new sequence is already
 
 ## Application modes
 
-### Mode 1: Symbol Lists (implemented)
+### Mode 1: List Editor (implemented)
 
 Build and maintain a personal repertoire of mnemonic associations using ordinary lists or the Major System. Optional AI suggestions and provided Major catalogues are practical supports. Configurable inheritance can reuse selected shared operator associations across related lists. These features manage candidate associations; they do not by themselves establish learning or measure retention.
 
-### Mode 2: Training (planned)
-
-Practise learning-item-to-word and word-to-learning-item recall, with answer withholding and appropriate feedback. These directions should be evaluated separately, because success in one does not establish success in the other. The mode is intended to support sequence learning and application of acquired associations to new learning material. Distributed practice concerns when sessions occur; retrieval practice concerns what the learner does during a session. Spaced repetition is the planned practical implementation of distributed review, not a currently implemented scheduling algorithm. See [Dunlosky et al. (2013)](https://doi.org/10.1177/1529100612453266).
-
-### Mode 3: Dreamscapes (planned)
+### Mode 2: Dreamscapes (planned)
 
 Support learner-designed narrative and imagined spatial environments in which established or newly formed mnemonic representations can be related to one another. A route with distinct locations used as retrieval cues is loci-inspired. A narrative without stable spatial anchors is better described as a story or linking technique. A Dreamscape may combine both. Classical loci methods do not necessarily require real-world environments: [Legge et al. (2012)](https://doi.org/10.1016/j.actpsy.2012.09.002) investigated newly studied virtual environments. Its interpretation depends on strategy compliance and scoring; see [Research: flexible scaffolds](RESEARCH.md#flexible-spatial-and-non-spatial-scaffolds). It is a precedent, not a direct test of freely imagined Dreamscapes or a formal demonstration of equivalence. The exact interface and learning protocol remain open. No virtual reality or generative imagery feature is implied by the mode name.
+
+### Mode 3: Training
+
+Use a single script to learn a sequence, then combine cases or kana to practise distinguishing similar cues. Reverse number practice accepts each associated string once and waits for the full group. A direct retry keeps the original first attempt score.
+
+Survival measures memorization until early recall or the deadline. Recall includes time spent in confirmation and editing. Averages count attempted rounds including a confirmed failure. Total elapsed time can also include pauses between levels. A confirmation hint counts as assistance.
+
+Practise learning-item-to-word and word-to-learning-item recall, with answer withholding and appropriate feedback. These directions should be evaluated separately, because success in one does not establish success in the other. The mode is intended to support sequence learning and application of acquired associations to new learning material. Distributed practice concerns when sessions occur; retrieval practice concerns what the learner does during a session. Spaced repetition is the planned practical implementation of distributed review, not a currently implemented scheduling algorithm. See [Dunlosky et al. (2013)](https://doi.org/10.1177/1529100612453266).
 
 ## Worked examples and recall targets
 

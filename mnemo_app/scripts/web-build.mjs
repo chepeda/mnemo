@@ -15,6 +15,7 @@ const secretContent = /\bsk-[a-zA-Z0-9_-]{20,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|---
 const documentFontDir = join(app, "assets", "document-fonts");
 const bundledFontDir = "assets/assets/document-fonts";
 const documentFontNotices = {
+  "NotoSansJP-Variable": "LICENSE-noto-sans-jp.txt",
   "NotoSans-Regular": "LICENSE-noto-sans.txt",
   "NotoSans-Bold": "LICENSE-noto-sans.txt",
   "NotoSansMono-Regular": "LICENSE-noto-sans-mono.txt",
@@ -43,6 +44,7 @@ function copyFontNotices() {
 
 function verifyDocumentFonts(files) {
   const fonts = documentFonts();
+  assert.ok(fonts.some(([name]) => name === "NotoSansJP-Variable"), "Missing Japanese PDF font");
   for (const [name] of fonts) {
     const source = readFileSync(join(documentFontDir, name + ".ttf"));
     const hash = createHash("md5").update(source).digest("hex");

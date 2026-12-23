@@ -4,7 +4,7 @@
 
 *Encode. Connect. Recall.*
 
-**Development milestone:** `v1.0.1` | **Status:** Functional development prototype | **Implemented:** Mode 1: Symbol Lists
+**Development milestone:** `v1.0.1` | **Status:** Functional development prototype | **Implemented:** Mode 1: List Editor
 
 **[Live Demo](https://mnemo-nx28.onrender.com)** ? Early-stage portfolio preview. Live AI generation is disabled. [Deployment guide](docs/DEPLOYMENT.md)
 
@@ -33,7 +33,7 @@ Mnemo is a cross-platform mnemonic learning application designed to make establi
 
 Its central concept is the transformation of abstract information into familiar mental images. By assigning concrete mnemonic words to numbers, letters, scientific notation and other symbolic information, learners can develop a personal repertoire of associations to practise, recall and apply to more complex learning material.
 
-The application is designed around three complementary principles: **Encode, Connect and Recall**. The current development milestone implements Symbol Lists, the first of three planned application modes. Training and Dreamscapes are intended to extend this foundation through retrieval practice and narrative and spatial memory environments.
+The application is designed around three complementary principles: **Encode, Connect and Recall**. The current milestone includes the List Editor and local Training. Planned Dreamscapes will add narrative and spatial memory environments.
 
 Artificial intelligence serves as an optional tool for generating mnemonic suggestions. Users retain control over their associations and can create and modify them manually. Mnemonic symbols are words representing mental images, not generated image files or emojis.
 
@@ -61,23 +61,23 @@ The concept draws on associative learning, paired-associate learning, visual enc
 
 | Mode | Primary focus | Status |
 |---|---|---|
-| Mode 1: Symbolic Encoding (Symbol Lists in the app) | Building personal mnemonic associations | Implemented |
-| Mode 2: Training | Strengthening and applying associations | Planned |
-| Mode 3: Dreamscapes | Connecting information through narratives and spatial environments | Planned |
+| Mode 1: List Editor | Building personal mnemonic associations | Implemented |
+| Mode 2: Dreamscapes | Connecting information through narratives and spatial environments | Planned |
+| Mode 3: Training | Strengthening and applying associations | Implemented locally |
 
-### Mode 1: Symbolic Encoding
+### Mode 1: List Editor
 
 Users assign concrete mnemonic words to abstract learning items. These associations can be created manually or with optional AI assistance, modified individually and reused across related lists where supported. A local Major System provides an alternative, phonetically structured approach to numerical encoding.
 
-### Mode 2: Training (planned)
-
-The intended training mode will focus on active retrieval in both directions, distributed practice, recall of sequences and application of established associations to new learning tasks. The objective is to move beyond passive review. The exact training and repetition algorithms remain to be designed.
-
-### Mode 3: Dreamscapes (planned)
+### Mode 2: Dreamscapes (planned)
 
 Dreamscapes are intended as customisable mental memory environments inspired by story and linking methods and the method of loci. Familiar images from Mode 1 may be arranged in stories, rooms, landscapes or along routes.
 
 Unlike the classical method of loci, which commonly uses fixed locations along a familiar route, Dreamscapes are intended to accommodate imagined environments of the learner's own design. This is a related but distinct approach whose effectiveness requires separate investigation.
+
+### Mode 3: Training
+
+List Trainer uses current saved lists and accessible Major System lists for automatically scored recall. Match a learning value to one of four mnemonics, or type the exact learning value for a mnemonic. The gear opens local direction, order, scope and repetition settings. In Survival Mode, the three variants have separate editable memorization timing, and Classic also lets you select its alphabet and number grouping. Training works offline and stores summaries locally. Dreamscape Trainer is planned.
 
 ## Features
 
@@ -141,7 +141,7 @@ Consider the sequence `074208`. A learner who has previously established persona
 
 The associations are illustrative, not fixed assignments or Major System encodings. The pairs `07` and `08` use the ordinary learning values 7 and 8 with leading zeroes for this example.
 
-Segmentation alone is not necessarily chunking. A chunking effect may emerge as the pairs become familiar and are processed as unified representations. Mnemo currently supports creating and managing the underlying associations. Dedicated training exercises and Dreamscape environments are planned.
+Segmentation alone is not necessarily chunking. A chunking effect may emerge as the pairs become familiar and are processed as unified representations. Mnemo currently supports creating and managing the underlying associations. List Trainer and Survival provide recall exercises. Dreamscape environments are planned.
 
 ## Technology Stack
 
@@ -279,7 +279,7 @@ Repository access is required while the repository remains private. To work with
 
 ### 2. Configure Environment Variables
 
-Copy [the backend template](mnemo_server/.env.example) to `mnemo_server/.env` and set your OpenAI key there for local AI generation. Set `AI_ENABLED=false` for template-only development without a key. Copy [the frontend template](mnemo_app/.env.example) to `mnemo_app/.env.local`. The template URL works for local browser development. For Expo Go on a physical device, use your computer's reachable LAN address. For a public build, set the backend's HTTPS URL before building.
+Local AI generation requires server-side `AI_ENABLED=true` and a key in the private backend configuration. The desktop web workflow uses a loopback API and the existing npm scripts. Public Render uses its own HTTPS API configuration and disables AI on the server. [Local startup commands](docs/DEVELOPMENT.md#4-run-the-application-locally)
 
 Keep all secrets on the server. Expo includes `EXPO_PUBLIC_` variables in the client bundle. See [environment setup](docs/DEVELOPMENT.md#3-configure-local-environments) for device addresses and configuration errors.
 
@@ -395,7 +395,7 @@ Research supports retrieval practice and distributed practice across a range of 
 | [Learning Methods](docs/LEARNING_METHODS.md) | Scientific terminology, mnemonic encoding, application modes and worked learning examples |
 | [Research](docs/RESEARCH.md) | Narrative evidence review, methodological limitations, reference register and candidate research questions |
 
-The documents distinguish existing functionality from planned training and Dreamscapes, and research on constituent methods from untested Mnemo outcomes. They include a proposed research direction using a defined scientific learning list. The pilot protocol remains to be determined during scientific study design.
+The documents distinguish the List Editor and Training from planned Dreamscapes, and research on constituent methods from untested Mnemo outcomes. They include a proposed research direction using a defined scientific learning list. The pilot protocol remains to be determined during scientific study design.
 
 ### Selected Scientific References
 
@@ -441,10 +441,10 @@ Mode 1 is an initial functional milestone, not the final scope of the applicatio
 | Documentation | Prepare technical and scientific documentation. |
 | Public repository and portfolio presentation | Complete repository and licence review and verify the preview for publication. |
 | Scientific study design | Define research questions, hypotheses, conditions and outcome measures. |
-| Mode 2: Training | Implement retrieval exercises, distributed practice and application tasks. |
+| Mode 3: Training | Verify the implemented List Trainer and Survival workflows on supported devices. |
 | Research version preparation | Establish a stable, reproducible version for research. |
 | Pilot study | Investigate selected aspects of the learning concept and study feasibility. |
-| Mode 3: Dreamscapes | Develop narrative and spatial memory environments. |
+| Mode 2: Dreamscapes | Develop narrative and spatial memory environments. |
 | Accounts and synchronisation | Introduce user accounts, central persistence and cross-device synchronisation. |
 | Production readiness | Address security, privacy, reliability, hosting, scalability and costs. |
 | Beta testing | Evaluate usability and functionality with external users. |

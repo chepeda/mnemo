@@ -4,7 +4,7 @@ import { documentStyles } from "./documentStyles";
 const templates: Record<ListSubtype, "compact" | "standard" | "wide"> = {
   zeroToHundred: "compact", thousands: "compact",
   latinUppercase: "compact", latinLowercase: "compact",
-  greekUppercase: "compact", greekLowercase: "compact", hebrew: "compact",
+  greekUppercase: "compact", greekLowercase: "compact", hebrew: "compact", hiragana: "compact", katakana: "compact", specialCharacters: "compact",
   mathematicalSymbols: "standard", physicalSymbols: "standard",
   chemicalSymbols: "standard", itSymbols: "standard",
   bashCommands: "wide", gitBashCommands: "wide", pythonFunctions: "wide", codingSyntax: "wide",

@@ -43,6 +43,12 @@ export default function RootLayout() {
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="settings" />
+                  <Stack.Screen name="training/index" />
+                  <Stack.Screen name="training/list-trainer" />
+                  <Stack.Screen name="training/survival" />
+                  <Stack.Screen name="training/classic" />
+                  <Stack.Screen name="training/account-number" />
+                  <Stack.Screen name="training/password" />
                   <Stack.Screen name="major/assignment" />
                   <Stack.Screen name="major/list" />
                   <Stack.Screen name="about/method" />

@@ -114,14 +114,14 @@ for (const w of [320, 360, 390]) {
   assert.deepEqual(actionRows(multiple).map(rowActions), [[N],[X,N],[A,X,N]]);
 }
 width = 390;
-// Numbers use the same stacked native field/action layout, but never add/remove controls.
+// Numbers use the same stacked native field/action layout, with additional mnemonic controls.
 for (const [selectedSubtype, value, formatted] of [
-  ['zeroToHundred','1','1'], ['zeroToHundred','100','100'], ['thousands','1000','1.000'], ['thousands','20000','20.000'],
+  ['zeroToHundred','0000','0000'], ['zeroToHundred','1','1'], ['zeroToHundred','100','100'], ['thousands','1000','1.000'], ['thousands','20000','20.000'],
 ]) {
   const numberProps = {...base, selectedListType:'numbers', selectedSubtype, items:[{id:'x', value, mnemonics:['a']}]};
   for (const w of [320,360,390]) {
     width = w; tree = Editor(numberProps);
-    assert.deepEqual(rowActions(tree), ['field',N]);
+    assert.deepEqual(rowActions(tree), ['field',N,A]);
     const card = children(tree)[0];
     assert.equal(flatStyle(card).flexDirection,'column');
     assert.equal(flatStyle(card).alignItems,'stretch');
@@ -138,20 +138,24 @@ for (const [selectedSubtype, value, formatted] of [
     assert.deepEqual(rowActions(actions),[N]);
     assert.equal(flatStyle(children(actions)[0]).marginLeft,'auto');
     assert.equal(buttons(tree,N)[0].props.accessibilityLabel,W);
-    assert.equal(buttons(tree,A).length,0);
+    assert.equal(buttons(tree,A).length,1);
     assert.equal(buttons(tree,X).length,0);
     assert.equal(buttons(tree,I).length,0);
   }
   calls.length = 0;
   buttons(tree,N)[0].props.onPress();
   assert.deepEqual(calls,[['new','x',0]]);
+  const extra = Editor({...numberProps, items:[{id:'x',value,mnemonics:['a','b']}]});
+  buttons(extra,A)[0].props.onPress();
+  buttons(extra,X)[0].props.onPress();
+  assert.deepEqual(calls.slice(-2), [['add','x'], ['remove','x',1]]);
   const busyNumber = Editor({...numberProps, regeneratingItemIds:new Set(['x:0'])});
   const busyButton = all(busyNumber,n => n.type === 'Pressable')[0];
   assert.equal(busyButton.props.disabled,true);
   assert.equal(children(busyButton)[0].type,'ActivityIndicator');
   for (const [os,w] of [['web',390],['web',1200],['android',600]]) {
     platform = os; width = w; tree = Editor(numberProps);
-    assert.deepEqual(rowActions(tree),['field',W]);
+    assert.deepEqual(rowActions(tree),['field',W,A]);
     assert.equal(flatStyle(children(tree)[0]).flexDirection,'row');
     assert.equal(actionRows(tree).length,0);
   }

@@ -5,6 +5,28 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 11
+
+- Added on-demand Japanese PDF support using the supplied Noto Sans JP variable font and its original license.
+- Distinguished initial list loading, storage errors and empty results. Classic Survival waits for its Major source before reporting availability.
+- Made kana and Hebrew glyph direction explicit and added web style validation. Phase I remains open for owner acceptance.
+
+### Phase I Hotfix 10
+
+- Added offline Hiragana and Katakana, combined letter practice and shared ordinary number cues.
+- Promoted Special Characters in the drawer and aligned punctuation and leading-zero order across editing, training and exports.
+- Enabled direct retries and added Survival confirmation, count-only hints in the dialog and measured round times. Japanese PDF export reports missing glyphs.
+
+- Advance List Trainer immediately after correct answers. Add answer reveal, retry statistics, and keyboard controls. Add early recall to Survival and align Training navigation with the List Editor.
+
+- Fix the Training list picker to use current saved identities and canonical names. Add automatic multiple-choice and direct recall, per-mode settings, custom Survival timing and nested Training navigation.
+
+- Complete Mode 3 with offline List Trainer and Classic, Account Number and Password Survival. Add immutable session snapshots, deadline-based rounds and bounded local summary records.
+- Add the first-use Password Survival tutorial and static Training routes with Render rewrites.
+
+- Updated the mode order to List Editor, Dreamscapes and Training. Added the Training overview with List Trainer and Survival Mode pages.
+- Added Special Characters under Letters with 32 independent ASCII punctuation entries and compact portrait document exports.
+
 - Add local list export for TXT, CSV and versioned Mnemo JSON, editable Word on web,
   and Android and iOS sharing for the three data formats. Prepare web PDF for
   builds with the required font bundle. Platform acceptance remains pending.

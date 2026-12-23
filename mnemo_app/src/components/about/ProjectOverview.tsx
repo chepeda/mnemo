@@ -10,8 +10,8 @@ type Milestone = { id: string; title: TranslationKey; body: TranslationKey; avai
 
 const MILESTONES: readonly Milestone[] = [
   { id: "lists", title: "about.project.milestoneListsTitle", body: "about.project.milestoneListsBody", available: true },
-  { id: "training", title: "about.project.milestoneTrainingTitle", body: "about.project.milestoneTrainingBody", available: false },
   { id: "dreamscapes", title: "about.project.milestoneDreamscapesTitle", body: "about.project.milestoneDreamscapesBody", available: false },
+  { id: "training", title: "about.project.milestoneTrainingTitle", body: "about.project.milestoneTrainingBody", available: true },
 ];
 
 /**

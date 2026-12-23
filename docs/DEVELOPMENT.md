@@ -77,7 +77,7 @@ For intentional Expo-related dependency changes, consult the instructions in [AG
 
 ### 3.1 Backend configuration
 
-Copy [the backend template](../mnemo_server/.env.example) to `mnemo_server/.env` and fill in the key for local generation, or set `AI_ENABLED=false` for template-only development. Start the server from `mnemo_server/` so dotenv can load that file. Hosting platforms can supply settings directly. See [backend runtime configuration](BACKEND.md#2-runtime-configuration) for defaults, overrides and startup errors.
+Keep `OPENAI_API_KEY` in your existing private backend environment or `mnemo_server/.env`. Start the server from `mnemo_server/` so dotenv can load that file. An exported process variable takes precedence over its dotenv counterpart. AI defaults to disabled and requires an explicit `AI_ENABLED=true`. [Backend runtime configuration](BACKEND.md#2-runtime-configuration)
 
 ### 3.2 Frontend configuration
 
@@ -106,30 +106,37 @@ Do not include secrets in screenshots, diagnostic output, issue reports or commi
 
 ## 4. Run the application locally
 
-Use two terminals, initially located at the repository root. In terminal A:
+For local desktop web development with AI, use two PowerShell terminals. In terminal A, start the backend with the existing private key configuration:
 
-```bash
-cd mnemo_server
-node index.js
+```powershell
+Set-Location C:\mnemo_codex_g\mnemo_server
+$env:NODE_ENV = 'development'
+$env:AI_ENABLED = 'true'
+$env:BIND_HOST = '127.0.0.1'
+$env:PORT = '3001'
+$env:ALLOWED_ORIGINS = 'http://localhost:8081,http://127.0.0.1:8081'
+$env:TRUSTED_PROXIES = 'false'
+npm.cmd start
 ```
 
-The backend does not currently define an npm `start` script. Leave the process running. In another terminal or a browser, verify:
+Leave that process running. To verify the server without a provider request, use:
 
-```bash
-curl -f http://localhost:3001/api/health
-curl -f http://localhost:3001/api/lists/zeroToHundred/template
+```powershell
+Invoke-RestMethod http://127.0.0.1:3001/api/health
 ```
 
-The first response includes `ok: true` and the supported list subtype names. The second contains the regular numerical list template. Neither handler calls OpenAI. They demonstrate local HTTP reachability and template availability, not the validity of the API key or model access. A request to `/` is not a health check and can return `Cannot GET /` even when the server is working.
+The response includes `ok: true`, `aiEnabled: true`, and the supported list subtype names. The startup banner also reports the effective AI setting. These indicators describe configuration and reachability. Provider access is evaluated when a generation request runs.
 
 In terminal B:
 
-```bash
-cd mnemo_app
-npm start
+```powershell
+Set-Location C:\mnemo_codex_g\mnemo_app
+$env:EXPO_NO_DOTENV = '1'
+$env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:3001'
+npm.cmd run web -- --localhost --port 8081
 ```
 
-Use the Expo menu to select the web or native target, or start a particular platform with `npm run web`, `npm run android` or `npm run ios` from `mnemo_app/`. Stop a running development process with Ctrl+C before replacing it. Source edits are normally reflected by the development server; changes to environment variables, dependencies or native configuration may require a restart or rebuild.
+Open `http://localhost:8081`. The app terminal needs only the public loopback API URL. For native development use the existing Expo scripts and the address appropriate to that device. Stop a running process with Ctrl+C before restarting with new environment settings.
 
 The Expo development server typically uses port 8081. It serves the application bundle and development resources; the Express server uses port 3001 by default and serves API requests. The two processes and addresses are independent. A different Metro port chosen because 8081 is occupied does not require changing the backend port.
 
@@ -141,7 +148,7 @@ An Expo tunnel can make the development bundle reachable but does not automatica
 
 ### 4.2 Development without live AI
 
-The local Major System, settings and previously saved regular lists do not require a live AI request. New regular list templates still require the backend. The current backend startup requirement means a key must be configured to run the server, even if only its non-AI routes are used. The automated regression suite does not need a real key or a running server. Do not use unbounded live generation as a routine smoke test; use a small, intentional request only when actual model integration needs verification and costs are understood.
+Set `AI_ENABLED=false` in terminal A for template-only use. The backend then starts without a key. The local Major System, Special Characters template, settings and saved lists are also available offline. Automated tests use mocked provider responses. Public Render uses its own process environment with `AI_ENABLED=false` and its configured HTTPS API URL.
 
 ## 5. Commands and verification workflow
 

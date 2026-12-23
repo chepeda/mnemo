@@ -11,7 +11,7 @@ const controller = read('hooks/useMode1Controller.ts');
 // If the normal screen is remounted after an MJ route, an explicit click must
 // take precedence over the previous normal-list selection stored in context.
 assert.match(home, /useMode1Controller\(request\s*\?\?\s*active\)/);
-assert.match(drawer, /requestList\(node\.listType,\s*node\.subtype\)/);
+assert.match(drawer, /navigateTo\("\/", \(\) => requestList\(node\.listType, subtype\)\)/);
 assert.match(drawer, /navigateTo\("\/"\)/);
 assert.match(context, /setRequest\(\{ id: \+\+nextRequestId\.current, listType, subtype \}\)/);
 

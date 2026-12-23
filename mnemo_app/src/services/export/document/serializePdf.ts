@@ -2,7 +2,7 @@ import { jsPDF } from "./pdfEngine";
 import type { ExportSnapshot } from "../../../types/export";
 import { createDocumentModel, hasRtlText, isRtlText, sourceLines, type DocumentRun } from "./createDocumentModel";
 import { documentStyles as style, MM_TO_PT } from "./documentStyles";
-import { pdfCodePoints, pdfFontCovers, PdfContentError, type PdfFont } from "./documentFonts";
+import { needsJapaneseFont, pdfCodePoints, pdfFontCovers, PdfContentError, type PdfFont } from "./documentFonts";
 
 type Kind = keyof typeof style.points;
 type Glyph = { char: string; kind: Kind; font: PdfFont; width: number };
@@ -34,10 +34,11 @@ export async function serializePdf(snapshot: ExportSnapshot, fonts: readonly Pdf
     const key = kind + char;
     const cached = glyphCache.get(key);
     if (cached) return cached;
-    const family = kind === "code" ? "mono" : hasRtlText(char) ? "hebrew" : "sans";
+    const family = needsJapaneseFont(char) ? "jp" : kind === "code" ? "mono" : hasRtlText(char) ? "hebrew" : "sans";
     const weight = boldKind(kind) ? "bold" : "normal";
     const ordered = [...lookups].sort((a, b) => score(b.font) - score(a.font));
     function score(font: PdfFont) {
+      if (font.family === "jp" && family !== "jp") return -10;
       return (font.family === family ? 4 : font.family === "mono" ? -4 : 0) + (font.weight === weight ? 2 : 0);
     }
     const points = pdfCodePoints(char);

@@ -84,7 +84,8 @@ export function buildSavedListsAfterSave({
         synchronizeSharedOperators(
           updatedListsBeforeSync,
           items,
-          inheritanceMode
+          inheritanceMode,
+          subtype
         ),
 
       savedListId:
@@ -119,7 +120,8 @@ export function buildSavedListsAfterSave({
       synchronizeSharedOperators(
         updatedListsBeforeSync,
         items,
-        inheritanceMode
+        inheritanceMode,
+        subtype
       ),
 
     savedListId:
@@ -132,6 +134,7 @@ type GetUnsavedChangesDecisionParams = {
   listName: string;
   savedLists: SavedList[];
   editingListId: string | null;
+  listType?: ListType;
   hasUnsavedChanges: boolean;
 };
 
@@ -142,6 +145,7 @@ export function getUnsavedChangesDecision({
   savedLists,
   editingListId,
   hasUnsavedChanges,
+  listType,
 }: GetUnsavedChangesDecisionParams): {
   shouldContinueImmediately: boolean;
   canSaveCurrentList: boolean;
@@ -169,7 +173,8 @@ export function getUnsavedChangesDecision({
     validateMnemonics(
       items,
       savedLists,
-      editingListId
+      editingListId,
+      listType,
     );
 
   const canSaveCurrentList =

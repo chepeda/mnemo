@@ -12,7 +12,7 @@ let total = 0;
 const check = (label, fn) => { fn(); total++; console.log(`OK ${total}: ${label}`); };
 
 check('Eigener Bereich unter Modus 3, nicht als Modus 4', () => {
-  assert(drawer.indexOf('<NavigationItem title={t("navigation.mode3")}') < drawer.indexOf('accessibilityLabel={t("navigation.about")}'));
+  assert(drawer.indexOf('<TrainingDrawerNode node={trainingDrawerRoot}') < drawer.indexOf('accessibilityLabel={t("navigation.about")}'));
   assert(drawer.includes('setAboutExpanded(value => !value)'));
   assert(drawer.includes('styles.aboutChildren'));
 });

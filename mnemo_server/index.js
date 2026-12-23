@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import OpenAI from "openai";
 import { getMnemonicLanguageInstruction } from "./aiLanguage.js";
+import { kanaDefinition, phoneticRequirement, matchesPhoneticInitial } from "./letterPhonetics.js";
 import { readRuntimeConfig } from "./runtimeConfig.js";
 import { validateGeneration, validateSubtype } from "./requestValidation.js";
 import { createAiProtection } from "./aiProtection.js";
@@ -919,15 +920,13 @@ const CODING_SYNTAX = [
   { value: "compile time", meaning: "Kompilierzeit" },
 ];
 
+const ASCII_SPECIAL_CHARACTERS = [...".,:;!?'\"`()[]{}<>+-*/=%&|^~\\_@#$"];
+
 const LIST_DEFINITIONS = {
   zeroToHundred: {
     listType: "numbers",
 
-    values: Array.from(
-      { length: 101 },
-      (_, index) =>
-        String(index)
-    ),
+    values: ["0000", "000", "00", ...Array.from({ length: 101 }, (_, index) => String(index))],
   },
 
   thousands: {
@@ -1032,6 +1031,14 @@ const LIST_DEFINITIONS = {
       "ψ": { transcription: "Psi" },
       "ω": { transcription: "Omega" },
     },
+  },
+
+  hiragana: kanaDefinition("hiragana"),
+  katakana: kanaDefinition("katakana"),
+
+  specialCharacters: {
+    listType: "letters",
+    values: ASCII_SPECIAL_CHARACTERS,
   },
 
   hebrew: {
@@ -1714,6 +1721,8 @@ const BATCH_SIZES = {
   greekUppercase: 12,
   greekLowercase: 12,
   hebrew: 14,
+  hiragana: 14,
+  katakana: 14,
 
   mathematicalSymbols: 13,
   physicalSymbols: 15,
@@ -1923,7 +1932,8 @@ async function askAIForSymbols(
   excludedSymbols = [],
   enabledCategories =
     DEFAULT_ENABLED_CATEGORIES,
-  language = "de"
+  language = "de",
+  phoneticInitials = [],
 ) {
   const categoryPlan =
     createCategoryPlan(
@@ -2052,6 +2062,8 @@ ${categoryDescriptions}
 
 ${getMnemonicLanguageInstruction(language)}
 
+${phoneticInitials.length ? "For the listed letters, the mnemonic must begin with one of its allowed initials. Use the supplied traditional letter name and output language; keep the original learning character in the value field. Do not start German or English mnemonic words with a Greek or Hebrew character." : ""}
+
 Gib exakt für jeden angeforderten Lernwert einen Eintrag zurück.
           `.trim(),
         },
@@ -2067,6 +2079,7 @@ Gib exakt für jeden angeforderten Lernwert einen Eintrag zurück.
                 ),
 
               categoryPlan,
+              ...(phoneticInitials.length ? { phoneticInitials, mnemonicLanguage: language } : {}),
 
               excludedSymbols,
 
@@ -2569,8 +2582,13 @@ async function generateUniqueBatch(
   excludedSymbols = [],
   enabledCategories =
     DEFAULT_ENABLED_CATEGORIES,
-  language = "de"
+  language = "de",
+  subtype,
 ) {
+  const phoneticByValue = new Map(values.flatMap(value => {
+    const requirement = phoneticRequirement(subtype, String(value), language);
+    return requirement ? [[String(value), requirement]] : [];
+  }));
   const acceptedItems =
     new Map();
 
@@ -2607,7 +2625,8 @@ async function generateUniqueBatch(
         remainingValues,
         currentExcludedSymbols,
         enabledCategories,
-        language
+        language,
+        remainingValues.flatMap(value => phoneticByValue.has(value) ? [phoneticByValue.get(value)] : []),
       );
 
     const retryValues =
@@ -2634,6 +2653,7 @@ async function generateUniqueBatch(
 
       if (
         !normalized ||
+        !matchesPhoneticInitial(symbol, phoneticByValue.get(value), language) ||
         forbiddenSymbols.has(
           normalized
         )
@@ -2769,7 +2789,8 @@ async function generateFullList(
         batchValues,
         runningExcludedSymbols,
         enabledCategories,
-        language
+        language,
+        subtype
       );
 
     completeList.push(
@@ -2848,14 +2869,14 @@ aiRoute("generate-pair-partner", async ({ fixedSymbol, missingValue, symbols, en
 aiRoute("generate-pair", ({ openingValue, closingValue, symbols, enabledCategories, language }) =>
   generateUniqueMnemonicPair(openingValue, closingValue, symbols, enabledCategories, language));
 
-aiRoute("regenerate", async ({ value, symbols, enabledCategories, language }) => {
+aiRoute("regenerate", async ({ value, symbols, enabledCategories, language, subtype }) => {
   const categories = resolveEnabledCategories(enabledCategories);
-  const [item] = await generateUniqueBatch([value], symbols, categories, language);
+  const [item] = await generateUniqueBatch([value], symbols, categories, language, subtype);
   return item;
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, supportedLists: Object.keys(LIST_DEFINITIONS) });
+  res.json({ ok: true, aiEnabled: config.ai.enabled, supportedLists: Object.keys(LIST_DEFINITIONS) });
 });
 
 installHttpFallback(app, console);
@@ -2865,7 +2886,7 @@ const server = app.listen(config.port, config.host, (error) => {
     process.exitCode = 1;
     return;
   }
-  console.log("Mnemo API listening on port " + config.port);
+  console.log("Mnemo API listening on port " + config.port + (config.ai.enabled ? " (AI enabled)" : " (AI disabled)"));
 });
 
 function shutdown() {

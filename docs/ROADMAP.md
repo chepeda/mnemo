@@ -6,7 +6,7 @@ This document describes the intended technical development of Mnemo beyond its f
 
 ## 1. Baseline and planning principles
 
-The first implemented mode, Symbol Lists, provides a reusable foundation for building personal mnemonic associations. It includes ordinary lists, optional AI-assisted suggestions, multiple mnemonic words per learning value, configurable inheritance, a local Major System, German and English interfaces, four visual themes and local persistence. Training and Dreamscapes are planned, not implemented. See the [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md) and [changelog](../CHANGELOG.md) for the baseline.
+Mode 1, List Editor, provides a reusable foundation for building personal mnemonic associations. It includes ordinary lists, optional AI-assisted suggestions, multiple mnemonic words per learning value, configurable inheritance, a local Major System, German and English interfaces, four visual themes and local persistence. Mode 3 Training is implemented locally and awaits owner acceptance. Mode 2 Dreamscapes is planned. See the [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md) and [changelog](../CHANGELOG.md) for the baseline.
 
 The development history includes `v0.1.0`, `v1.0.0` and the refined Major System milestone `v1.0.1`. These identifiers are development milestones rather than commercial releases. The frozen tag remains a reproducible reference while documentation and further implementation proceed on the development branch. The documented regression result for the baseline is 66 passing scripts, no failures and one deliberately skipped historical aggregate script under the compatible test configuration described in [Testing](TESTING.md). This result is not a measure of code coverage or of learning effectiveness.
 
@@ -26,10 +26,10 @@ The letters identify the established project phases. A phase may contain smaller
 | Research design | Scientific study design | Planned | Defined questions, hypotheses, conditions and measurement plan. |
 | G | Development milestone | Recorded | Documentation, hosted prototype and development baseline. |
 | H | Document Export & Data Interoperability | Implementation available in part. Owner acceptance pending. | Local downloads, native sharing and versioned exchange data. |
-| I | Mode 2: Training | Planned | Retrieval practice and application of established associations. |
+| I | Mode 3: Training | I1–I10 implemented. Owner acceptance pending. | Retrieval practice and application of established associations. |
 | J | Research version freeze | Planned | Stable, identifiable implementation for the study protocol. |
-| K | Pilot study | Planned | Feasibility and preliminary empirical observations. |
-| L | Dreamscapes | Planned | Narrative and spatial mnemonic environments. |
+| K | Scientific Pilot Study | Planned | Feasibility and preliminary empirical observations. |
+| L | Mode 2: Dreamscapes | Planned | Narrative and spatial mnemonic environments. |
 | M | Accounts and synchronisation | Planned | Account-linked persistence and cross-device continuity. |
 | N | Production readiness | Planned | Operational, security, privacy and reliability controls. |
 | O | Beta testing | Planned | External usability and functionality evaluation. |
@@ -80,7 +80,7 @@ Phase E supplied production safety controls and the Expo SDK 58 migration. Phase
 
 The milestone records implemented Mode 1 (Symbolic Encoding), optional Major System integration, the public prototype web demo, technical and scientific documentation, and the verified development and deployment baseline. [Recorded verification and scan results](SECURITY.md#previously-recorded-verification)
 
-G4 versioning and GitHub release, G5 portfolio presentation and publication, and G6 final release verification are deferred until a future formal product release. Training and Dreamscapes remain planned. Training continues in Phase I.
+G4 versioning and GitHub release, G5 portfolio presentation and publication, and G6 final release verification are deferred until a future formal product release. Training implementation is recorded in Phase I. Dreamscapes remains planned.
 
 ### 4.1 Publication work packages for a future formal release
 
@@ -129,7 +129,7 @@ Record the actual tested revision, environment and scope. Repeat acceptance chec
 
 ## 5. Continuous expansion of Symbol Lists
 
-The existing 15 ordinary list subtypes and four mnemonic categories are an initial selection, not a fixed product boundary. Mode 1 will continue to evolve alongside other phases. Expansion priorities should be selected according to learning needs, content quality and technical dependencies rather than a promise to implement every category before Training.
+The existing 16 ordinary list subtypes and four mnemonic categories are an initial selection, not a fixed product boundary. Mode 1 will continue to evolve alongside other phases. Expansion priorities should be selected according to learning needs, content quality and technical dependencies rather than a promise to implement every category before Training.
 
 | Workstream | Technical direction | Verification condition |
 |---|---|---|
@@ -152,21 +152,21 @@ Define the research questions, hypotheses, comparator or control conditions, eli
 
 The technical output is a research requirements specification: which application features must be available, what events or scores need to be captured, how versions and conditions are identified, and how research data is separated from normal user data. No trial design, sample size or institutional partnership is considered final in this roadmap.
 
-### 6.2 Phase I: Mode 2 training
+### 6.2 Phase I: Mode 3 training
 
-Training is intended to support active retrieval and application of previously created associations, not merely review of visible answers. Planned capabilities include retrieval in both directions, sequence practice, distributed practice and application tasks. The precise exercise design, scoring rules and repetition algorithm remain open.
+Phase I remains open for owner acceptance of Hotfix 10. Verify saved lists across the drawer change, kana practice, shared numbers, retries and Survival confirmation and timing on web and devices.
 
-Technical work should define stable references to the underlying learning values and mnemonic associations, distinguish practice events from list edits, specify session state and error recovery, and provide testable scheduling and scoring logic. Learners should retain control over their own associations. Changes to an association must have defined consequences for previously recorded progress. Study-specific requirements should be implemented explicitly.
+I1–I2 established navigation and Special Characters. I3–I10 add source snapshots, List Trainer, three Survival variants, local summary history and integration checks. The password alphabet reuses the canonical Special Characters template. Difficulty settings are initial gameplay defaults.
 
-Acceptance requires documented exercise rules, functional tests of progress and scheduling logic, regression checks against Symbol Lists and a practical usability check. Where a feature is outside the study scope, it need not be completed before the research freeze.
+Owner acceptance covers practical browser and device verification, deployed Training routes and the regression checklist. Dreamscape Trainer remains a future extension of Mode 3, after Mode 2 Dreamscapes.
 
-### 6.3 Phase J: Research version freeze
+### 6.3 Phase J: Research Version Freeze
 
 Establish an identifiable research build with fixed application and catalogue versions, relevant configuration, study-specific tasks and reproducible setup instructions. Record the commit, locked dependencies, permitted conditions, test results and known limitations. Verify the measurement pipeline with synthetic sessions, including missing data, repeated submissions and recovery from interruptions. Any live AI or other external dependency used in study tasks must be controlled or documented in a way that supports the study design.
 
 A research freeze is a separate milestone from the portfolio demo. The research build must satisfy the selected protocol, applicable ethical and data-protection requirements, and the technical checks needed for data collection. Changes after the freeze should be controlled, recorded and reviewed for their impact on the study.
 
-### 6.4 Phase K: Pilot study
+### 6.4 Phase K: Scientific Pilot Study
 
 The pilot is intended to assess study feasibility and investigate selected aspects of the learning concept. Collect only the data required by the approved design, with suitable participant information, access controls, retention rules and a defined process for handling withdrawal and incidents where applicable. Record deviations and technical problems as well as results. A pilot is not a guarantee of a positive effect or definitive evidence for the whole application.
 
@@ -174,7 +174,7 @@ The intended outputs are an evaluation of feasibility, a transparent account of 
 
 ## 7. Phases L and M: Dreamscapes and connected persistence
 
-### 7.1 Phase L: Dreamscapes
+### 7.1 Phase L: Mode 2 Dreamscapes
 
 Dreamscapes are intended to connect familiar mnemonic images in learner-defined narrative and spatial environments. The concept draws inspiration from story and linking methods and the method of loci, without requiring a fixed real-world route. The intended functionality is not yet implemented and its effectiveness requires separate investigation.
 

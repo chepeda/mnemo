@@ -245,6 +245,16 @@ export default function SettingsScreen() {
         <Text style={styles.sectionDescription}>
           {t("settings.languageRolloutNote")}
         </Text>
+        {isLoaded && <View accessibilityRole="radiogroup" accessibilityLabel={t("settings.mnemonicLanguage")} style={styles.card}>
+          <Text style={styles.sectionTitle}>{t("settings.mnemonicLanguage")}</Text>
+          <SettingsChoice option={{ title: t("settings.mnemonicLanguageAutomatic"), description: t("settings.mnemonicLanguageAutomaticDescription") }}
+            selected={!settings.mnemonicLanguage} disabled={!isLoaded} lockedForHelp={isHelpMode}
+            onSelect={() => updateSettings({ mnemonicLanguage: null })} />
+          {LANGUAGE_OPTIONS.map(option => <SettingsChoice key={option.value}
+            option={{ title: option.nativeName, description: t("settings.mnemonicLanguageDescription") }}
+            selected={settings.mnemonicLanguage === option.value} disabled={!isLoaded} lockedForHelp={isHelpMode}
+            onSelect={() => updateSettings({ mnemonicLanguage: option.value })} />)}
+        </View>}
       </View>
 
       <View style={styles.section}>

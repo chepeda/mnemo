@@ -4,7 +4,7 @@ import { mockServer } from './testSupport.mjs';
 const dummyKey = 'dummy-test-only';
 
 function start(env) {
-  return mockServer({ env, provider() { throw new Error(dummyKey); } });
+  return mockServer({ env: { AI_ENABLED: "true", ...env }, provider() { throw new Error(dummyKey); } });
 }
 
 for (const [configuredPort, expected] of [[undefined, 3001], ['4321', 4321], ['1', 1], ['65535', 65535]]) {

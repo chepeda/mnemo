@@ -135,7 +135,7 @@ export default function ListDownload({ createSnapshot, disabled }: ListDownloadP
         ongoingExport.current = true;
         setExporting(true);
         const loadFonts = format === "pdf"
-          ? () => import("../../services/export/document/loadPdfFonts.web").then(module => module.loadPdfFonts())
+          ? () => import("../../services/export/document/loadPdfFonts.web").then(module => module.loadPdfFonts(snapshot))
           : undefined;
         downloadExportFile(await exportDocument(snapshot, format, loadFonts));
       } else {

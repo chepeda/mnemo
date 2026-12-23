@@ -70,3 +70,21 @@ services:
       - type: rewrite
         source: /about/research
         destination: /about/research.html
+      - type: rewrite
+        source: /training
+        destination: /training/index.html
+      - type: rewrite
+        source: /training/list-trainer
+        destination: /training/list-trainer.html
+      - type: rewrite
+        source: /training/survival
+        destination: /training/survival.html
+      - type: rewrite
+        source: /training/classic
+        destination: /training/classic.html
+      - type: rewrite
+        source: /training/account-number
+        destination: /training/account-number.html
+      - type: rewrite
+        source: /training/password
+        destination: /training/password.html

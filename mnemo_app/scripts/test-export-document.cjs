@@ -35,7 +35,7 @@ const snapshot = (subtype, entries, overrides = {}) => ({
 
 const templates = {
   compact: ["zeroToHundred", "thousands", "latinUppercase", "latinLowercase",
-    "greekUppercase", "greekLowercase", "hebrew"],
+    "greekUppercase", "greekLowercase", "hebrew", "hiragana", "katakana", "specialCharacters"],
   standard: ["mathematicalSymbols", "physicalSymbols", "chemicalSymbols", "itSymbols"],
   wide: ["bashCommands", "gitBashCommands", "pythonFunctions", "codingSyntax"],
 };
@@ -56,10 +56,21 @@ assert.equal(documentStyles.colors.stripe, "#EDF1F7");
 assert.equal(documentStyles.points.title, 22);
 assert.equal(documentStyles.points.sign, 12);
 
+const punctuation = [...".,:;!?'\"`()[]{}<>+-*/=%&|^~\\_@#$"];
+const kana = ["hiragana", "katakana"].map(subtype => snapshot(subtype,
+  require("../src/data/trainingAlphabets.json")[subtype].map(value =>
+    entry(value, ["Test"], require("../src/data/letterPhonetics.json")[subtype][value].names.en)),
+  { category: "letters" }));
+const special = snapshot("specialCharacters", punctuation.map(value => entry(value)), { category: "letters" });
+const specialModel = createDocumentModel(special);
+assert.deepEqual(specialModel.compactPages.flatMap(page => [...page.left, ...page.right])
+  .map(row => row.learning[0][0].text), punctuation);
+
 const major = {
   ...snapshot(undefined, Array.from({ length: 1000 }, (_, i) => entry(String(i), i === 99 ? ["Puppe"] : []))),
   category: "major", majorLanguage: "de", secondaryLanguage: "en",
 };
+const extendedMajor = { ...major, entries: [...["0000", "000", "00"].map(value => entry(value, ["Zero"])), ...major.entries] };
 const majorModel = createDocumentModel(major);
 assert.equal(majorModel.layout.template, "compact");
 assert.ok(majorModel.compactPages.length > 1);
@@ -157,10 +168,26 @@ async function verifyDocx() {
   assert.ok(xml.includes("  print("));
   assert.match(parts.get("word/footer1.xml"), /PAGE/);
   assert.doesNotMatch(parts.get("word/_rels/document.xml.rels"), /TargetMode="External"/);
+  for (const script of kana) {
+    const xml = readZip((await exportDocument(script)).content).get("word/document.xml");
+    for (const row of script.entries) {
+      assert.ok(xml.includes(row.value));
+      assert.ok(xml.includes(row.displayDescription));
+    }
+  }
+  const extraDoc = readZip((await exportDocument(extendedMajor)).content).get("word/document.xml");
+  assert.deepEqual([...extraDoc.matchAll(/<w:t[^>]*>(\d+)<\/w:t>/g)].map(match => match[1]), extendedMajor.entries.map(item => item.value));
   const majorFile = readZip((await exportDocument(major)).content).get("word/document.xml");
   const positions = [...majorFile.matchAll(/<w:t[^>]*>(\d+)<\/w:t>/g)].map(match => match[1]);
   assert.deepEqual(positions, major.entries.map(item => item.value));
   assert.match(majorFile, /<w:pageBreakBefore/);
+  const specialXml = readZip((await exportDocument(special)).content).get("word/document.xml");
+  assert.match(specialXml, /w:orient="portrait"/);
+  const xmlEscapes = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  const docxSigns = [...specialXml.matchAll(/<w:t[^>]*>([^<]+)<\/w:t>/g)]
+    .map(match => match[1].replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => xmlEscapes[name]))
+    .filter(value => punctuation.includes(value));
+  assert.deepEqual(docxSigns, punctuation);
   const signs = readZip((await exportDocument(chemistry)).content).get("word/document.xml");
   assert.match(signs, /He<\/w:t>/);
   assert.match(signs, /∑<\/w:t>/);
@@ -216,6 +243,8 @@ async function verifyPdf() {
     // test inputs, never a substitute for the shipped Noto bundle.
     const fonts = smokeFaces.map(item => face(packageDir, item));
     const time = performance.now();
+    const extraPdf = Buffer.from(await serializePdf(extendedMajor, fonts)).toString("latin1");
+    assert.deepEqual(extractMarkedText(extraPdf).filter(value => /^\d+$/.test(value)), extendedMajor.entries.map(item => item.value));
     const majorPdf = Buffer.from(await serializePdf(major, fonts)).toString("latin1");
     assert.match(majorPdf, /^%PDF-/);
     assert.match(majorPdf, /%%EOF\s*$/);
@@ -251,6 +280,57 @@ async function verifyPdf() {
     return;
   }
   const fonts = faces.map(item => face(directory, item));
+  for (const font of fonts.filter(face => face.family === "sans" || face.family === "mono")) {
+    const doc = new jsPDF();
+    doc.addFileToVFS(font.filename, font.base64);
+    doc.addFont(font.filename, font.filename, "normal");
+    doc.setFont(font.filename);
+    const metadata = doc.getFont().metadata;
+    assert.ok(pdfFontCovers(pdfCodePoints(punctuation.join("")), metadata.characterToGlyph.bind(metadata)), font.filename);
+  }
+  const bytes = fs.readFileSync(path.join(directory, "NotoSansJP-Variable.ttf"));
+  assert.equal(require("node:crypto").createHash("sha256").update(bytes).digest("hex"),
+    "c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f");
+  assert.equal(bytes.readUInt32BE(0), 0x10000);
+  const tables = Array.from({ length: bytes.readUInt16BE(4) }, (_, i) =>
+    bytes.toString("ascii", 12 + i * 16, 16 + i * 16));
+  for (const tag of ["glyf", "loca", "cmap", "fvar", "gvar"]) assert.ok(tables.includes(tag));
+  assert.match(fs.readFileSync(path.join(directory, "LICENSE-noto-sans-jp.txt"), "utf8"), /SIL Open Font License, Version 1.1/);
+  const jp = face(directory, ["jp", "normal", "NotoSansJP-Variable.ttf"]);
+  const coverage = new Set();
+  for (const font of [jp]) {
+    const doc = new jsPDF();
+    doc.addFileToVFS(font.filename, font.base64);
+    doc.addFont(font.filename, font.filename, "normal");
+    doc.setFont(font.filename);
+    for (const row of kana.flatMap(script => script.entries)) {
+      if (doc.getFont().metadata.characterToGlyph(row.value.codePointAt(0)) > 0) coverage.add(row.value);
+    }
+  }
+  assert.equal(coverage.size, 92);
+  for (const script of kana) {
+    const pdf = Buffer.from(await serializePdf(script, [...fonts, jp])).toString("latin1");
+    const text = extractMarkedText(pdf).join("");
+    for (const row of script.entries) {
+      assert.ok(text.includes(row.value));
+      const hex = row.value.charCodeAt(0).toString(16);
+      assert.ok(pdf.includes("><" + hex + ">"), "Missing ToUnicode mapping for " + row.value);
+    }
+    assert.match(pdf, /\/ToUnicode/);
+    assert.match(pdf, /\/FontFile2/);
+  }
+  const mixed = snapshot("hiragana", kana[0].entries.map(row =>
+    entry(row.value, ["Tokyo 東京 Grüße", "アイウエオ\n" + "あ".repeat(150)])), { category: "letters" });
+  const resultJP = await exportDocument(mixed, "pdf", async () => [...fonts, jp]);
+  const japanesePdf = Buffer.from(resultJP.content).toString("latin1");
+  const content = extractMarkedText(japanesePdf).join("");
+  assert.ok(content.includes("Tokyo 東京 Grüße") && content.includes("アイウエオ"));
+  assert.ok((japanesePdf.match(/\/Type \/Page\b/g) || []).length > 1);
+  console.log("Actual Japanese PDF checks passed for 92 kana and mixed multiline pages.");
+  const specialPdf = Buffer.from(await serializePdf(special, fonts)).toString("latin1");
+  const box = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(specialPdf);
+  assert.ok(box && Number(box[1]) < Number(box[2]));
+  assert.deepEqual(extractMarkedText(specialPdf).filter(text => punctuation.includes(text)), punctuation);
   const result = await exportDocument(hebrew, "pdf", () => Promise.resolve(fonts));
   assert.equal(result.mimeType, "application/pdf");
   assert.match(result.filename, /\.pdf$/);

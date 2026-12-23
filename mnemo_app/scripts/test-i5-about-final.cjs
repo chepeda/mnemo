@@ -54,7 +54,7 @@ check('Alle drei eigenen Informationsrouten sind im Layout eingetragen', () => {
   }
 });
 check('Drawer zeigt Über Mnemo unter Modus 3, nicht als weiteren Lernmodus', () => {
-  const m3=files.drawer.indexOf('title={t("navigation.mode3")}');
+  const m3=files.drawer.indexOf('<TrainingDrawerNode node={trainingDrawerRoot}');
   const about=files.drawer.indexOf('accessibilityLabel={t("navigation.about")}');
   assert(m3 >= 0 && about > m3);
   assert(files.drawer.includes('accessibilityState={{ expanded: aboutExpanded, selected: isAbout }}'));
@@ -151,7 +151,7 @@ check('Projektportrait: Mission und 3 Meilensteine bleiben, Prinzipien/FAQ entfa
 });
 check('Projektstatus unterscheidet nutzbare und geplante Modi', () => {
   assert(files.project.includes('available: true'));
-  assert.equal((files.project.match(/available: false/g)||[]).length,2);
+  assert.equal((files.project.match(/available: false/g)||[]).length,1);
   assert(files.project.includes('item.available ? palette.action : palette.mutedSurface'));
 });
 check('Major-System steht im verfügbaren Meilenstein für Modus 1', () => {

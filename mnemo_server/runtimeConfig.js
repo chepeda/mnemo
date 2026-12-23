@@ -63,7 +63,7 @@ export function readRuntimeConfig(env, largestList) {
   if (env.AI_ENABLED !== undefined && !["true", "false"].includes(env.AI_ENABLED)) {
     invalid("AI_ENABLED", "must be true or false");
   }
-  const aiEnabled = env.AI_ENABLED === undefined ? !production : env.AI_ENABLED === "true";
+  const aiEnabled = env.AI_ENABLED === "true";
   const apiKey = aiEnabled ? env.OPENAI_API_KEY?.trim() : undefined;
   if (aiEnabled && !apiKey) invalid("OPENAI_API_KEY", "is required when AI is enabled");
   const limit = (name, dev, prod, min, max) => integer(env, name, production ? prod : dev, min, max);

@@ -10,7 +10,7 @@ Mnemo is a component-based, cross-platform mnemonic learning application with a 
 
 The frontend is responsible for interaction, application workflows and personal learning data. The backend supplies regular learning list templates and optional AI-assisted mnemonic generation. The Major System uses local catalogue and phonetic data instead of an external generation service.
 
-This is a functional client-server architecture with a separation of responsibilities through components, hooks, contexts, services and utilities. It is not a strict implementation of Clean Architecture, MVC or a microservice architecture. The backend is a single Express application. Training and Dreamscapes are planned modes, not deployed subsystems.
+This is a functional client-server architecture with a separation of responsibilities through components, hooks, contexts, services and utilities. It is not a strict implementation of Clean Architecture, MVC or a microservice architecture. The backend is a single Express application. Mode 3 Training runs entirely on the client. Mode 2 Dreamscapes is planned.
 
 ## 2. System context
 
@@ -184,7 +184,7 @@ Static inspection identifies several areas for additional verification: overlapp
 
 The intended expansion includes additional learning list types, mnemonic categories, interface and mnemonic languages, and dedicated Major default catalogues for each supported language combination. These extensions will involve the list definitions, metadata, navigation, data contracts and local catalogue services; they are not merely new UI labels.
 
-Training and Dreamscapes will require new application workflows and data models. Future user accounts and synchronisation will require explicit decisions concerning identity, persistent storage, migrations, conflict resolution and access control. Production hosting will require security, cost control, operational monitoring and privacy measures. No specific database, authentication provider or cloud platform is selected by this document.
+Training uses local source adapters and isolated session models. Dreamscapes will require their own workflows and data model. Future user accounts and synchronisation will require explicit decisions concerning identity, persistent storage, migrations, conflict resolution and access control. Production hosting will require security, cost control, operational monitoring and privacy measures. No specific database, authentication provider or cloud platform is selected by this document.
 
 A reproducible research version will also require stable workflows and clearly defined data collection appropriate to the study design. Technical reliability is a prerequisite for meaningful empirical evaluation, not evidence of learning effectiveness in itself.
 
@@ -193,3 +193,13 @@ A reproducible research version will also require stable workflows and clearly d
 The source paths above are relative to the intended location `docs/ARCHITECTURE.md`. The main server implementation is [`mnemo_server/index.js`](../mnemo_server/index.js); language instructions are in [`aiLanguage.js`](../mnemo_server/aiLanguage.js). Dependency requirements and resolved versions are recorded in the frontend and backend package definitions and lockfiles.
 
 Detailed [frontend workflows](FRONTEND.md), [API contracts](BACKEND.md), [persistence schemas](DATA_MODEL.md), [phonetic rules](MAJOR_SYSTEM.md), [test procedures](TESTING.md) and [development instructions](DEVELOPMENT.md) belong in the corresponding specialist documentation. This overview deliberately does not duplicate those details.
+
+### Local training boundary
+
+Training source adapters read ordinary and Major lists, apply the existing inheritance rules and copy immutable session entries. Major default catalogues can be projected without seeding storage. A source is independent of the recall engine and future Dreamscape sources can supply equivalent practice entries.
+
+The canonical letter metadata in `mnemo_server/letterPhonetics.json` is projected into the frontend by the offline alphabet generator. The files are checked against each other and the backend inventories. Greek and Hebrew cues use established traditional letter names, including Hebrew final forms. Modern sound approximations are recorded separately. For example, Beta stays in the traditional B group even though modern Greek commonly pronounces it as V. Latin generation follows the character’s Latin initial, while Greek and Hebrew generation use the first letter of the established name in the requested mnemonic language. The curated sound groups guide distractor choice without any runtime provider request.
+
+Server generation and single-letter regeneration add the canonical character, localized name and permitted initial to the existing prompt. Initials are validated with locale-aware case comparison inside the existing bounded batch retry. The mnemonic language preference can follow the interface or explicitly choose German or English for new words. Existing saved associations are unaffected by language changes.
+
+Pure recall and Survival transitions receive events and timestamps from the UI. The Survival UI owns the monotonic deadline, visibility and focus handling and applies the same engine to all three variants. An interrupted memorization round ends without revealing its target. Only explicitly selected summary fields cross the AsyncStorage boundary. Offline alphabets are generated from canonical backend templates by the local `generate-training-alphabets.mjs` script and verified for parity in regression tests. Training has no provider or backend dependency at runtime.

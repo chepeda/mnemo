@@ -1,6 +1,9 @@
+import { canonicalItems } from "../utils/canonicalOrder";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadAllMajorListSymbols } from "./majorListStorage";
-import { findNewNumberMajorCollision, MajorNumberCollisionError } from "../utils/majorNumberCollisions";
+import { supplementalZeros } from "../utils/numericPositions";
+import { majorLocations, findNewNumberMajorCollision, MajorNumberCollisionError } from "../utils/majorNumberCollisions";
+import { specialCharacterOperatorKey } from "../utils/mode1ListHelpers";
 
 import type {
   AssociationItem,
@@ -66,6 +69,9 @@ function migrateSavedList(
                 sharedInheritanceEnabled: undefined,
               }
             : {}),
+          ...(rawList.subtype === "specialCharacters"
+            ? { sharedOperatorKey: specialCharacterOperatorKey(item.value) }
+            : {}),
 
         })
       ),
@@ -129,7 +135,7 @@ function migrateSavedList(
 
 
 export async function
-loadStoredLists():
+loadStoredLists({ persistMigration = true, requireSavedIdentity = false } = {}):
   Promise<SavedList[]> {
 
   const storedData =
@@ -137,7 +143,7 @@ loadStoredLists():
       SAVED_LISTS_KEY
     );
 
-  if (!storedData) {
+  if (storedData == null) {
     return [];
   }
 
@@ -151,23 +157,37 @@ loadStoredLists():
       parsedData
     )
   ) {
-    return [];
+    throw new Error("Invalid saved list storage");
   }
 
+  const records = requireSavedIdentity ? parsedData.filter((record: { id?: unknown } | null) =>
+    (typeof record?.id === "string" && record.id.trim().length > 0) || Number.isSafeInteger(record?.id)
+  ) : parsedData;
+
   const migratedLists =
-    parsedData.map(
+    records.map(
       (rawList: any) =>
         migrateSavedList(
           rawList
         )
     );
 
-  await AsyncStorage.setItem(
-    SAVED_LISTS_KEY,
-    JSON.stringify(
-      migratedLists
-    )
-  );
+  for (const list of migratedLists) {
+    if (list.subtype === "specialCharacters") {
+      list.items = canonicalItems(list.subtype, list.items);
+    }
+    if (list.listType !== "numbers" || list.subtype !== "zeroToHundred") continue;
+    for (const value of supplementalZeros) {
+      if (!list.items.some(item => item.value === value)) {
+        list.items.push({ id: "numbers:zeroToHundred:" + value, value, mnemonics: [] });
+      }
+    }
+    list.items = canonicalItems(list.subtype, list.items);
+  }
+
+  if (persistMigration && !requireSavedIdentity) {
+    await AsyncStorage.setItem(SAVED_LISTS_KEY, JSON.stringify(migratedLists));
+  }
 
   return migratedLists;
 }
@@ -186,7 +206,7 @@ export async function saveStoredLists(
     const before = Array.isArray(parsed) ? parsed.map(migrateSavedList) : [];
     const conflict = findNewNumberMajorCollision(before, lists, mjSymbols);
     if (conflict) {
-      throw new MajorNumberCollisionError(conflict.symbol, conflict.number);
+      throw new MajorNumberCollisionError(conflict.symbol, conflict.number, majorLocations(mjSymbols, conflict.symbol));
     }
   }
   await AsyncStorage.setItem(SAVED_LISTS_KEY, JSON.stringify(lists));

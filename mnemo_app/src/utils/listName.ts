@@ -31,6 +31,12 @@ const AUTOMATIC_NAMES: Record<ListSubtype, Record<AppLanguage, string>> = {
     "de": "Buchstaben · Hebräisch",
     "en": "Letters · Hebrew"
   },
+  hiragana: { de: "Buchstaben · Japanisch · Hiragana", en: "Letters · Japanese · Hiragana" },
+  katakana: { de: "Buchstaben · Japanisch · Katakana", en: "Letters · Japanese · Katakana" },
+  "specialCharacters": {
+    "de": "Sonderzeichen",
+    "en": "Special Characters"
+  },
   "mathematicalSymbols": {
     "de": "Wissenschaft · Mathematik",
     "en": "Science · Mathematics"
@@ -81,6 +87,9 @@ export function getLocalizedListName(
   subtype: ListSubtype,
   language: AppLanguage
 ): string {
+  if (subtype === "specialCharacters" && ["Buchstaben · Sonderzeichen", "Letters · Special Characters"].includes(storedName)) {
+    return AUTOMATIC_NAMES.specialCharacters[language];
+  }
   const names = AUTOMATIC_NAMES[subtype];
   if (!names) return storedName;
   return storedName === names.de || storedName === names.en
@@ -93,6 +102,7 @@ export function localizeKnownAutomaticName(
   name: string,
   language: AppLanguage
 ): string {
+  if (["Buchstaben · Sonderzeichen", "Letters · Special Characters"].includes(name)) return AUTOMATIC_NAMES.specialCharacters[language];
   for (const subtype of Object.keys(AUTOMATIC_NAMES) as ListSubtype[]) {
     const names = AUTOMATIC_NAMES[subtype];
     if (name === names.de || name === names.en) return names[language];

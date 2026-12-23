@@ -1,4 +1,4 @@
-import { useThemedStyles } from "../theme/useThemeStyles";
+import { useThemePalette, useThemedStyles } from "../theme/useThemeStyles";
 import { typography } from "../styles/typography";
 import { useEffect, useRef, useState } from "react";
 import { useMode1DrawerNavigation } from "../context/Mode1DrawerNavigationContext";
@@ -10,6 +10,7 @@ import { useI18n } from "../i18n";
 import { getAutomaticListName } from "../utils/listName";
 
 import {
+  ActivityIndicator,
   ScrollView,
   type ScrollViewInstance,
   Platform,
@@ -38,6 +39,7 @@ export default function HomeScreen() {
   const { t, language } = useI18n();
   const { isHelpMode, selectedHelpId, selectHelp } = useHelp();
   const styles = useThemedStyles(baseStyles);
+  const palette = useThemePalette();
   const { width } = useWindowDimensions();
   const compactNative = Platform.OS !== "web" && width < 600;
   const { active, request, setActiveList, finishRequest } = useMode1DrawerNavigation();
@@ -53,6 +55,8 @@ export default function HomeScreen() {
 
     selectListDestination,
     navigationReady,
+    listState,
+    retryStorage,
 
     items,
     listName,
@@ -149,6 +153,20 @@ export default function HomeScreen() {
     })();
   }, [navigationReady, navigationInProgress, request, selectListDestination, setActiveList, finishRequest]);
 
+  if (listState === "loading" || listState === "error") {
+    return <View style={[styles.safeArea, styles.listStatus]} accessibilityLiveRegion="polite">
+      {listState === "loading" ? <>
+        <ActivityIndicator size="small" color={palette.text} />
+        <Text style={{ color: palette.text }}>{t("mode1.loadingLists")}</Text>
+      </> : <>
+        <Text accessibilityRole="alert" style={styles.error}>{t("training.loadError")}</Text>
+        <Pressable accessibilityRole="button" onPress={retryStorage} style={{ padding: 12 }}>
+          <Text style={{ color: palette.text }}>{t("training.retry")}</Text>
+        </Pressable>
+      </>}
+    </View>;
+  }
+
   return (
     <View style={styles.safeArea}>
       <ScrollView
@@ -218,6 +236,7 @@ export default function HomeScreen() {
               hasEmptyItems={
                 hasEmptyItems()
               }
+              preserveAssigned={selectedListType === "letters" && selectedSubtype !== "specialCharacters"}
               onFillAllPress={
                 handleFillAllPress
               }
@@ -252,7 +271,7 @@ export default function HomeScreen() {
                 : undefined
             }
           >
-            <MnemonicListEditor
+            {listState !== "pending" || items.length > 0 ? <MnemonicListEditor
               items={
                 items
               }
@@ -292,7 +311,7 @@ export default function HomeScreen() {
               onToggleSharedInheritance={
                 toggleSharedInheritance
               }
-            />
+            /> : null}
           </View>
 
           {items.length > 0 && (
@@ -384,6 +403,7 @@ export default function HomeScreen() {
 }
 
 const baseStyles = StyleSheet.create({
+    listStatus: { alignItems: "center", padding: 20, gap: 8 },
     safeArea: {
       flex: 1,
       backgroundColor:

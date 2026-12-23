@@ -52,8 +52,16 @@ export const MODE1_DRAWER_TREE: readonly Mode1DrawerNode[] = [
         ],
       },
       { id: "hebrew", label: "mode1.hebrew", listType: "letters", subtype: "hebrew" },
+      {
+        id: "japanese", label: "mode1.japanese", listType: "letters",
+        children: [
+          { id: "hiragana", label: "mode1.hiragana", listType: "letters", subtype: "hiragana" },
+          { id: "katakana", label: "mode1.katakana", listType: "letters", subtype: "katakana" },
+        ],
+      },
     ],
   },
+  { id: "special-characters", label: "mode1.specialCharacters", listType: "letters", subtype: "specialCharacters" },
   {
     id: "science", label: "mode1.science", listType: "science",
     children: [
@@ -103,6 +111,18 @@ function drawerPathFor(predicate: (node: Mode1DrawerNode) => boolean): string[] 
     return [];
   };
   return search(MODE1_DRAWER_TREE, []);
+}
+
+// Storage identities are independent of the visible drawer hierarchy.
+export function listTypeForSubtype(subtype: ListSubtype): ListType | undefined {
+  function find(nodes: readonly Mode1DrawerNode[]): ListType | undefined {
+    for (const node of nodes) {
+      if (node.subtype && node.subtype === subtype) return node.listType;
+      const child = node.children && find(node.children);
+      if (child) return child;
+    }
+  }
+  return find(MODE1_DRAWER_TREE);
 }
 
 export function drawerPathForSubtype(subtype: ListSubtype): string[] {

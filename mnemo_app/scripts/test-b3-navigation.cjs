@@ -31,7 +31,7 @@ check('Sprachkatalog hat in DE und EN dieselben Schluessel', () => {
   assert.deepEqual(Object.keys(translations.de).sort(), Object.keys(translations.en).sort());
 });
 check('Alle Navigationslabels existieren in beiden Sprachen', () => {
-  const keys = ['modes','mode1','mode2','mode3','settings','comingSoon','openDrawer','closeDrawer'];
+  const keys = ['modes','mode1','mode2','mode3','settings','openDrawer','closeDrawer'];
   for (const key of keys) {
     for (const lang of ['de','en']) {
       assert.ok(translate(lang, `navigation.${key}`));
@@ -41,8 +41,12 @@ check('Alle Navigationslabels existieren in beiden Sprachen', () => {
 check('Korrekte Header-Titel in beiden Sprachen', () => {
   assert.equal(translate('de', 'navigation.settings'), 'Einstellungen');
   assert.equal(translate('en', 'navigation.settings'), 'Settings');
-  assert.equal(translate('de', 'navigation.mode1'), 'Modus 1 · Symbol-Listen');
-  assert.equal(translate('en', 'navigation.mode1'), 'Mode 1 · Symbol Lists');
+  assert.equal(translate('de', 'navigation.mode1'), 'Modus 1 · Listen-Editor');
+  assert.equal(translate('en', 'navigation.mode1'), 'Mode 1 · List Editor');
+  assert.equal(translate('de', 'navigation.mode2'), 'Modus 2 · Dreamscapes');
+  assert.equal(translate('en', 'navigation.mode2'), 'Mode 2 · Dreamscapes');
+  assert.equal(translate('de', 'navigation.mode3'), 'Modus 3 · Training');
+  assert.equal(translate('en', 'navigation.mode3'), 'Mode 3 · Training');
 });
 check('Drawer bezieht die Uebersetzungsfunktion aus dem zentralen Hook', () => {
   assert.match(source, /import\s*\{\s*useI18n\s*\}\s*from/);
@@ -50,7 +54,7 @@ check('Drawer bezieht die Uebersetzungsfunktion aus dem zentralen Hook', () => {
   assert.match(storage, /AppSettingsProvider/);
 });
 check('Alle Menueintraege verwenden Sprachschluessel', () => {
-  for (const key of ['modes','mode1','mode2','mode3','settings','comingSoon']) {
+  for (const key of ['modes','mode1','mode2','mode3','settings']) {
     assert.ok(source.includes(`t("navigation.${key}")`), key);
   }
 });
@@ -67,7 +71,7 @@ check('Oeffnen/Schliessen sind auch barrierefrei uebersetzt', () => {
 });
 check('Modi 2 und 3 bleiben deaktiviert', () => {
   assert.match(source, /title=\{t\("navigation.mode2"\)\}[^>]*disabled/);
-  assert.match(source, /title=\{t\("navigation.mode3"\)\}[^>]*disabled/);
+  assert.match(source, /TrainingDrawerNode node=\{trainingDrawerRoot\}/);
 });
 check('Routen bleiben unveraendert', () => {
   assert.match(source, /navigateTo\("\/"\)/);

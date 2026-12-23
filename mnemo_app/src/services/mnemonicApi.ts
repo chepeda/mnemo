@@ -218,8 +218,11 @@ export async function requestRegeneratedMnemonic(
   value: string,
   existingSymbols: string[],
   enabledCategories: SymbolCategory[],
-  language: AppLanguage
+  language: AppLanguage,
+  subtype?: ListSubtype,
 ): Promise<string> {
-  const data = await postJson("regenerate", { value, existingSymbols: normalizeExclusions(existingSymbols), enabledCategories, language });
+  const data = await postJson("regenerate", { value, existingSymbols: normalizeExclusions(existingSymbols), enabledCategories, language,
+    ...(subtype ? { subtype } : {}),
+  });
   return readSymbol(data.symbol);
 }

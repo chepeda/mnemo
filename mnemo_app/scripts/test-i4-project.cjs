@@ -85,15 +85,15 @@ check('Entfernte Prinzipien werden nicht mehr gerendert', () => {
   assert(!project.includes('about.project.principlesIntro'));
   assert(!project.includes('principleGrid'));
 });
-check('Drei Meilensteine, nur Symbol-Listen als bereits verfügbar', () => {
+check('Drei Meilensteine, Listen-Editor und Training verfügbar', () => {
   const statements = project.match(/\{ id: "(?:lists|dreamscapes|training)"[^\n]*available: (?:true|false) \}/g) || [];
   assert.equal(statements.length, 3);
   assert(statements[0].includes('id: "lists"') && statements[0].includes('available: true'));
-  assert(statements[1].includes('id: "training"') && statements[1].includes('available: false'));
-  assert(statements[2].includes('id: "dreamscapes"') && statements[2].includes('available: false'));
+  assert(statements[1].includes('id: "dreamscapes"') && statements[1].includes('available: false'));
+  assert(statements[2].includes('id: "training"') && statements[2].includes('available: true'));
   for (const [catalog, prefix] of [[de, 'Modus'], [en, 'Mode']]) {
-    assert.equal(catalog.get('about.project.milestoneTrainingTitle'), `${prefix} 2 · Training`);
-    assert.equal(catalog.get('about.project.milestoneDreamscapesTitle'), `${prefix} 3 · Dreamscapes`);
+    assert.equal(catalog.get('about.project.milestoneTrainingTitle'), `${prefix} 3 · Training`);
+    assert.equal(catalog.get('about.project.milestoneDreamscapesTitle'), `${prefix} 2 · Dreamscapes`);
   }
 });
 check('Pläne sind nicht als feste Veröffentlichungstermine ausgewiesen', () => {

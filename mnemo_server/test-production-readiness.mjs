@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 import { createAiProtection } from "./aiProtection.js";
 import { createRateLimiter } from "./httpProtection.js";
 import { readRuntimeConfig } from "./runtimeConfig.js";
@@ -7,11 +8,13 @@ import { mockServer } from "./testSupport.mjs";
 
 const dummyKey = "dummy-e6-key";
 const sensitive = "synthetic-sensitive-input";
-const dev = { OPENAI_API_KEY: dummyKey };
+const dev = { AI_ENABLED: "true", OPENAI_API_KEY: dummyKey };
 const prod = { NODE_ENV: "production" };
 const api = "/api/symbols/";
 const origin = "https://demo.example.test";
 const output = data => ({ output_text: JSON.stringify(data) });
+const render = readFileSync(new URL("../render.yaml", import.meta.url), "utf8");
+assert.match(render, /- key: AI_ENABLED\s+value: "false"/);
 
 function provider(payload, _options, call) {
   const format = payload.text.format.name;
@@ -45,6 +48,7 @@ const regular = start();
 const health = await regular.request("GET", "/api/health").done;
 assert.equal(health.status, 200);
 assert.equal(health.payload.ok, true);
+assert.equal(health.payload.aiEnabled, true);
 assert.equal(health.headers["x-content-type-options"], "nosniff");
 assert.equal(regular.settings.get("x-powered-by"), false);
 for (const subtype of health.payload.supportedLists) {
@@ -55,7 +59,8 @@ for (const subtype of health.payload.supportedLists) {
 assert.equal(regular.calls.length, 0);
 const full = await post(regular, "generate", { mode: "zeroToHundred" });
 assert.equal(full.status, 200);
-assert.equal(full.payload.items.length, 101);
+assert.equal(full.payload.items.length, 104);
+assert.deepEqual(Array.from(full.payload.items.slice(0, 5), item => item.value), ["0000", "000", "00", "0", "1"]);
 assert.equal(full.payload.mode, "zeroToHundred");
 assert.equal(full.payload.subtype, "zeroToHundred");
 assert.equal(regular.calls.length, 6);
@@ -139,11 +144,25 @@ assert.deepEqual(readRuntimeConfig({ ...dev, TRUSTED_PROXIES: "192.0.2.1, 2001:d
 
 const localhost = await regular.request("GET", "/api/health", { headers: { origin: "http://localhost:8081" } }).done;
 assert.equal(localhost.headers["access-control-allow-origin"], "http://localhost:8081");
+const desktopEnv = { ...dev, NODE_ENV: "development", BIND_HOST: "127.0.0.1", PORT: "3001",
+  ALLOWED_ORIGINS: "http://localhost:8081,http://127.0.0.1:8081", TRUSTED_PROXIES: "false" };
+const desktopConfig = readRuntimeConfig(desktopEnv, 101);
+assert.equal(desktopConfig.host, "127.0.0.1");
+assert.equal(desktopConfig.port, 3001);
+assert.equal(desktopConfig.ai.enabled, true);
+const desktop = start(desktopEnv);
+for (const desktopOrigin of desktopConfig.origins) {
+  const result = await post(desktop, "regenerate", { value: "1" }, { headers: { origin: desktopOrigin } });
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["access-control-allow-origin"], desktopOrigin);
+}
+checkError(await post(desktop, "regenerate", { value: "1" }, { headers: { origin } }), 403, "ORIGIN_DENIED");
+assert.equal(desktop.calls.length, 2);
 const lan = start({ ...dev, ALLOWED_ORIGINS: "http://192.168.1.50:8081" });
 assert.equal((await lan.request("GET", "/api/health", { headers: { origin: "http://192.168.1.50:8081" } }).done).status, 200);
 const publicServer = start({ ...prod, ALLOWED_ORIGINS: `${origin},http://[::1]:8081` });
 assert.equal(publicServer.clients.length, 0);
-assert.equal((await publicServer.request("GET", "/api/health").done).status, 200);
+assert.equal((await publicServer.request("GET", "/api/health").done).payload.aiEnabled, false);
 assert.equal((await publicServer.request("GET", "/api/lists/zeroToHundred/template").done).status, 200);
 const preflight = await publicServer.request("OPTIONS", api + "regenerate", { headers: {
   origin, "access-control-request-method": "POST", "access-control-request-headers": "content-type",
@@ -158,6 +177,10 @@ assert.equal(disabled.headers["access-control-allow-origin"], origin);
 checkError(await post(publicServer, "generate", { mode: "zeroToHundred" }), 503, "AI_DISABLED");
 assert.equal(publicServer.calls.length, 0);
 assert.equal(start({ AI_ENABLED: "false" }).clients.length, 0);
+const noOptIn = start({ OPENAI_API_KEY: dummyKey, BIND_HOST: "127.0.0.1" });
+assert.equal(noOptIn.clients.length, 0);
+checkError(await post(noOptIn, "regenerate", { value: "1" }, { headers: { origin: "http://localhost:8081" } }), 503, "AI_DISABLED");
+assert.equal(noOptIn.calls.length, 0);
 const publicAi = start({ ...prod, ...dev, AI_ENABLED: "true" });
 checkError(await post(publicAi, "regenerate", {}), 400, "INVALID_REQUEST");
 checkError(await post(publicAi, "generate", { mode: "zeroToHundred" }), 413, "PAYLOAD_TOO_LARGE");

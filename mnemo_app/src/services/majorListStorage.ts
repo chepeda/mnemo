@@ -31,7 +31,7 @@ export function majorWordKey(word: string): string {
 }
 
 export function isMajorValue(value: string): boolean {
-  return /^(0|[1-9]\d{0,2})$/.test(value) && Number(value) <= 999;
+  return /^(0{1,4}|[1-9]\d{0,2})$/.test(value);
 }
 
 export async function loadMajorList(language: MajorSystemLanguage): Promise<MajorListEntries> {
@@ -63,7 +63,7 @@ export async function loadMajorList(language: MajorSystemLanguage): Promise<Majo
     if (value.kind === "two_word_reserve") {
       const parts = value.parts;
       if ((value.source !== "default" && value.source !== "manual") || !Array.isArray(parts) || parts.length !== 2 ||
-        Number(key) < 100 || !parts.every((part) => part && Number.isInteger(part.value) &&
+        !/^[1-9]\d{2}$/.test(key) || !parts.every((part) => part && Number.isInteger(part.value) &&
           part.value >= 0 && part.value <= 99 && typeof part.symbol === "string" &&
           part.symbol.trim() && (part.wordLanguage === "de" || part.wordLanguage === "en")) ||
         parts[0].value !== Math.floor(Number(key) / 10) ||
@@ -93,8 +93,16 @@ export async function saveMajorList(
  * words already assigned in EITHER language. Other list types are unaffected. */
 export async function loadAllMajorListSymbols(): Promise<Set<string>> {
   const [de, en] = await Promise.all([loadMajorList("de"), loadMajorList("en")]);
-  return new Set([...Object.values(de), ...Object.values(en)]
-    .map((entry) => majorWordKey(entry.symbol)).filter(Boolean));
+  const positions = new Map<string, string[]>();
+  for (const [language, entries] of [["DE", de], ["EN", en]] as const) {
+    for (const entry of Object.values(entries)) {
+      const key = majorWordKey(entry.symbol);
+      const word = entry.wordLanguage?.toUpperCase();
+      const label = word && word !== language ? language + " (" + word + ")" : language;
+      positions.set(key, [...(positions.get(key) ?? []), label + " · " + entry.value]);
+    }
+  }
+  return Object.assign(new Set(positions.keys()), { positions });
 }
 
 export function majorNumberSymbolSet(

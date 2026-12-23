@@ -1,10 +1,28 @@
 import type {
   AssociationItem,
+  ListSubtype,
   SavedList,
 } from "../types/lists";
 import type { InheritanceMode } from "../types/settings";
 import { isSharedInheritanceEnabled } from "./inheritanceMode";
 
+// Exact overlaps only. Math equality and IT assignment are distinct.
+const specialOperatorKeys: Readonly<Record<string, string>> = {
+  "+": "addition",
+  "=": "equals",
+  "<": "less-than",
+  ">": "greater-than",
+  "(": "round-bracket-open",
+  ")": "round-bracket-close",
+  "[": "square-bracket-open",
+  "]": "square-bracket-close",
+  "{": "curly-bracket-open",
+  "}": "curly-bracket-close",
+};
+
+export function specialCharacterOperatorKey(value: string) {
+  return Object.prototype.hasOwnProperty.call(specialOperatorKeys, value) ? specialOperatorKeys[value] : undefined;
+}
 
 export function getSavedMnemonics(
   lists: SavedList[]
@@ -22,9 +40,11 @@ export function getSavedMnemonics(
 export function getSharedOperatorMnemonics(
   sharedOperatorKey: string,
   lists: SavedList[],
-  inheritanceMode: InheritanceMode
+  inheritanceMode: InheritanceMode,
+  includeSpecialCharacters = true,
 ): string[] | null {
   for (const list of lists) {
+    if (!includeSpecialCharacters && list.subtype === "specialCharacters") continue;
     for (const item of list.items) {
       if (
         item.sharedOperatorKey ===
@@ -57,7 +77,8 @@ export function getSharedOperatorMnemonics(
 export function inheritSharedOperatorMnemonics(
   currentItems: AssociationItem[],
   lists: SavedList[],
-  inheritanceMode: InheritanceMode
+  inheritanceMode: InheritanceMode,
+  targetSubtype?: ListSubtype,
 ): AssociationItem[] {
   return currentItems.map(
     (item) => {
@@ -67,11 +88,14 @@ export function inheritSharedOperatorMnemonics(
         return item;
       }
 
+      const hasLocalMnemonic = itemHasMnemonic(item);
+      if (targetSubtype === "specialCharacters" && hasLocalMnemonic) return item;
       const inheritedMnemonics =
         getSharedOperatorMnemonics(
           item.sharedOperatorKey!,
           lists,
-          inheritanceMode
+          inheritanceMode,
+          !hasLocalMnemonic
         );
 
       if (
@@ -105,10 +129,11 @@ export function itemHasMnemonic(
 export function synchronizeSharedOperators(
   lists: SavedList[],
   sourceItems: AssociationItem[],
-  inheritanceMode: InheritanceMode
+  inheritanceMode: InheritanceMode,
+  sourceSubtype?: ListSubtype,
 ): SavedList[] {
   // Der globale Modus sperrt die Synchronisierung vollständig.
-  if (inheritanceMode === "allOff") return lists;
+  if (inheritanceMode === "allOff" || sourceSubtype === "specialCharacters") return lists;
   const mnemonicsBySharedKey =
     new Map<
       string,
@@ -153,7 +178,7 @@ export function synchronizeSharedOperators(
   }
 
   return lists.map(
-    (list) => ({
+    (list) => list.subtype === "specialCharacters" ? list : ({
       ...list,
 
       items:

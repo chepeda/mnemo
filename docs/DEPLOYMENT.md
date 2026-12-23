@@ -158,3 +158,18 @@ Keep `AI_ENABLED=false` for the hosted preview. Any later activation requires pr
 | Provider and whole-request timeouts | `AI_CALL_TIMEOUT_MS=20000`, `AI_REQUEST_TIMEOUT_MS=75000` |
 
 Large full-list requests or exclusion lists can exceed these limits. Use smaller subsets or manual editing. Retries for uniqueness also consume the provider budget. Rate limits and budgets are per process and reset on restarts, including free-tier sleep cycles. Multiple instances do not share counters. Token usage and provider charges vary, so these controls cannot guarantee an absolute monetary cap. CORS controls browser access; direct API callers can omit Origin.
+
+### Training routes on Render
+
+Add these rules to the frontend Static Site under Redirects/Rewrites as type **Rewrite**. Keep existing rules, headers and environment settings.
+
+| Source | Destination |
+|---|---|
+| `/training` | `/training/index.html` |
+| `/training/list-trainer` | `/training/list-trainer.html` |
+| `/training/survival` | `/training/survival.html` |
+| `/training/classic` | `/training/classic.html` |
+| `/training/account-number` | `/training/account-number.html` |
+| `/training/password` | `/training/password.html` |
+
+The Blueprint records these rules. After an authorized deployment, refresh each route directly and run `node scripts/smoke-deployment.mjs hosted <frontend HTTPS origin> <backend HTTPS origin>`. The smoke command reads the same route inventory as the offline verifier.

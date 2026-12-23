@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n";
 import { useAppSettings } from "../context/AppSettingsContext";
+import { loadMode1Template } from "../services/mode1Templates";
 import {
   canChangeIndividualInheritance,
   isSharedInheritanceEnabled,
@@ -37,7 +38,6 @@ import { MajorNumberCollisionError } from "../utils/majorNumberCollisions";
 
 import {
   mnemonicApiErrorKey,
-  requestListTemplate,
 } from "../services/mnemonicApi";
 
 import {
@@ -87,6 +87,9 @@ const LIST_SUBTYPES_BY_TYPE:
       "greekUppercase",
       "greekLowercase",
       "hebrew",
+      "hiragana",
+      "katakana",
+      "specialCharacters",
     ],
 
     science: [
@@ -112,6 +115,7 @@ export function useMode1Controller(initialSelection?: {
   const { settings, isLoaded: settingsLoaded } = useAppSettings();
   const inheritanceMode = settings.inheritanceMode;
   const language = settings.language;
+  const mnemonicLanguage = settings.mnemonicLanguage ?? language;
   const activeGenerationRef =
     useRef<{
       listType: ListType;
@@ -325,10 +329,11 @@ export function useMode1Controller(initialSelection?: {
       SavedList | null
     >(null);
 
-    const [
-    savedListsLoaded,
-    setSavedListsLoaded,
-    ] = useState(false);
+  const [storageState, setStorageState] = useState<"loading" | "ready" | "error">("loading");
+  const savedListsLoaded = storageState === "ready";
+  const storageRead = useRef<Promise<SavedList[]> | null>(null);
+  const [initializing, setInitializing] = useState(true);
+  const [templatePending, setTemplatePending] = useState(false);
 
     function getITSectionForSubtype(
       subtype: ListSubtype
@@ -405,9 +410,15 @@ export function useMode1Controller(initialSelection?: {
     }
 
     if (savedList) {
+      setInitializing(false);
+      setTemplatePending(false);
       setItems(
-        prepareSavedListItemsForEditing(
-          savedList
+        inheritSharedOperatorMnemonics(
+          prepareSavedListItemsForEditing(savedList),
+          savedLists.filter(list => list.id !== savedList.id &&
+            (subtype === "specialCharacters" || list.subtype === "specialCharacters")),
+          inheritanceMode,
+          subtype,
         )
       );
 
@@ -473,12 +484,13 @@ export function useMode1Controller(initialSelection?: {
     )
   );
 
+  setTemplatePending(true);
   const requestId =
     ++templateRequestIdRef.current;
 
   try {
       const templateData =
-        await requestListTemplate(
+        await loadMode1Template(
           subtype
         );
 
@@ -550,7 +562,8 @@ export function useMode1Controller(initialSelection?: {
         inheritSharedOperatorMnemonics(
             templateItems,
             savedLists,
-            inheritanceMode
+            inheritanceMode,
+            subtype
         );
 
       setItems(
@@ -589,6 +602,11 @@ export function useMode1Controller(initialSelection?: {
       setError(
         t(mnemonicApiErrorKey(err) ?? "mode1.error.emptyTemplate")
       );
+    } finally {
+      if (requestId === templateRequestIdRef.current) {
+        setTemplatePending(false);
+        setInitializing(false);
+      }
     }
   }
 
@@ -727,6 +745,10 @@ export function useMode1Controller(initialSelection?: {
 
 
   function handleFillAllPress() {
+    if (selectedListType === "letters" && selectedSubtype !== "specialCharacters" && hasAssignedMnemonics()) {
+      void generateList("remaining");
+      return;
+    }
     if (
       hasAssignedMnemonics()
     ) {
@@ -751,7 +773,7 @@ export function useMode1Controller(initialSelection?: {
     const targetItems =
       getGenerationTargetItems(
         items,
-        fillMode
+        selectedListType === "letters" && selectedSubtype !== "specialCharacters" ? "remaining" : fillMode
       );
 
     if (
@@ -801,7 +823,7 @@ export function useMode1Controller(initialSelection?: {
             items,
           enabledCategories:
             generationCategories,
-          language,
+          language: mnemonicLanguage,
           symbolHistory,
           savedLists,
         });
@@ -810,7 +832,8 @@ export function useMode1Controller(initialSelection?: {
         inheritSharedOperatorMnemonics(
           generatedItems,
           savedLists,
-          inheritanceMode
+          inheritanceMode,
+          selectedSubtype
         );
 
       const pairedItems =
@@ -825,7 +848,7 @@ export function useMode1Controller(initialSelection?: {
           enabledCategories:
             generationCategories,
           inheritanceMode,
-          language,
+          language: mnemonicLanguage,
         });
 
       const completedPairItems =
@@ -843,7 +866,7 @@ export function useMode1Controller(initialSelection?: {
 
               enabledCategories:
                 generationCategories,
-              language,
+              language: mnemonicLanguage,
             })
           : pairedItems;
 
@@ -869,6 +892,7 @@ export function useMode1Controller(initialSelection?: {
         // gewählten anderen Listentyps
         // ungültig machen.
         templateRequestIdRef.current += 1;
+        setTemplatePending(false);
 
         setSelectedListType(
           completedGeneration.listType
@@ -1285,7 +1309,7 @@ export function useMode1Controller(initialSelection?: {
           savedLists,
 
           enabledCategories,
-          language,
+          language: mnemonicLanguage,
         });
 
       changeMnemonic(
@@ -1370,6 +1394,7 @@ export function useMode1Controller(initialSelection?: {
       const newSymbol =
         await generateRegeneratedMnemonicForItem({
           selectedListType,
+          selectedSubtype,
           item,
 
           currentItems:
@@ -1380,7 +1405,7 @@ export function useMode1Controller(initialSelection?: {
           savedLists,
 
           enabledCategories,
-          language,
+          language: mnemonicLanguage,
         });
 
       setSymbolHistory(
@@ -1530,7 +1555,7 @@ export function useMode1Controller(initialSelection?: {
       // Display the reason: a newly created number/MJ duplicate may be
       // rejected by the storage guard instead of being silently lost.
       setError(err instanceof MajorNumberCollisionError
-        ? t("mode1.conflictMajor", { mnemonic: err.symbol })
+        ? t("mode1.conflictMajor", { mnemonic: err.symbol }) + (err.positions.length ? "\n" + t("mode1.majorPositions", { positions: err.positions.join(", ") }) : "")
         : err instanceof Error ? err.message : "Autosave failed.");
       return false;
     }
@@ -1881,29 +1906,23 @@ export function useMode1Controller(initialSelection?: {
     );
   }
 
-    async function loadSavedLists() {
-    try {
-        const storedLists =
-        await loadStoredLists();
-
-        setSavedLists(
-        storedLists
-        );
-    } catch (err) {
-        console.error(
-        "Gespeicherte Listen konnten nicht geladen werden:",
-        err
-        );
-    } finally {
-        setSavedListsLoaded(
-        true
-        );
-    }
-    }
-
   useEffect(() => {
-    void loadSavedLists();
-  }, []);
+    if (storageState !== "loading") return;
+    let active = true;
+    // Strict Mode can replay this effect while the same read is pending.
+    storageRead.current ??= loadStoredLists();
+    void storageRead.current.then(lists => {
+      if (!active) return;
+      storageRead.current = null;
+      setSavedLists(lists);
+      setStorageState("ready");
+    }, () => {
+      if (!active) return;
+      storageRead.current = null;
+      setStorageState("error");
+    });
+    return () => { active = false; };
+  }, [storageState]);
 
   useEffect(() => {
     if (
@@ -2168,6 +2187,9 @@ export function useMode1Controller(initialSelection?: {
     selectListType,
     selectSubtype,
     selectListDestination,
+    listState: storageState === "error" ? "error" : initializing ? "loading"
+      : templatePending || error ? "pending" : items.length ? "ready" : "empty",
+    retryStorage: () => setStorageState("loading"),
     navigationReady: savedListsLoaded && settingsLoaded,
 
     handleSelectIT,

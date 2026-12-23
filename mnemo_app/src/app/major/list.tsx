@@ -1,3 +1,4 @@
+import { majorPositions, supplementalZeros } from "../../utils/numericPositions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
@@ -30,15 +31,16 @@ type Translate = ReturnType<typeof useI18n>["t"];
 const BLOCKS = Array.from({ length: 10 }, (_, i) => i * 100);
 
 function MajorRow({
-  value, entry, conflict, invalid, busy, draft, onEdit, onBlur, t, palette,
+  value, entry, conflict, locations, invalid, busy, draft, onEdit, onBlur, t, palette,
 }: {
-  value: number;
+  value: string;
   entry?: MajorListEntry;
   conflict: boolean;
+  locations: string[];
   invalid: boolean;
   busy: boolean;
   draft?: string;
-  onEdit: (value: number, word: string) => void;
+  onEdit: (value: string, word: string) => void;
   onBlur: () => void;
   t: Translate;
   palette: Theme;
@@ -79,6 +81,7 @@ function MajorRow({
         {(conflict || invalid) && (
           <Text style={[styles.inlineError, { color: palette.danger }]}>
             {t(conflict ? "major.listConflict" : "major.listInvalid")}
+            {locations.length > 0 && "\n" + t("mode1.majorPositions", { positions: locations.join(", ") })}
           </Text>
         )}
       </View>
@@ -168,7 +171,8 @@ export default function MajorListScreen() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const values = useMemo(() => Array.from({ length: 100 }, (_, i) => block + i), [block]);
+  const values = useMemo(() => majorPositions.slice(block === 0 ? 0 : block + supplementalZeros.length,
+    block + 100 + supplementalZeros.length), [block]);
   const populated = Object.keys(entries).length;
   const populatedInBlock = values.filter((n) => Boolean(entries[String(n)])).length;
   const draftsInBlock = values.some((n) => drafts[String(n)] !== undefined);
@@ -228,12 +232,12 @@ export default function MajorListScreen() {
     }
   }
 
-  const manualEntry = useCallback((word: string, value: number, assignment: MajorAssignmentProfile) =>
+  const manualEntry = useCallback((word: string, value: string, assignment: MajorAssignmentProfile) =>
     buildManualMajorEntry(word, value, language, assignment,
       secondaryLanguage, secondaryProfile),
   [language, secondaryLanguage, secondaryProfile]);
 
-  const editWord = (value: number, word: string) => {
+  const editWord = (value: string, word: string) => {
     lastAttempt.current = "";
     setDrafts((prev) => ({ ...prev, [String(value)]: word }));
     setNotice("");
@@ -250,7 +254,7 @@ export default function MajorListScreen() {
     const usable = keys.filter((key) => {
       const symbol = snapshot[key].trim();
       if (!symbol) return true;
-      const proposed = manualEntry(symbol, Number(key), profile);
+      const proposed = manualEntry(symbol, key, profile);
       return proposed !== null &&
         !majorSymbolConflict(proposed.symbol, key, entries, numberSymbols) &&
         !keys.some((other) => other !== key &&
@@ -263,7 +267,7 @@ export default function MajorListScreen() {
       for (const key of usable) {
         const symbol = snapshot[key].trim();
         if (!symbol) { delete next[key]; continue; }
-        const proposed = manualEntry(symbol, Number(key), assignment);
+        const proposed = manualEntry(symbol, key, assignment);
         if (!proposed) throw new Error(t("major.listInvalid"));
         if (majorSymbolConflict(proposed.symbol, key, next, occupied)) {
           throw new Error(t("major.listDuplicate"));
@@ -312,7 +316,7 @@ export default function MajorListScreen() {
       const blocked = new Set(occupied);
       for (const entry of Object.values(englishEntries)) blocked.add(majorWordKey(entry.symbol));
       const remaining = Object.fromEntries(Object.entries(stored).filter(([key]) =>
-        Number(key) < chosenBlock || Number(key) >= chosenBlock + 100));
+        supplementalZeros.includes(key) || Number(key) < chosenBlock || Number(key) >= chosenBlock + 100));
       const restored = planMajorDefaultImport({
         start: chosenBlock, current: remaining, blockedWords: blocked, allowEnglish,
         deAssignmentRevision: assignment.revision,
@@ -359,7 +363,7 @@ export default function MajorListScreen() {
         <Text style={[styles.intro, { color: palette.danger }]}>{t("major.catalogCustomAssignment")}</Text>
       )}
       {profile && <Text style={[styles.intro, { color: palette.textMuted }]}>
-        {t("major.listSummary", { count: populated })}
+        {t("major.listSummary", { total: majorPositions.length, count: populated })}
       </Text>}
       <View style={styles.blocks}>
         {BLOCKS.map((start) => (
@@ -377,10 +381,10 @@ export default function MajorListScreen() {
       </View>
       <View style={styles.countsRow}>
         <Text style={[styles.countsText, { color: palette.text }]}>
-          {t("major.listBlockCount", { count: populatedInBlock })}
+          {t("major.listBlockCount", { total: values.length, count: populatedInBlock })}
         </Text>
         <Text style={[styles.countsText, { color: palette.textMuted }]}>
-          {t("major.listTotalCount", { count: populated })}
+          {t("major.listTotalCount", { total: majorPositions.length, count: populated })}
         </Text>
       </View>
       {language === "de" && (
@@ -446,7 +450,7 @@ export default function MajorListScreen() {
         // Recheck saved manual choices as well as drafts, so a warning remains
         // visible after autosave, reloading, or changing the sound assignment.
         const checkManual = drafts[key] !== undefined || existing?.source === "manual";
-        const invalidManual = checkManual && Boolean(candidate.trim()) &&
+        const invalidManual = checkManual && !supplementalZeros.includes(key) && Boolean(candidate.trim()) &&
           !assessManualMajorEntry(candidate, item, language, profile,
             secondaryLanguage, secondaryProfile)?.soundMatches;
         const conflict = Boolean(candidate.trim()) && (
@@ -454,8 +458,12 @@ export default function MajorListScreen() {
           Object.entries(drafts).some(([other, word]) =>
             other !== key && majorWordKey(word) === majorWordKey(candidate))
         );
+        const locations = conflict ? [...new Set([...Object.keys(entries), ...Object.keys(drafts)])]
+          .filter(other => other !== key && [entries[other]?.symbol, drafts[other]].some(word =>
+            word && majorWordKey(word) === majorWordKey(candidate)))
+          .map(other => language.toUpperCase() + " · " + other) : [];
         return (
-          <MajorRow
+          <MajorRow locations={locations}
             value={item} entry={existing} conflict={conflict}
             invalid={Boolean((drafts[key] === undefined && catalogStale) || invalidManual)} busy={busy}
             draft={drafts[key]} onEdit={editWord} onBlur={flushOnBlur}

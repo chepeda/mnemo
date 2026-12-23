@@ -97,6 +97,21 @@ check('Englische Fehlermeldung innerhalb derselben Liste', () => {
   assert.match(msg,/already used/);
   assert.match(msg,/this list/);
 });
+check('Matching brackets can share a symbol while other duplicates still conflict', () => {
+  for (const [open, close] of ["()", "[]", "{}", "<>"]) {
+    const first = { id: 'open', value: open, mnemonics: ['Iglu'] };
+    const second = { id: 'close', value: close, mnemonics: [' iglu '] };
+    const unrelated = { id: 'other', value: '+', mnemonics: ['Iglu'] };
+    const saved = { id: 'saved', name: 'Other', items: [first] };
+    assert.equal(validation.getMnemonicConflict(second, 0, 'Iglu', [first, second], [], null), null);
+    assert.equal(validation.getMnemonicConflict(second, 0, 'Iglu', [second], [saved], null), null);
+    assert.equal(validation.validateMnemonics([first, second], [], null), null);
+    assert.equal(validation.validateMnemonics([second], [saved], null), null);
+    assert.ok(validation.getMnemonicConflict(second, 0, 'Iglu', [first, second, unrelated], [], null));
+    assert.ok(validation.validateMnemonics([first, second, unrelated], [], null));
+    assert.ok(validation.validateMnemonics([first, second, { ...second, id: 'duplicate' }], [], null));
+  }
+});
 check('Deutsch bleibt Standard fuer bestehenden Code', () => {
   const a={id:'1',value:'+',mnemonics:['Wolf']};
   const b={id:'2',value:'-',mnemonics:['Wolf']};

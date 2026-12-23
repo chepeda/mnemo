@@ -26,6 +26,7 @@ type Props = {
 
   hasEmptyItems:
     boolean;
+  preserveAssigned?: boolean;
 
   onFillAllPress:
     () => void;
@@ -46,6 +47,7 @@ ListGenerationControls({
   fillLoadingMode,
   hasAssignedMnemonics,
   hasEmptyItems,
+  preserveAssigned,
   onFillAllPress,
   onFillRemainingPress,
   onCancelGeneration,
@@ -61,6 +63,7 @@ ListGenerationControls({
   const styles = useThemedStyles(baseStyles);
   const { width } = useWindowDimensions();
   const compactNative = Platform.OS !== "web" && width < 600;
+  const fillAllDisabled = (loading && fillLoadingMode !== "all") || Boolean(preserveAssigned && hasAssignedMnemonics);
   return (
     <View
       style={[styles.generateButtonRow, compactNative && styles.nativeGenerateButtonRow]}
@@ -71,16 +74,9 @@ ListGenerationControls({
           styles.generateButton,
           compactNative && styles.nativeButton,
 
-          loading &&
-            fillLoadingMode !==
-              "all" &&
-            styles.disabled,
+          fillAllDisabled && styles.disabled,
         ]}
-        disabled={isHelpMode || (
-          loading &&
-          fillLoadingMode !==
-            "all"
-        )}
+        disabled={isHelpMode || fillAllDisabled}
         onPress={
           loading &&
           fillLoadingMode ===
@@ -115,7 +111,7 @@ ListGenerationControls({
               styles.generateText
             }
           >
-            {hasAssignedMnemonics
+            {hasAssignedMnemonics && !preserveAssigned
               ? t("mode1.regenerateList")
               : t("mode1.generateList")}
           </Text>

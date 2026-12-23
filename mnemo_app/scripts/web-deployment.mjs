@@ -9,6 +9,12 @@ export const staticPages = {
   "/about/method": "about/method.html",
   "/about/project": "about/project.html",
   "/about/research": "about/research.html",
+  "/training": "training/index.html",
+  "/training/list-trainer": "training/list-trainer.html",
+  "/training/survival": "training/survival.html",
+  "/training/classic": "training/classic.html",
+  "/training/account-number": "training/account-number.html",
+  "/training/password": "training/password.html",
 };
 
 export function deploymentOrigin(raw, mode, name = "EXPO_PUBLIC_API_URL") {

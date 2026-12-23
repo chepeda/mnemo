@@ -55,6 +55,17 @@ async function main() {
       assert.ifError(result.error);
       return result;
     }
+    const fonts = path.join(fixture, "assets/document-fonts");
+    mkdirSync(fonts, { recursive: true });
+    const font = "NotoSansJP-Variable";
+    const hash = require("node:crypto").createHash("md5").update("fixture").digest("hex");
+    writeFileSync(path.join(fonts, font + ".ttf"), "fixture");
+    write("assets/assets/document-fonts/" + font + "." + hash + ".ttf");
+    for (const notice of ["FONT-ATTRIBUTION.txt", "LICENSE-noto-sans-jp.txt"]) {
+      writeFileSync(path.join(fonts, notice), "fixture");
+      if (notice.startsWith("LICENSE")) assert.match(verify().stderr, /Missing bundled document font notice/);
+      write("assets/assets/document-fonts/" + notice);
+    }
     const valid = verify();
     assert.equal(valid.status, 0, valid.stderr);
     for (const forbidden of ["node_modules/pkg/font.ttf", "assets/node_modules/pkg/package.json",

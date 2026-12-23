@@ -63,3 +63,19 @@ NotoSansMath-Regular.ttf
   Embedded manufacturer: Monotype Imaging Inc., Delve Fonts LLC
   Embedded vendor URL: http://www.google.com/get/noto/
   Embedded copyright: Copyright 2022 Google LLC. All Rights Reserved.
+
+NotoSansJP-Variable.ttf
+Family: Noto Sans JP (embedded default family Noto Sans JP Thin)
+Version: Version 2.004-H2;hotconv 1.0.118;makeotfexe 2.5.65603
+Manufacturer: Adobe
+Embedded vendor URL: http://www.adobe.com/type/
+Copyright: (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+License: SIL Open Font License 1.1 (LICENSE-noto-sans-jp.txt, original OFL.txt)
+Source: owner-supplied NotoSansJP[wght].ttf
+Recorded download host: https://github.com/
+Exact original download URL, upstream release and commit are unverified.
+Original and bundled SHA-256: C2F3B4D463500A2DDCD3849CDED1FCEEB9FD6D1C32E6CBECD568453BA50FC68F
+Size: 9589900 bytes
+Only the asset filename changed. No conversion, font renaming or subsetting
+of the distributed font. jsPDF embeds glyph subsets in generated documents
+using the default outlines of the variable TrueType face (wght 100).

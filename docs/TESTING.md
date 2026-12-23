@@ -315,4 +315,30 @@ The inventory and runner above describe the source at v1.0.1. Update this docume
 
 From `mnemo_app/`, run `npm test` or run `node scripts/test-export-document.cjs` and `node scripts/test-export-integration.cjs` for focused checks. The document script inspects actual Word ZIP/XML and, with jsPDF and the existing app fonts, generates a Latin PDF fixture to check embedded text, 1,000-position order and oversized-row continuation. It reports the Noto PDF checks as blocked when their files are missing. The native integration test uses file-system and sharing mocks.
 
-Owner acceptance remains open. Check both editors on desktop and mobile web, open the Word files in the intended editor, and test the Android and iOS share sheets on devices. The offline build now verifies all five supplied Noto fonts, the four original notices and the supplementary attribution. Actual Noto PDFs were checked for all built-in list types in both interface languages. Inspect visual glyph placement, mixed Hebrew direction, reader extraction order and wrapping in the intended PDF reader. A static export establishes bundling and prerendering only. [Document and asset details](DATA_MODEL.md#12-list-export-and-exchange)
+Owner acceptance remains open. Check both editors on desktop and mobile web, open the Word files in the intended editor, and test the Android and iOS share sheets on devices. The offline build now verifies all six supplied Noto fonts, the five original notices and the supplementary attribution. Actual Noto PDFs were checked for all built-in list types in both interface languages. Inspect visual glyph placement, mixed Hebrew direction, reader extraction order and wrapping in the intended PDF reader. A static export establishes bundling and prerendering only. [Document and asset details](DATA_MODEL.md#12-list-export-and-exchange)
+
+The Phase I1–I2 regressions cover localized mode numbering and drawer destinations, all 32 ASCII punctuation values through template and mocked generation, saved-list round trips, and all five export formats. Document tests check portrait layout and the actual bundled font glyph maps.
+
+### Phase I3–I10 verification
+
+`test-training-engines.cjs` exercises offline canonical template parity, inherited and Major sources, immutable snapshots, recall scopes and repetition, deterministic synthetic sequences, strict comparison, deadline and interruption transitions, tutorial persistence, bounded history and sensitive-field exclusion. Navigation and tutorial-only color checks inspect source wiring. The static verifier requires all six Training pages and validates bundled references and Phase H font notices. The hosted smoke command includes the same route inventory.
+
+Owner acceptance covers real desktop and mobile web, Android and iOS, all four themes, both interface languages, larger text sizes, keyboard recall, focus and background interruption, and browser refresh on each deployed Training route. Bundle generation and static checks do not substitute for these tests.
+
+The gameplay hotfix regressions cover current saved-list identity and refresh, same-list four-option questions, direct comparison, local per-mode preferences, timing validation and progression, immutable run timing, best versions and training drawer ancestry. Source checks verify navigation and input wiring. Practical browser and device checks are still required for focus, exit confirmation, keyboard behavior, responsive headers, and settings persistence after restarting the app.
+
+Hotfix 06 extends the training suite with canonical source ordering, persisted multi-selection, combined scope, independent Numbers preferences, phonetic choices and ambiguity, and literal punctuation recall. The Special Characters suite exercises the offline template, exact cross-list inheritance, manual overrides, saving and export. API tests mock German and English phonetic generation, regeneration, invalid subtype/value combinations and the bounded retry. The alphabet and phonetic projections are compared strictly after CRLF normalization.
+
+Hotfix 02 regressions cover immediate scoring, hidden missed answers, stable retry options, keyboard command handling, early recall and timer races, exit cancellation, and shared drawer styling. Device and browser acceptance still covers real focus, keyboard and IME behavior and native safe areas.
+
+## Phase I Hotfix 10
+
+Run `npm test` and `npx --no-install tsc --noEmit` from mnemo_app. Coverage includes both full kana inventories and readings, mocked generation, offline round trips, combined sources, literal punctuation migration, zero keys, shared cues, retry and confirmation guards, measured rounds and legacy history. Export tests inspect DOCX XML, text formats and actual PDF glyph support.
+
+Owner checks remain open. On desktop web, Android and iOS, reopen existing data offline and edit both scripts. Check IME composition, held Enter, rapid clicks, Tab, Escape, screen reader focus and native dismissal. Try all three Survival modes with early recall, interruption, correction, a hint and confirmed failure. Check bests, final comparison and timing in both languages and four themes at narrow widths. Inspect exports in readers with Japanese fonts and check localized PDF rejection of unsupported characters. Verify direct Training links and refresh on the deployed site.
+
+## Phase I Hotfix 11
+
+The startup harness runs the controller with delayed storage, settings and template responses. It covers errors, retry, populated and empty results and switching Japanese lists. The React Native Web development validator checks text direction properties. Verify cold reloads, manual folder collapse, focus outlines, Hebrew and kana layout in a real development browser and on devices. Capture the full component stack if the direction warning recurs.
+
+Document tests check the supplied Japanese binary checksum and TrueType tables, all 92 kana glyphs and Unicode mappings, mixed German, English and Japanese, multiple answers, wrapped lines and page breaks. The web verifier checks hashed assets and original notices. Inspect the default Thin outlines, printing and text selection in the intended readers.

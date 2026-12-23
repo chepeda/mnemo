@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import * as language from "./aiLanguage.js";
+import * as phonetics from "./letterPhonetics.js";
 import * as apiErrors from "./apiErrors.js";
 import * as runtimeConfig from "./runtimeConfig.js";
 import * as requestValidation from "./requestValidation.js";
@@ -42,7 +43,7 @@ export function mockServer({ env, OpenAI, logger, provider } = {}) {
     return res.status(204).end();
   };
   const run = () => runInNewContext(source, {
-    ...language, ...apiErrors, ...runtimeConfig, ...requestValidation, ...aiProtection,
+    ...language, ...phonetics, ...apiErrors, ...runtimeConfig, ...requestValidation, ...aiProtection,
     ...httpProtection, express, cors, dotenv: { config() {} },
     OpenAI: OpenAI ?? class {
       constructor(options) { clients.push(options); }
@@ -52,7 +53,7 @@ export function mockServer({ env, OpenAI, logger, provider } = {}) {
         return provider(payload, options, calls.length);
       }};
     },
-    process: { env: env ?? { OPENAI_API_KEY: "dummy-test-only" }, once() {} }, console: log,
+    process: { env: env ?? { AI_ENABLED: "true", OPENAI_API_KEY: "dummy-test-only" }, once() {} }, console: log,
   }, { filename: "mnemo_server/index.js" });
 
   function request(method, path, { body, raw, headers, ip = "192.0.2.1" } = {}) {

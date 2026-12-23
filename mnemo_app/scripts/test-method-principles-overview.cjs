@@ -46,9 +46,9 @@ test('Der Grundlagenabschnitt vermeidet eine Eins-zu-eins-Zuordnung',()=>{
   assert.match(copy.de.get('about.method.guideFoundation'),/überschneiden sich diese Techniken/);
   assert.match(copy.en.get('about.method.guideFoundation'),/these techniques overlap/);
 });
-test('Modus 3 baut ausdrücklich auf Modus 1 auf',()=>{
-  assert.match(copy.de.get('about.method.guideMode3Contrast'),/bauen darauf auf/);
-  assert.match(copy.en.get('about.method.guideMode3Contrast'),/build on them/);
+test('Modus 2 baut ausdrücklich auf Modus 1 auf',()=>{
+  assert.match(copy.de.get('about.method.guideMode2Contrast'),/bauen darauf auf/);
+  assert.match(copy.en.get('about.method.guideMode2Contrast'),/build on them/);
 });
 test('Die drei Prinzipien sind mit kurzen DE- und EN-Beschreibungen versehen',()=>{
   for(const lang of ['de','en']) for(const key of ['guideEncodeDesc','guideConnectDesc','guideRecallDesc']) {

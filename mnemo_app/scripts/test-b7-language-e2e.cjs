@@ -60,7 +60,7 @@ function mockServer(startMockServer) {
   }
   const server = startMockServer({
     OpenAI: FakeOpenAI,
-    env: { OPENAI_API_KEY: 'dummy-test-only' },
+    env: { AI_ENABLED: 'true', OPENAI_API_KEY: 'dummy-test-only' },
   });
   server.run();
   async function post(url, body) {

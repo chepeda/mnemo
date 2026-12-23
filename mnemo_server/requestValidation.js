@@ -35,7 +35,7 @@ const routeFields = {
   generate: ["subtype", "mode", "values", "excludedSymbols"],
   "generate-pair": ["openingValue", "closingValue", "existingSymbols"],
   "generate-pair-partner": ["fixedSymbol", "missingValue", "existingSymbols"],
-  regenerate: ["value", "existingSymbols"],
+  regenerate: ["value", "existingSymbols", "subtype"],
 };
 export const generationRoutes = Object.keys(routeFields);
 
@@ -78,9 +78,16 @@ export function validateGeneration(body, route, definitions, categories, limits)
   }
 
   for (const field of fields) {
-    if (field === symbolField) continue;
+    if (field === symbolField || field === "subtype") continue;
     const isSymbol = field === "fixedSymbol";
     result[field] = checkedString(body[field], field, isSymbol ? limits.symbolLength : limits.valueLength, !isSymbol);
+  }
+  if (route === "regenerate" && Object.hasOwn(body, "subtype")) {
+    const subtype = validateSubtype(body.subtype, definitions);
+    if (!definitions[subtype].values.some(value => String(value) === result.value)) {
+      invalid("Unsupported learning value for this list.");
+    }
+    result.subtype = subtype;
   }
   if (route === "generate-pair" && result.openingValue.trim() === result.closingValue.trim()) {
     invalid("A pair requires distinct learning values.");

@@ -20,13 +20,21 @@ function choose(word: string, value: number, choices: AssignmentChoice[]) {
  * A mismatch is a warning, not a reason to discard the user's own symbol. */
 export function assessManualMajorEntry(
   symbol: string,
-  value: number,
+  value: number | string,
   primaryLanguage: MajorSystemLanguage,
   primary: MajorAssignmentProfile,
   secondaryLanguage: MajorSystemLanguage | null,
   secondary: MajorAssignmentProfile | null,
 ): { entry: MajorListEntry; soundMatches: boolean } | null {
   const raw = symbol.trim();
+  if (typeof value === "string") {
+    if (/^0{2,4}$/.test(value) && raw) {
+      return { soundMatches: false, entry: { value, symbol: raw, kind: "single", source: "manual",
+        wordLanguage: primaryLanguage, assignmentRevision: primary.revision, reviewed: true } };
+    }
+    if (!/^(0|[1-9]\d{0,2})$/.test(value)) return null;
+    value = Number(value);
+  }
   if (!raw || !Number.isInteger(value) || value < 0 || value > 999) return null;
   const choices: AssignmentChoice[] = [{ language: primaryLanguage, profile: primary }];
   if (secondaryLanguage && secondaryLanguage !== primaryLanguage && secondary) {

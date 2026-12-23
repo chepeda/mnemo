@@ -1,3 +1,5 @@
+import { canonicalItems } from "../../utils/canonicalOrder";
+import { majorPositions } from "../../utils/numericPositions";
 import type { ExportSnapshot, MajorExportEntry } from "../../types/export";
 import type { AssociationItem, ListSubtype, ListType, SavedList } from "../../types/lists";
 import type { AppLanguage, InheritanceMode, MajorSystemLanguage } from "../../types/settings";
@@ -32,7 +34,7 @@ export function createSymbolExportSnapshot({
     ...exchange, name, category, subtype, interfaceLanguage, inheritanceMode,
     displayName: getLocalizedListName(name, subtype, interfaceLanguage),
     ...(savedList && { savedList: { id: savedList.id, createdAt: savedList.createdAt } }),
-    entries: items.map(item => omitUndefined({
+    entries: canonicalItems(subtype, items).map(item => omitUndefined({
       id: item.id,
       value: item.value,
       meaning: item.meaning,
@@ -61,8 +63,7 @@ export function createMajorExportSnapshot({
   profiles: { language: MajorSystemLanguage; profile: MajorAssignmentProfile }[];
 }): ExportSnapshot {
   // Block navigation is a viewport onto the active language's 0–999 list.
-  const exportEntries = Array.from({ length: 1000 }, (_, index): MajorExportEntry => {
-    const value = String(index);
+  const exportEntries = majorPositions.map((value): MajorExportEntry => {
     const draft = drafts[value];
     if (draft !== undefined) return { value, mnemonics: [draft], draft: true };
 

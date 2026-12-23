@@ -1,12 +1,22 @@
 import { getLocalizedListName } from "./listName";
 import { translate } from "../i18n/translations";
 import type { AppLanguage } from "../types/settings";
-import { normalizedMajorSymbol } from "./majorNumberCollisions";
+import { majorLocations, normalizedMajorSymbol } from "./majorNumberCollisions";
 import type {
     AssociationItem,
     SavedList,
 } from "../types/lists";
 
+
+function sharedNumber(listType: string | undefined, first: string, second: string, otherType = listType) {
+  return listType === "numbers" && otherType === "numbers" && first !== second;
+}
+
+function areMatchingBrackets(first: string, second: string) {
+  return ["()", "[]", "{}", "<>"].some(pair =>
+    (first === pair[0] && second === pair[1]) || (first === pair[1] && second === pair[0])
+  );
+}
 
 function normalizeMnemonic(
   mnemonic: string
@@ -23,6 +33,7 @@ function normalizeMnemonic(
 function formatValidationValue(
   value: string, language: AppLanguage = "de"
 ) {
+  if (/^0\d/.test(value)) return value;
   if (/^-?\d+$/.test(value)) {
     return Number(
       value
@@ -79,7 +90,9 @@ export function getMnemonicConflict(
   }
 
   if (listType === "numbers" && majorSymbols.has(normalizedMajorSymbol(trimmedMnemonic))) {
-    return translate(language, "mode1.conflictMajor", { mnemonic: trimmedMnemonic });
+    const locations = majorLocations(majorSymbols, trimmedMnemonic);
+    return translate(language, "mode1.conflictMajor", { mnemonic: trimmedMnemonic }) +
+      (locations.length ? "\n" + translate(language, "mode1.majorPositions", { positions: locations.join(", ") }) : "");
   }
 
   // Duplikat in aktueller Liste
@@ -87,6 +100,8 @@ export function getMnemonicConflict(
     const currentItem of
       currentItems
   ) {
+    if (sharedNumber(listType, item.value, currentItem.value) || areMatchingBrackets(item.value, currentItem.value)) continue;
+
     for (
       let index = 0;
       index <
@@ -145,7 +160,7 @@ export function getMnemonicConflict(
             ) === normalized
         );
 
-      if (!alreadyUsed) {
+      if (!alreadyUsed || sharedNumber(listType, item.value, savedItem.value, savedList.listType) || areMatchingBrackets(item.value, savedItem.value)) {
         continue;
       }
 
@@ -175,13 +190,10 @@ export function getMnemonicConflict(
 export function validateMnemonics(
   items: AssociationItem[],
   savedLists: SavedList[],
-  editingListId: string | null
+  editingListId: string | null,
+  listType?: string,
 ): string | null {
-  const currentMnemonics =
-    new Map<
-      string,
-      string
-    >();
+  const currentMnemonics = new Map<string, string[]>();
 
 
   for (const item of items) {
@@ -201,11 +213,8 @@ export function validateMnemonics(
           mnemonic
         );
 
-      if (
-        currentMnemonics.has(
-          normalized
-        )
-      ) {
+      const values = currentMnemonics.get(normalized) ?? [];
+      if (values.some(value => !sharedNumber(listType, item.value, value) && !areMatchingBrackets(item.value, value))) {
         return (
           `"${mnemonic}" wird ` +
           "innerhalb der Liste mehrfach verwendet."
@@ -214,7 +223,7 @@ export function validateMnemonics(
 
       currentMnemonics.set(
         normalized,
-        item.value
+        [...values, item.value]
       );
     }
   }
@@ -260,7 +269,7 @@ export function validateMnemonics(
               );
 
           if (
-            !mnemonicAlreadyUsed
+            !mnemonicAlreadyUsed || sharedNumber(listType, item.value, savedItem.value, savedList.listType) || areMatchingBrackets(item.value, savedItem.value)
           ) {
             continue;
           }

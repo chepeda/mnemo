@@ -86,13 +86,16 @@ const tests = [
     assert.match(source.settings,/disabled && styles\.choiceDisabled/);
     // Each option group must lock its choices, including both Major System groups.
     const choices = source.settings.match(/<SettingsChoice\b[\s\S]*?\/>/g) || [];
-    assert.equal(choices.length, 5);
-    for (const field of ['inheritanceMode', 'language', 'majorSystemEnabled', 'majorSystemLanguage', 'theme']) {
+    assert.equal(choices.length, 7);
+    for (const field of ['inheritanceMode', 'language', 'mnemonicLanguage', 'majorSystemEnabled', 'majorSystemLanguage', 'theme']) {
       const matching = choices.filter(choice => choice.includes(`selected={settings.${field} === option.value}`));
       assert.equal(matching.length, 1, field);
       assert.match(matching[0], /lockedForHelp=\{isHelpMode\}/, field);
       assert.match(matching[0], /disabled=\{!isLoaded\}/, field);
     }
+    const automatic = choices.find(choice => choice.includes('selected={!settings.mnemonicLanguage}'));
+    assert.match(automatic, /lockedForHelp=\{isHelpMode\}/);
+    assert.match(automatic, /disabled=\{!isLoaded\}/);
   }],
   ['no settings are changed by a help spot click', () => {
     assert(!/updateSettings\(|saveAppSettings\(|fetch\(/.test(source.spot));

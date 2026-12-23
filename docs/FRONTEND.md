@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) | [System architecture](ARCHITECTURE.md)
 
-**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document describes the existing frontend, not the planned Training or Dreamscapes implementations. Paths in the tables are relative to the repository's `mnemo_app/src/` directory unless linked explicitly.
+**Application baseline:** `v1.0.1` (`8035534a6e938a66bdf37b094d76f708a37310bc`). This document describes the existing frontend and the Phase I Training workflows. Paths in the tables are relative to the repository's `mnemo_app/src/` directory unless linked explicitly.
 
 ## 1. Runtime and source organisation
 
@@ -56,7 +56,7 @@ The Expo Router navigation theme follows the system colour scheme. Mnemo's own t
 | `/about/project` | [`about/project.tsx`](../mnemo_app/src/app/about/project.tsx) | Project overview |
 | `/explore` | [`explore.tsx`](../mnemo_app/src/app/explore.tsx) | Retained Expo example route; not a Mnemo learning mode |
 
-The drawer disables the planned Mode 2 and Mode 3 entries. Major navigation is conditional on the loaded settings; the Major screens also guard access when the feature is disabled. This is a UI feature gate, not an authentication boundary.
+The drawer links to the Mode 3 Training overview and shows Mode 2 Dreamscapes as planned. Major navigation is conditional on the loaded settings; the Major screens also guard access when the feature is disabled. This is a UI feature gate, not an authentication boundary.
 
 ## 3. Navigation and shared state
 
@@ -249,6 +249,42 @@ Consult the [project overview](../README.md) for initial setup and the [system a
 
 ## List export on web and native
 
+Mode 1 waits for saved lists, settings and the initial editor selection before showing the editor. Its compact loading indicator belongs to the home screen. A failed storage read offers retry and keeps autosave disabled. A successful empty template can show the empty state. Later navigation uses request IDs to ignore old template responses and keeps initialization complete. Classic Survival also distinguishes loading the Major source from an unavailable or unreadable source.
+
+The editor sets Japanese glyphs left to right and Hebrew glyphs right to left with React Native writingDirection. The drawer derives its active path from the selected subtype and leaves manually collapsed ancestors alone until the destination changes.
+
 Both editors provide Export beside the list title. The web action uses a responsive text or icon trigger and a body-level menu for browser downloads. Native builds use an icon, a themed modal and the Android or iOS share sheet for TXT, CSV and JSON. Modal dismissal completes before the iOS share sheet is presented. Word is available on web. PDF requires the local font bundle, and native Word and PDF are withheld pending runtime verification.
 
-Exports read the live editor snapshot, including unsaved edits and visible inherited associations. Major export covers all 1,000 positions in the active Major language. Serializers run locally and leave stored lists intact. [Format and delivery details](DATA_MODEL.md#12-list-export-and-exchange)
+Exports read the live editor snapshot, including unsaved edits and visible inherited associations. Major export covers the 1,000 regular positions and three supplemental zero sequences in the active Major language. Serializers run locally and leave stored lists intact. [Format and delivery details](DATA_MODEL.md#12-list-export-and-exchange)
+
+### Mode 3 Training
+
+The Training drawer has two expandable groups, **List Training Modes** and **Survival Mode**. List Training Modes contains General, Major System, Numbers, Letter, Special Character, Science and IT trainers. Numbers and Letter each have a single drawer entry and a setup selector. Numbers offers **0–100**, **1,000–20,000** and **All Numbers Lists**, each with independent preferences. All list trainers share `/training/list-trainer` and use the `mode` query parameter. Existing links to individual Numbers configurations still open those configurations. Survival retains its Classic, Account Number and Password destinations.
+
+General List Trainer is the only mode with manual selection. Its **Choose lists** dropdown shows canonical Mode 1 names in drawer order, keeps checkboxes open while editing, and saves the selection with **Done**. Escape or an outside click dismisses the pending changes. Specialized modes show their automatically included sources and trainable counts. Each setup refreshes current saved sources and has its own direction, order, scope and repetition preferences. Repetition is enabled by default. All Letter variants start in canonical list and alphabet order. Other modes start in random order. A saved order always wins because older records carry no indication of whether Random was explicitly chosen.
+
+Session size counts complete prompt groups. Shuffling and the size limit operate on groups. Forward recall keeps a value within its source and asks for every distinct mnemonic. Typed answers can arrive in any order. Choices show one correct mnemonic per step and exclude every valid alternative from the distractor pool. Each partial success clears the input and updates progress. A wrong answer retains progress during retries. Revealing and choosing Next resolves the group. Repetition starts the missed group from scratch. Accuracy counts complete groups recalled unaided on the first attempt.
+
+General forward recall for Letters and Special Characters completes a uniquely matching mnemonic after three typed letters and waits for explicit submission. Other forward questions use four mnemonic choices from the original list. Ordinary reverse recall requires every distinct literal value for the displayed cue across the selected sources, in any order. A repeated answer cannot advance the group. The letter hint shows the second letter for Latin, Greek, Hebrew and Japanese or the first for Special Characters. It prefers a remaining answer matching the typed prefix. The hint never fills the field or contributes to the three typed letters required for autocomplete. Numbers and Major use exact digit strings. Letters and punctuation use literal character comparison. Coding syntax accepts equivalent line endings and otherwise preserves whitespace, punctuation and case.
+
+The Letter setup offers **Phonetic Letter Training** and seven individual lists covering both cases of Latin and Greek, Hebrew, Hiragana and Katakana. All Letters combines uppercase then lowercase within Latin or Greek. All Kana combines Hiragana then Katakana. Each uses the latest populated sources at session start. Mode 1 bundles both 46-character Japanese lists offline with the glyph before its romanized reading and no preassigned mnemonic. Phonetic training uses fixed reverse multiple choice. Each option lays out its glyph separately from its localized letter name, alphabet and case. Related sounds and other letter lists are preferred for distractors. Ambiguous mnemonics are omitted when an entry has no unambiguous alternative. The individual and combined forward variants use fixed forward typed recall with three-letter autocomplete. Both Numbers and Letter remember their setup selection locally. Correct answers flash green briefly before advancing. After a mistake the focused field remains editable and choices retain their order. Show answer still permits a retry. First attempts, retries and repetitions are scored separately.
+
+Special Characters opens directly from the top level of the Mode 1 drawer. The Special Character List Trainer uses the 32 printable ASCII punctuation values. Mode 1 opens the bundled template offline and supports manual assignment, saving and export. Matching bracket pairs can share a cue, and reverse recall reveals and accepts both literal characters. PDF and DOCX retain the compact portrait layout and CSV retains the existing spreadsheet formula guard.
+
+Each Survival variant uses a separate settings view within its existing route. Settings allow decrease, constant or increase progression, with editable initial, minimum and maximum time, change amount and level interval. Preview shows level 1, a middle level and the final level. Whole seconds are accepted up to 86,400 and intervals up to 10,000 levels. Initial time must be within the selected bounds. A session snapshots its settings at Start.
+
+The memorization deadline controls sequence visibility. Ready to recall ends memorization early through the same transition. Recall remains untimed. Backgrounding or leaving interrupts active memorization. Account Number uses 16 fictional digits. Classic retains the digit, pair, Major and alphabet choices. Password retains tutorial-only category colors and exact comparison. The finite level cap is independent of the time reached.
+
+| Survival variant | Length | Default timing | Final level |
+|---|---|---|---:|
+| Classic | 3 to 30 units | 30 s initially, −1 s every 3 levels, minimum 10 s | 28 |
+| Account Number | 16 digits | 60 s initially, −2 s every level, minimum 15 s | 18 |
+| Password | 8 to 32 characters | 45 s initially, −1 s every 3 levels, minimum 15 s | 31 |
+
+All three start with an editable maximum of 600 s. Full drawer rows toggle expandable groups. Parent arrows sit at the bottom-left of the main content. The gear appears on playable setup screens, and an X replaces it during active training. Confirming X returns to the current submode’s setup. Confirming a drawer selection discards the session and opens the requested destination with its original list or route parameters. Cancel keeps the session. Survival countdowns continue during confirmation.
+
+These values are initial gameplay defaults. The layout uses the existing themes and typography with wrap and scroll behavior for small viewports. Platform bundle and static export checks complement practical browser, keyboard and device acceptance.
+
+On desktop web, choice answers support arrows, A through D, Enter and standard Tab navigation. Direct recall uses Enter, with Ctrl+Enter or Cmd+Enter for multiline code. Escape opens exit confirmation or dismisses it. The input receives focus for each direct recall question, retry, and Survival recall.
+
+On desktop web, Enter starts Survival, ends memorization early, submits recall and starts the next level on separate presses. Tab reaches Hint, Restart and the return control. Account input groups digits as XXXX-XXXX-XXXX-XXXX and keeps extra input editable. Hint compares the current answer without submitting. It reports a length difference, the count of incorrect characters or an exact match. Editing clears the message. Correct submissions advance immediately. A mismatch opens a confirmation with a count-only Hint. Continue editing or Escape restores the answer and focus. Only Submit anyway ends the run on a mismatch. Results show each level and outcome, elapsed run time, measured memorization and recall totals and averages, and the final comparison. Assisted, unaided and historical bests appear separately.

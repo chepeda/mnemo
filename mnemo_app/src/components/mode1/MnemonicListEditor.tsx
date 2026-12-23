@@ -87,6 +87,7 @@ type Props = {
 function formatValue(
   value: string, language: AppLanguage
 ) {
+  if (/^0\d/.test(value)) return value;
   if (/^-?\d+$/.test(value)) {
     return Number(
       value
@@ -202,9 +203,9 @@ MnemonicListEditor({
           const nativeNonNumber = compactNative && selectedListType !== "numbers";
           const inlineAddMnemonic = nativeNonNumber && item.mnemonics.length > 0;
           const nativeHeaderInheritance = nativeNonNumber && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
-          const webAlignedMnemonics = Platform.OS === "web" && selectedListType !== "numbers" && item.mnemonics.length > 1;
+          const webAlignedMnemonics = Platform.OS === "web" && item.mnemonics.length > 1;
           const webFooterInheritance = Platform.OS === "web" && selectedListType !== "numbers" && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
-          const addMnemonicControl = selectedListType !== "numbers" && (
+          const addMnemonicControl = (
             <View style={[styles.addHelpAnchor, inlineAddMnemonic && styles.nativeInlineAddAnchor, webFooterInheritance && styles.webFooterAddAnchor]}>
             <Pressable
               style={[styles.addMnemonicButton, inlineAddMnemonic && styles.nativeInlineAddButton]}
@@ -284,13 +285,19 @@ MnemonicListEditor({
               </View>
             );
 
+          const kana = selectedSubtype === "hiragana" || selectedSubtype === "katakana";
+          const caption = valueDescription ? (
+            <Text style={[styles.transcription, compactNative && styles.nativeTranscription]}>
+              {valueDescription}
+            </Text>
+          ) : null;
           const valueControl = (
           <View
             style={[
               isCodeSubtype ? styles.bashValueArea : valueDescription ? styles.transcribedValueArea : styles.plainValueArea,
               compactNative && (selectedListType === "numbers" || isCodeSubtype || valueDescription ? styles.nativeFullValueArea :
                 formatValue(item.value, language).length > 4 ? styles.nativeWidePlainValueArea : styles.nativePlainValueArea),
-              compactNative && !isCodeSubtype && Boolean(valueDescription) && styles.nativeSymbolFirst,
+              !kana && compactNative && !isCodeSubtype && Boolean(valueDescription) && styles.nativeSymbolFirst,
               nativeHeaderInheritance && styles.nativeHeaderValue,
             ]}
           >
@@ -316,17 +323,12 @@ MnemonicListEditor({
               </>
             ) : (
               <>
-                {valueDescription && (
-                  <Text
-                    style={[styles.transcription, compactNative && styles.nativeTranscription]}
-                  >
-                    {valueDescription}
-                  </Text>
-                )}
+                {!kana && caption}
 
                 <Text
                   style={[
                     styles.number,
+                    kana ? styles.kanaGlyph : selectedSubtype === "hebrew" && styles.hebrewGlyph,
 
                     valueDescription &&
                       styles.transcribedCharacter,
@@ -337,6 +339,7 @@ MnemonicListEditor({
                     item.value, language
                   )}
                 </Text>
+                {kana && caption}
               </>
             )}
           </View>
@@ -388,8 +391,7 @@ MnemonicListEditor({
 
                     const nativeActionRow = compactNative;
                     const nativeInlineAdd = inlineAddMnemonic && mnemonicIndex === item.mnemonics.length - 1;
-                    const removeMnemonicControl = selectedListType !==
-                      "numbers" &&
+                    const removeMnemonicControl =
                       mnemonicIndex >
                         0 && (
                         <View style={styles.actionHelpAnchor}>
@@ -575,6 +577,8 @@ const baseStyles = StyleSheet.create({
       paddingBottom: 60,
     },
 
+    kanaGlyph: { writingDirection: "ltr" },
+    hebrewGlyph: { writingDirection: "rtl" },
     emptyText: {
 
       ...typography.body,

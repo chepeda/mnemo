@@ -74,24 +74,24 @@ test('Beispiel nutzt 07, 42 und 08 mit fester Reihenfolge', () => {
   assert(de.get('about.method.guideExampleSegmentBody').includes('07 · 42 · 08'));
   assert(en.get('about.method.guideExampleSegmentBody').includes('07 · 42 · 08'));
 });
-test('Modus 3 unterscheidet Loci-Methode und Linking-Methode', () => {
+test('Modus 2 unterscheidet Loci-Methode und Linking-Methode', () => {
   assert(guide.includes('DREAMSCAPE_CONCEPTS'));
   assert.match(de.get('about.method.guideLociBody'),/klassischen Loci-Methode/);
   assert.match(en.get('about.method.guideLinkingBody'),/narrative/);
 });
-test('Modus 3 ist nicht faelschlich als bereits verfuegbar beschrieben', () => {
-  assert.match(de.get('about.method.guideMode3Eyebrow'),/MODUS 3 · DREAMSCAPES · GEPLANT/);
-  assert.match(en.get('about.method.guideMode3Eyebrow'),/MODE 3 · DREAMSCAPES · PLANNED/);
+test('Modus 2 ist nicht faelschlich als bereits verfuegbar beschrieben', () => {
+  assert.match(de.get('about.method.guideMode2Eyebrow'),/MODUS 2 · DREAMSCAPES · GEPLANT/);
+  assert.match(en.get('about.method.guideMode2Eyebrow'),/MODE 2 · DREAMSCAPES · PLANNED/);
 });
-test('Modus 2 nennt Active Recall und Spaced Repetition', () => {
+test('Modus 3 nennt Active Recall und Spaced Repetition', () => {
   assert(guide.includes('TRAINING_CONCEPTS'));
   assert.match(en.get('about.method.guideActiveTitle'),/Active recall/);
   assert.match(de.get('about.method.guideSpacedTitle'),/Spaced Repetition/);
-  assert.match(de.get('about.method.guideMode2Eyebrow'),/MODUS 2 · TRAINING · GEPLANT/);
-  assert.match(en.get('about.method.guideMode2Eyebrow'),/MODE 2 · TRAINING · PLANNED/);
+  assert.match(de.get('about.method.guideMode3Eyebrow'),/MODUS 3 · TRAINING$/);
+  assert.match(en.get('about.method.guideMode3Eyebrow'),/MODE 3 · TRAINING$/);
   for (const [catalog, prefix] of [[de, 'Modus'], [en, 'Mode']]) {
-    assert.equal(catalog.get('navigation.mode2'), `${prefix} 2 · Training`);
-    assert.equal(catalog.get('navigation.mode3'), `${prefix} 3 · Dreamscapes`);
+    assert.equal(catalog.get('navigation.mode3'), `${prefix} 3 · Training`);
+    assert.equal(catalog.get('navigation.mode2'), `${prefix} 2 · Dreamscapes`);
   }
 });
 test('Die Lernschritte Segmentierung, Bilder, Story und Abruf sind einzeln dargestellt', () => {
