@@ -336,6 +336,53 @@ checkError(await regenerate(renderRates, cf("::ffff:198.51.100.10")), 429, "RATE
 assert.equal((await regenerate(renderRates, cf("2001:db8:1::a"))).status, 200);
 assert.equal((await healthFor(start({ ...access, AI_CLIENT_IP_SOURCE: "trusted-proxy" }), v6)).payload.aiEnabled, true);
 
+// Simulated Render web-service indicators do not establish the billing plan.
+const freeConfig = { ...cfConfig, AI_CLIENT_IP_SOURCE: "render-cloudflare-free",
+  AI_TRUSTED_PROXY_CIDRS: undefined, RENDER: "true", RENDER_SERVICE_TYPE: "web",
+  AI_RENDER_FREE_CONFIRMED: "true" };
+const freeVerify = { ...freeConfig, AI_ACCESS_MODE: "verify", AI_ENABLED: "false",
+  AI_VERIFY_DIAGNOSTICS: "true", OPENAI_API_KEY: undefined };
+for (const config of [freeVerify, freeConfig]) {
+  for (const override of [
+    { AI_RENDER_FREE_CONFIRMED: undefined }, { AI_RENDER_FREE_CONFIRMED: "false" },
+    { AI_RENDER_FREE_CONFIRMED: "TRUE" }, { RENDER: undefined }, { RENDER: "false" },
+    { RENDER_SERVICE_TYPE: undefined }, { RENDER_SERVICE_TYPE: "worker" },
+    { NODE_ENV: undefined }, { NODE_ENV: "development" }, { NODE_ENV: "test" },
+    { AI_TRUSTED_PROXY_CIDRS: access.AI_TRUSTED_PROXY_CIDRS },
+  ]) assert.throws(() => readRuntimeConfig({ ...config, ...override }, 168));
+}
+assert.throws(() => start({ ...freeConfig, AI_ALLOWED_IPS: "" }), /AI_ALLOWED_IPS/);
+assert.throws(() => start({ ...freeConfig, AI_CLIENT_IP_SOURCE: "render-forwarded" }), /AI_CLIENT_IP_SOURCE/);
+assert.throws(() => start({ ...freeConfig, AI_CLIENT_IP_SOURCE: "render-cloudflare" }), /AI_TRUSTED_PROXY_CIDRS/);
+assert.throws(() => start({ ...freeConfig, AI_CLIENT_IP_SOURCE: undefined }), /AI_TRUSTED_PROXY_CIDRS/);
+const freeProbe = start(freeVerify);
+assert.equal(freeProbe.settings.get("trust proxy"), false);
+for (const [options, reason] of cases) {
+  // Free depends on platform isolation instead of authenticating the socket peer.
+  const expected = reason === "untrusted_proxy" ? "match" : reason;
+  const response = await healthFor(freeProbe, options);
+  assert.equal(response.payload.aiEligible, expected === "match");
+  assert.equal(response.payload.aiEnabled, false);
+  assert.equal(response.headers["cache-control"], "private, no-store");
+  assert.deepEqual(Object.keys(response.payload).sort(), ["aiEligible", "aiEnabled", "ok", "supportedLists"]);
+  assert.equal(freeProbe.messages.at(-1), "AI verification: " + expected);
+}
+const freeActive = start({ ...freeConfig, RATE_AI: "30" });
+for (const [route, body] of Object.entries(bodies)) {
+  checkError(await post(freeProbe, route, body, mixed), 503, "AI_DISABLED");
+  for (const options of [allowed, forged, cf("198.51.100.10, 192.0.2.3")]) {
+    checkError(await post(freeActive, route, body, options), 403, "AI_DENIED");
+  }
+}
+assert.equal(freeProbe.clients.length + freeProbe.calls.length + freeActive.calls.length, 0);
+for (const [route, body] of Object.entries(bodies)) {
+  assert.equal((await post(freeActive, route, body, mixed)).status, 200);
+}
+const freeRates = start({ ...freeConfig, RATE_AI: "1" });
+assert.equal((await regenerate(freeRates, good)).status, 200);
+checkError(await regenerate(freeRates, cf("::ffff:c633:640a")), 429, "RATE_LIMITED");
+assert.equal((await regenerate(freeRates, cf("2001:db8:1::a"))).status, 200);
+
 const globalLimit = start({ ...access, AI_REQUESTS_PER_MINUTE: "1" });
 assert.equal((await regenerate(globalLimit, v6)).status, 200);
 checkError(await regenerate(globalLimit, allowed), 429, "RATE_LIMITED");

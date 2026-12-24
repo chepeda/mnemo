@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12f
+
+- Added optional Cloudflare address resolution for confirmed Render Free web compute without proxy CIDRs. Production defaults to disabled. Disable AI before upgrading compute.
+
 ### Phase I Hotfix 12e
 
 - Retired billable first-address forwarding after a confirmed bypass. Cloudflare resolution requires a verified socket peer and a single valid CF-Connecting-IP. Hosted AI stays disabled pending isolation evidence.

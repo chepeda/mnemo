@@ -31,13 +31,22 @@ export function aiAccess(env, production, enabled) {
   const restricted = mode === "allowlist" || mode === "verify";
   const source = env.AI_CLIENT_IP_SOURCE ?? "trusted-proxy";
   const retired = source === "render-forwarded";
-  const cloudflare = source === "render-cloudflare";
+  const free = source === "render-cloudflare-free";
+  const cloudflare = source === "render-cloudflare" || free;
+  // Render identifies the service type, but cannot attest to the plan here.
+  // The operator must revoke this confirmation before any compute upgrade.
+  if (free) {
+    if (env.NODE_ENV !== "production" || env.RENDER !== "true" || env.RENDER_SERVICE_TYPE !== "web") {
+      invalid("AI_CLIENT_IP_SOURCE");
+    }
+    if (env.AI_RENDER_FREE_CONFIRMED !== "true") invalid("AI_RENDER_FREE_CONFIRMED");
+  }
   // A disabled legacy deployment can still serve the public app during migration.
   if ((retired && enabled) || (source !== "trusted-proxy" &&
       ((!cloudflare && !retired) || mode === "development"))) {
     invalid("AI_CLIENT_IP_SOURCE");
   }
-  if (retired && env.AI_TRUSTED_PROXY_CIDRS?.trim()) invalid("AI_TRUSTED_PROXY_CIDRS");
+  if ((free || retired) && env.AI_TRUSTED_PROXY_CIDRS?.trim()) invalid("AI_TRUSTED_PROXY_CIDRS");
   const entries = name => {
     if (!restricted) {
       if (env[name]?.trim()) invalid(name);
@@ -54,7 +63,7 @@ export function aiAccess(env, production, enabled) {
   const networks = [];
   const trusted = ip => networks.some(net => net.bits === ip.bits &&
     (ip.value >> net.shift) === net.prefix);
-  for (const range of retired ? [] : entries("AI_TRUSTED_PROXY_CIDRS")) {
+  for (const range of free || retired ? [] : entries("AI_TRUSTED_PROXY_CIDRS")) {
     const [host, length, extra] = range.split("/");
     const ip = address(host);
     if (!ip || extra !== undefined || !/^[1-9]\d*$/.test(length) ||
@@ -91,8 +100,10 @@ export function aiAccess(env, production, enabled) {
     if (mode === "development") return peer ? key(peer) : null;
     if (!peer) return decision("invalid_address");
     if (retired) return decision("retired_source");
-    if (cloudflare && networks.length === 0) return decision("ingress_unconfigured");
-    if (!trusted(peer)) return decision("untrusted_proxy");
+    if (!free) {
+      if (cloudflare && networks.length === 0) return decision("ingress_unconfigured");
+      if (!trusted(peer)) return decision("untrusted_proxy");
+    }
     if (!Array.isArray(req.rawHeaders) || req.rawHeaders.length % 2 !== 0) return decision("invalid_fields");
     // Node combines repeated fields in req.headers. Inspect the original field names.
     const identityHeader = cloudflare ? "cf-connecting-ip" : "x-forwarded-for";

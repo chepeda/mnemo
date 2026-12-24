@@ -178,7 +178,7 @@ The Blueprint records these rules. After an authorized deployment, refresh each 
 
 **Keep the preview disabled.** The current Render ingress addresses and forwarding guarantees have not been independently established. The Blueprint pins `AI_ENABLED=false`, `AI_ACCESS_MODE=deny` and `TRUSTED_PROXIES=false`. No provider key or IP lists are required in that state. Leave `NODE_ENV=production` and the existing HTTPS browser origin in place. The backend treats `RENDER=true` as production too.
 
-The default `AI_CLIENT_IP_SOURCE=trusted-proxy` requires the evidence and procedure below. For Cloudflare see [Render Cloudflare verification](#render-cloudflare-verification). The first-address forwarding policy failed hosted testing and is retired.
+The default `AI_CLIENT_IP_SOURCE=trusted-proxy` requires the evidence and procedure below. Choose [Render Free verification](#render-free-verification) only for confirmed Free web compute. Other Cloudflare deployments require [CIDR-based verification](#render-cloudflare-verification). The first-address forwarding policy failed hosted testing and is retired.
 
 ### Required evidence for trusted proxies
 
@@ -196,7 +196,46 @@ References for the owner include [Express behind proxies](https://expressjs.com/
 4. Only after these checks and explicit owner approval, set a private backend `OPENAI_API_KEY`, review project budgets and alerts, set `AI_ACCESS_MODE=allowlist` and `AI_ENABLED=true` together and restart. Recheck health from both networks. Only the allowed client should receive `aiEnabled=true`. The verification field disappears. Do not run the disabled smoke check while enabled. Any actual generation can incur cost.
 5. To stop new calls, set `AI_ENABLED=false` and restart all instances. Check health and the disabled smoke procedure again. Revoke the provider key for emergency containment. To return to the Blueprint defaults remove both IP lists and the key and restore `AI_ACCESS_MODE=deny` together. Review Blueprint synchronization before applying it to an owner-managed configuration.
 
+### Render Free verification
+
+Use this procedure only for `render-cloudflare-free`. The [Free service limits](https://render.com/docs/free) and [private networking documentation](https://render.com/docs/private-network) identify Free web services as unable to receive private-network traffic. This mode relies on that isolation and on the public Cloudflare edge rejecting client-supplied CF-Connecting-IP as described in [Render's PocketBase guide](https://render.com/articles/host-pocketbase-on-render). The app cannot distinguish a forged single header reaching the process directly.
+
+1. Check the **backend instance type** in the Render dashboard. Confirm Free compute for every serving instance, no direct or alternate ingress bypassing Cloudflare and no proxy or Worker rewriting client identity. The Blueprint declares Free, but the live instance type controls. Check the current provider restrictions before proceeding.
+2. Confirm Render supplies `RENDER=true` and `RENDER_SERVICE_TYPE=web` using its [default environment variables](https://render.com/docs/environment-variables). Never set or override these manually. Neither value establishes the plan. `AI_RENDER_FREE_CONFIRMED` is a Mnemo operator acknowledgment.
+3. In the private backend environment preserve existing browser origins, remove `AI_TRUSTED_PROXY_CIDRS` and `OPENAI_API_KEY`, and set the following. Substitute the exact authorized public egress addresses privately, separated by commas without CIDRs. Restart all instances.
+
+```dotenv
+NODE_ENV=production
+AI_ENABLED=false
+AI_ACCESS_MODE=verify
+AI_CLIENT_IP_SOURCE=render-cloudflare-free
+AI_RENDER_FREE_CONFIRMED=true
+AI_ALLOWED_IPS=<exact-client-IPs>
+AI_VERIFY_DIAGNOSTICS=true
+TRUSTED_PROXIES=false
+```
+
+4. On every approved hostname, GET `/api/health` from an allowed network, a separate denied network, then the allowed network again. Use the same URL with ordinary caching. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` true, false, true. Repeat for IPv4 and IPv6 where applicable. Check the disabled smoke test with `node scripts/smoke-deployment.mjs hosted <frontend-origin> <backend-origin>`.
+5. On the owner's deployment only, with billing still off, verify from the denied network that public requests carrying client-supplied CF-Connecting-IP are rejected by the edge. Include malformed and duplicate fields. Check that controlled changes to X-Forwarded-For, Forwarded and X-Real-IP cannot change denial. Confirm private ingress is unavailable. Stop if edge rejection, isolation or identity handling cannot be established. Retain only flags, status and fixed diagnostic codes.
+6. Only after all checks pass and the owner approves, review provider spending controls and use this backend configuration. Leave `AI_TRUSTED_PROXY_CIDRS` unset. Restart and recheck health from both networks. Only the allowed network should see `aiEnabled=true`. The verification flag disappears.
+
+```dotenv
+NODE_ENV=production
+AI_ENABLED=true
+AI_ACCESS_MODE=allowlist
+AI_CLIENT_IP_SOURCE=render-cloudflare-free
+AI_RENDER_FREE_CONFIRMED=true
+AI_ALLOWED_IPS=<same-verified-exact-client-IPs>
+AI_VERIFY_DIAGNOSTICS=false
+TRUSTED_PROXIES=false
+OPENAI_API_KEY=<private-backend-key>
+```
+
+**Disable AI before upgrading to paid compute.** The operator flag will not detect an upgrade. Set `AI_ENABLED=false` and restart all instances first. Verify disabled health from both networks. Remove the key, client list and Free confirmation together with switching to `AI_ACCESS_MODE=deny` and `AI_CLIENT_IP_SOURCE=trusted-proxy`. Revoke the key for emergency containment. Paid compute must use independently verified ingress and repeat hosted checks before activation. Never carry the Free mode to paid compute.
+
 ### Render Cloudflare verification
+
+This section applies to `render-cloudflare` with verified socket-peer CIDRs. For confirmed Free compute use the separate procedure above.
 
 **Activation is blocked pending proof of ingress isolation.** The owner demonstrated that an unauthorized caller could become eligible through the first X-Forwarded-For address. The retired `render-forwarded` source rejects enabled startup and returns no eligible identity while disabled. Do not reuse the previous configuration.
 

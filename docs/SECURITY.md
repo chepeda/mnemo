@@ -24,6 +24,8 @@ The default trusted-proxy AI resolver ignores Express proxy trust and requires a
 
 Hosted verification demonstrated that a caller could control the first X-Forwarded-For entry. The retired `render-forwarded` source always denies eligibility and rejects billable startup. `render-cloudflare` uses only a single numeric CF-Connecting-IP after checking the socket peer against exclusive, verified ingress networks. Public edge filtering cannot protect connections that bypass that edge. A private caller arriving through a trusted shared proxy could supply an indistinguishable field. Shared or unknown paths block activation. Verification logs use fixed reason codes only with AI_ENABLED=false, AI_ACCESS_MODE=verify and AI_VERIFY_DIAGNOSTICS=true. [Ingress isolation and verification](DEPLOYMENT.md#render-cloudflare-verification)
 
+The explicit `render-cloudflare-free` exception omits socket-peer CIDRs only for an operator-confirmed Render Free production web service. It relies on Free blocking private inbound traffic and the public edge protecting CF-Connecting-IP. A direct caller who can supply that header could impersonate an allowed client. Render runtime indicators do not detect plan upgrades. [Disable AI before moving to paid compute](DEPLOYMENT.md#render-free-verification) and independently verify ingress before reactivation.
+
 An allowed address can represent a shared NAT, VPN or changing subscriber. Everyone sharing that egress can submit requests outside the UI. Review ownership, expiry and provider costs periodically. Do not log request headers, addresses, lists or keys during verification.
 
 ## Build and deployment checks
