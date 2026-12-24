@@ -198,7 +198,7 @@ References for the owner include [Express behind proxies](https://expressjs.com/
 
 ### Simplified Render verification
 
-This alternative assumes Render replaces caller-supplied forwarding information with one X-Forwarded-For client IP. Verify this assumption against current provider guidance and your service configuration. The workspace contains no verified guarantee for a particular position in a multi-address chain. This implementation denies every chain, repeated field, malformed literal and competing Forwarded, X-Real-IP or CF-Connecting-IP field. A valid socket address is required but its network is not authenticated. If a normal request has multiple hops or additional identity fields, this mode will deny it. Keep AI disabled and use verified proxy mode if the contract differs.
+This alternative assumes Render replaces caller-supplied forwarding information with one X-Forwarded-For client IP. Verify this assumption against current provider guidance and your service configuration. The workspace contains no verified guarantee for a particular position in a multi-address chain. This mode requires a single valid X-Forwarded-For address and denies duplicate X-Forwarded-For fields and comma-separated chains. It ignores Forwarded, X-Real-IP and CF-Connecting-IP even when they disagree. They cannot supply a missing address or override a denial. A valid socket address is required but its network is not authenticated. If a normal request has multiple hops, this mode will deny it. Keep AI disabled and use verified proxy mode if the contract differs.
 
 **Verification.** Use the backend service environment only. Preserve the existing HTTPS origin and cost controls. Remove OPENAI_API_KEY and AI_TRUSTED_PROXY_CIDRS. Start with these values and restart all instances.
 
@@ -207,9 +207,25 @@ NODE_ENV=production
 AI_ENABLED=false
 AI_ACCESS_MODE=verify
 AI_CLIENT_IP_SOURCE=render-forwarded
+AI_VERIFY_DIAGNOSTICS=false
 AI_ALLOWED_IPS=
 TRUSTED_PROXIES=false
 ```
+
+For temporary troubleshooting, set `AI_VERIFY_DIAGNOSTICS=true` on the backend, explicitly set `AI_ENABLED=false` and `AI_ACCESS_MODE=verify`, then restart. Send one GET to `/api/health` from the intended network. Inspect the corresponding Render application log for `AI verification`. Platform health probes also generate entries. No diagnostic reason is added to the response.
+
+| Reason | Interpretation |
+|---|---|
+| `missing_xff` | No X-Forwarded-For field reached the process. |
+| `duplicate_xff` | More than one original X-Forwarded-For field reached Node. |
+| `invalid_address` | An address is malformed, empty or exceeds the input limit. |
+| `multi_address_chain` | The forwarded list has multiple entries. Do not select one by guesswork. |
+| `not_allowed` | The normalized client address does not match the configured list. Check the actual egress network and IP family privately. |
+| `match` | The client is eligible. Provider calls remain disabled. |
+| `invalid_fields` or `repeated_address` | The raw fields are malformed or an address repeats, including the socket peer. |
+| `untrusted_proxy` or `competing_header` | Strict mode rejected an unverified proxy or another identity header. Check which source is configured. |
+
+Set `AI_VERIFY_DIAGNOSTICS=false` after troubleshooting and before activation. Keep AI disabled if the result is unexpected. Never share raw headers, addresses, credentials or allowlist values.
 
 An explicitly empty string makes everyone ineligible. A missing variable is invalid. If the dashboard omits blank values, supply the intended exact address list before starting verification. Never store real values in the repository or Expo settings.
 
@@ -225,6 +241,7 @@ NODE_ENV=production
 AI_ENABLED=true
 AI_ACCESS_MODE=allowlist
 AI_CLIENT_IP_SOURCE=render-forwarded
+AI_VERIFY_DIAGNOSTICS=false
 AI_ALLOWED_IPS=<verified-exact-client-addresses>
 TRUSTED_PROXIES=false
 OPENAI_API_KEY=<private-backend-key>

@@ -2876,7 +2876,7 @@ aiRoute("regenerate", async ({ value, symbols, enabledCategories, language, subt
 });
 
 app.get("/api/health", (req, res) => {
-  const eligible = Boolean(config.ai.client(req));
+  const eligible = Boolean(config.ai.client(req, console));
   res.json({ ok: true, aiEnabled: config.ai.enabled && eligible,
     ...(config.ai.verify ? { aiEligible: eligible } : {}),
     supportedLists: Object.keys(LIST_DEFINITIONS) });

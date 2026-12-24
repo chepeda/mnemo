@@ -69,33 +69,49 @@ export function aiAccess(env, production, enabled) {
     clients.add(key(ip));
   }
 
-  function client(req) {
+  if (env.AI_VERIFY_DIAGNOSTICS !== undefined && !["true", "false"].includes(env.AI_VERIFY_DIAGNOSTICS)) {
+    invalid("AI_VERIFY_DIAGNOSTICS");
+  }
+  const diagnostics = !enabled && env.AI_ENABLED === "false" && mode === "verify" &&
+    env.AI_VERIFY_DIAGNOSTICS === "true";
+
+  function client(req, logger) {
+    // Only the rate-limited health route supplies a logger. Never interpolate request data.
+    function decision(reason, identity = null) {
+      if (diagnostics && logger) logger.log("AI verification: " + reason);
+      return identity;
+    }
     if (mode === "deny") return null;
     const peer = address(req.socket?.remoteAddress);
     if (mode === "development") return peer ? key(peer) : null;
-    if (!peer || (!renderForwarded && !trusted(peer)) || !Array.isArray(req.rawHeaders) ||
-        req.rawHeaders.length % 2 !== 0) return null;
+    if (!peer) return decision("invalid_address");
+    if (!renderForwarded && !trusted(peer)) return decision("untrusted_proxy");
+    if (!Array.isArray(req.rawHeaders) || req.rawHeaders.length % 2 !== 0) return decision("invalid_fields");
     // Node merges duplicate XFF fields. Require exactly one original field.
     let forwarded;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
-      if (typeof req.rawHeaders[i] !== "string" || typeof req.rawHeaders[i + 1] !== "string") return null;
+      if (typeof req.rawHeaders[i] !== "string" || typeof req.rawHeaders[i + 1] !== "string") return decision("invalid_fields");
       const name = req.rawHeaders[i].toLowerCase();
-      if (["forwarded", "x-real-ip", "cf-connecting-ip"].includes(name)) return null;
+      if (!renderForwarded && ["forwarded", "x-real-ip", "cf-connecting-ip"].includes(name)) {
+        return decision("competing_header");
+      }
       if (name !== "x-forwarded-for") continue;
-      if (forwarded !== undefined) return null;
+      if (forwarded !== undefined) return decision("duplicate_xff");
       forwarded = req.rawHeaders[i + 1];
     }
-    if (!forwarded || forwarded.length > 1024 || /[^0-9a-fA-F:., \t]/.test(forwarded)) return null;
+    if (forwarded === undefined) return decision("missing_xff");
+    if (!forwarded || forwarded.length > 1024 || /[^0-9a-fA-F:., \t]/.test(forwarded)) return decision("invalid_address");
     const chain = forwarded.split(",");
     // Without verified hop identities there is no safe way to disambiguate a chain.
-    if (chain.length > 16 || (renderForwarded && chain.length !== 1)) return null;
+    if (chain.length > 16 || (renderForwarded && chain.length !== 1)) return decision("multi_address_chain");
     const seen = new Set([key(peer)]);
     // Only a sanitized chain of client, then zero or more verified proxies.
     for (let i = chain.length - 1; i >= 0; i--) {
       const ip = address(chain[i].trim());
-      if (!ip || seen.has(key(ip))) return null;
-      if (i === 0) return clients.has(key(ip)) ? key(ip) : null;
-      if (!trusted(ip)) return null;
+      if (!ip) return decision("invalid_address");
+      if (seen.has(key(ip))) return decision("repeated_address");
+      if (i === 0) return clients.has(key(ip)) ? decision("match", key(ip)) : decision("not_allowed");
+      if (!trusted(ip)) return decision("untrusted_proxy");
       seen.add(key(ip));
     }
     return null;

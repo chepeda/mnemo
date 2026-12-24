@@ -54,6 +54,7 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 | `OPENAI_API_KEY` | Private provider key | Required with AI enabled | Required only when enabled | Nonblank server-side value |
 | `AI_ENABLED` | Enable the four generation routes | `false` | `false` | `true`, `false` |
 | `AI_ACCESS_MODE` | AI admission policy | `development` | `deny` | `development` outside production only, `deny`, `verify` with AI off, `allowlist` |
+| `AI_VERIFY_DIAGNOSTICS` | Fixed reason codes in backend health logs | `false` | `false` | `true` or `false`. Requires explicit `AI_ENABLED=false` and `AI_ACCESS_MODE=verify` for output. |
 | `AI_CLIENT_IP_SOURCE` | AI client resolution | `trusted-proxy` | `trusted-proxy` | `trusted-proxy` or explicit `render-forwarded` for hosted use |
 | `AI_ALLOWED_IPS` | Exact clients | unset | unset | Comma-separated IPv4 or IPv6. Only Render verification permits an explicitly empty list, which matches nobody. |
 | `AI_TRUSTED_PROXY_CIDRS` | Ingress networks | unset | unset | Required for strict verify and allowlist, disjoint canonical networks with nonzero prefix. Omit for render-forwarded |

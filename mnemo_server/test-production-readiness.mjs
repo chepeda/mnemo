@@ -288,11 +288,41 @@ const invalidForwarding = [
   { rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", "198.51.100.10"] },
   { rawHeaders: ["x-forwarded-for"] }, { rawHeaders: ["x-forwarded-for", null] },
   ...["forwarded", "x-real-ip", "cf-connecting-ip"].map(name => ({
-    headers: { ...allowed.headers, [name]: "198.51.100.11" } })),
+    headers: { ...via("198.51.100.11").headers, [name]: "198.51.100.10" } })),
+  { headers: { "cf-connecting-ip": "198.51.100.10" } },
 ];
 for (const options of invalidForwarding) {
   assert.equal((await healthFor(renderProbe, options)).payload.aiEligible, false);
 }
+const extras = { forwarded: sensitive, "x-real-ip": "198.51.100.11", "cf-connecting-ip": "unknown" };
+const withExtras = { headers: { ...allowed.headers, ...extras } };
+assert.equal((await healthFor(renderProbe, withExtras)).payload.aiEligible, true);
+const diagnosticProbe = start({ ...verification, AI_VERIFY_DIAGNOSTICS: "true" });
+const diagnosticCases = [
+  [{ headers: extras }, "missing_xff"],
+  [{ rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", sensitive] }, "duplicate_xff"],
+  [via(sensitive), "invalid_address"],
+  [via("198.51.100.10, 192.0.2.3"), "multi_address_chain"],
+  [via("198.51.100.11"), "not_allowed"],
+  [withExtras, "match"],
+];
+for (const [options, reason] of diagnosticCases) {
+  const before = diagnosticProbe.messages.length;
+  const response = await healthFor(diagnosticProbe, options);
+  assert.equal(response.payload.aiEligible, reason === "match");
+  assert.equal(response.payload.aiEnabled, false);
+  assert.deepEqual(Object.keys(response.payload).sort(), ["aiEligible", "aiEnabled", "ok", "supportedLists"]);
+  assert.deepEqual(diagnosticProbe.messages.slice(before), ["AI verification: " + reason]);
+}
+assert.equal(diagnosticProbe.calls.length + diagnosticProbe.clients.length, 0);
+for (const silent of [renderProbe, start({ ...forwarded, AI_VERIFY_DIAGNOSTICS: "true" }),
+  start({ ...forwarded, AI_ENABLED: "false", AI_VERIFY_DIAGNOSTICS: "true" }),
+  start({ ...verification, AI_ENABLED: undefined, AI_VERIFY_DIAGNOSTICS: "true" })]) {
+  const before = silent.messages.length;
+  await healthFor(silent, withExtras);
+  assert.equal(silent.messages.length, before);
+}
+assert.throws(() => readRuntimeConfig({ ...verification, AI_VERIFY_DIAGNOSTICS: "yes" }, 168));
 const renderActive = start({ ...forwarded, RATE_AI: "30" });
 for (const [route, body] of Object.entries(bodies)) {
   checkError(await post(renderProbe, route, body, allowed), 503, "AI_DISABLED");
@@ -300,7 +330,7 @@ for (const [route, body] of Object.entries(bodies)) {
 }
 assert.equal(renderProbe.clients.length + renderProbe.calls.length + renderActive.calls.length, 0);
 for (const [route, body] of Object.entries(bodies)) {
-  assert.equal((await post(renderActive, route, body, allowed)).status, 200);
+  assert.equal((await post(renderActive, route, body, withExtras)).status, 200);
 }
 const renderRates = start({ ...forwarded, RATE_AI: "1" });
 assert.equal((await regenerate(renderRates, allowed)).status, 200);

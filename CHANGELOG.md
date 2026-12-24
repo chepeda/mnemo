@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12c
+
+- Render forwarding now ignores secondary identity headers while requiring one valid X-Forwarded-For address. Added optional reason codes to disabled verification logs.
+
 ### Phase I Hotfix 12b
 
 - Added optional Render forwarding for AI access with a single unambiguous client address. Verified proxy mode remains the default. Production AI stays disabled.
