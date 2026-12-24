@@ -125,7 +125,7 @@ Leave that process running. To verify the server without a provider request, use
 Invoke-RestMethod http://127.0.0.1:3001/api/health
 ```
 
-The response includes `ok: true`, `aiEnabled: true`, and the supported list subtype names. The startup banner also reports the effective AI setting. These indicators describe configuration and reachability. Provider access is evaluated when a generation request runs.
+For the local workflow leave `AI_ACCESS_MODE` unset and both AI IP lists absent. Keep the development API accessible only to trusted devices. The response includes `ok: true`, `aiEnabled: true`, and the supported list subtype names. The startup banner also reports the effective AI setting. These indicators describe configuration and reachability. Provider access is evaluated when a generation request runs.
 
 In terminal B:
 

@@ -2876,7 +2876,10 @@ aiRoute("regenerate", async ({ value, symbols, enabledCategories, language, subt
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, aiEnabled: config.ai.enabled, supportedLists: Object.keys(LIST_DEFINITIONS) });
+  const eligible = Boolean(config.ai.client(req));
+  res.json({ ok: true, aiEnabled: config.ai.enabled && eligible,
+    ...(config.ai.verify ? { aiEligible: eligible } : {}),
+    supportedLists: Object.keys(LIST_DEFINITIONS) });
 });
 
 installHttpFallback(app, console);

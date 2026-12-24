@@ -1,3 +1,4 @@
+import { aiAccess } from "./aiAccess.js";
 import { isIP } from "node:net";
 
 function invalid(name, expectation) {
@@ -56,7 +57,7 @@ function allowedOrigins(raw, production) {
 export function readRuntimeConfig(env, largestList) {
   const mode = env.NODE_ENV ?? "development";
   if (!["development", "test", "production"].includes(mode)) invalid("NODE_ENV", "must be development, test or production");
-  const production = mode === "production";
+  const production = mode === "production" || env.RENDER === "true";
   const port = integer(env, "PORT", 3001, 1, 65535);
   const host = env.BIND_HOST;
   if (host !== undefined && !isIP(host)) invalid("BIND_HOST", "must be an IP address");
@@ -69,6 +70,8 @@ export function readRuntimeConfig(env, largestList) {
   const limit = (name, dev, prod, min, max) => integer(env, name, production ? prod : dev, min, max);
   const ai = {
     enabled: aiEnabled,
+    ...aiAccess(env, production, aiEnabled),
+    requestsPerMinute: limit("AI_REQUESTS_PER_MINUTE", 120, 12, 1, 500),
     concurrent: limit("AI_MAX_CONCURRENT", 4, 2, 1, 16),
     callsPerRequest: limit("AI_CALLS_PER_REQUEST", 64, 8, 1, 128),
     callsPerMinute: limit("AI_CALLS_PER_MINUTE", 180, 12, 1, 500),

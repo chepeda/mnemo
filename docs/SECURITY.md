@@ -9,12 +9,20 @@ Mnemo's public web demo is an early-stage preview. The [deployment guide](DEPLOY
 | Environment | The backend validates flags, bind and port settings, origins, proxy configuration and numeric limits. Production defaults to AI disabled. An OpenAI key is required only when AI is enabled. |
 | Requests | Express limits JSON body size, rejects compressed request bodies and checks supported methods. Generation validation checks payload structure, list values and limits for values and supplied symbols. |
 | CORS | The backend rejects browser origins outside the exact allowlist and checks preflight methods and headers. Credentialed CORS is disabled. Callers without an Origin header can reach the public API, so CORS cannot serve as authentication. |
-| Rate limiting | Health, template and AI routes use separate fixed-window counters keyed by the address Express sees. Bounds also apply to the number of tracked clients. |
+| Rate limiting | Health and template limits use Express client addresses. Enabled AI uses normalized, independently authorized identities and a server-wide request limit. Bounds also apply to the number of tracked clients. |
 | Upstream limits | Generation code bounds input size, values, output tokens, concurrent work and per-call and whole-request deadlines. Provider calls, including retries, count against per-request, per-minute and per-day limits. |
 | Errors and logging | Each request gets a generated ID in X-Request-Id. API errors use controlled messages and codes, include the ID and set Cache-Control to no-store. Server-side 5xx logs record fields such as route, status, duration and provider call count without logging raw request bodies, secrets, stack traces or provider output through that handler. Platform logging is separate. |
 | Demo credentials | The hosted API is configured with AI_ENABLED=false and can run without an OpenAI key. Any future key belongs in the backend environment. Expo embeds EXPO_PUBLIC_ values in the client bundle. |
 
 See the [backend reference](BACKEND.md) for runtime defaults and API contracts.
+
+## Selective AI boundary
+
+The public site, list templates and manual workflows remain available. Health returns private, non-cacheable capability data. Only the server can authorize provider operations. All four generation routes enter the same guard before validation and provider work. One process admits at most 12 AI requests per minute by default in production. Provider retries and batch calls also consume separate call budgets. Restarts clear counters, fixed windows permit boundary bursts and replicas have independent counters. These controls cannot guarantee a spending cap.
+
+The AI resolver ignores Express proxy trust and requires an explicitly trusted TCP peer plus one sanitized X-Forwarded-For field. It checks every hop from right to left, rejects duplicate fields, repeated addresses, competing forwarding headers, malformed literals and extra untrusted hops, then compares the sole client with an exact normalized allowlist. Mapped IPv4 and equivalent IPv6 spellings share one identity. No address class is implicitly trusted. Client and proxy sets must be disjoint. A trusted proxy that passes attacker-supplied identity through unchanged defeats this model. See [ingress requirements](DEPLOYMENT.md#selective-ai-access).
+
+An allowed address can represent a shared NAT, VPN or changing subscriber. Everyone sharing that egress can submit requests outside the UI. Review ownership, expiry and provider costs periodically. Do not log request headers, addresses, lists or keys during verification.
 
 ## Build and deployment checks
 

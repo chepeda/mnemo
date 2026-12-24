@@ -342,3 +342,7 @@ Owner checks remain open. On desktop web, Android and iOS, reopen existing data 
 The startup harness runs the controller with delayed storage, settings and template responses. It covers errors, retry, populated and empty results and switching Japanese lists. The React Native Web development validator checks text direction properties. Verify cold reloads, manual folder collapse, focus outlines, Hebrew and kana layout in a real development browser and on devices. Capture the full component stack if the direction warning recurs.
 
 Document tests check the supplied Japanese binary checksum and TrueType tables, all 92 kana glyphs and Unicode mappings, mixed German, English and Japanese, multiple answers, wrapped lines and page breaks. The web verifier checks hashed assets and original notices. Inspect the default Thin outlines, printing and text selection in the intended readers.
+
+## Phase I Hotfix 12
+
+The production readiness suite uses synthetic documentation addresses and mocked provider responses. It checks the global switch, verification mode, malformed and competing headers, proxy chains, equivalent IPs, the four generation routes and shared request and call budgets. Client resilience tests cover health failures and disabled controls. Hosted verification requires separate allowed and denied networks and the [non-billable procedure](DEPLOYMENT.md#selective-ai-access). Local tests cannot establish Render ingress guarantees.

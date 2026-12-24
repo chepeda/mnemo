@@ -9,6 +9,7 @@ const cancelled = () => new ApiError(499, "REQUEST_CANCELLED", "The request was 
 export function createAiProtection(config, provider, now = Date.now) {
   const context = new AsyncLocalStorage();
   let concurrent = 0;
+  let minute = -1, requests = 0;
   const quotas = [
     { duration: MINUTE, maximum: config.callsPerMinute, period: -1, used: 0 },
     { duration: DAY, maximum: config.callsPerDay, period: -1, used: 0 },
@@ -39,6 +40,14 @@ export function createAiProtection(config, provider, now = Date.now) {
 
   async function run(req, res, generate) {
     if (!config.enabled) throw new ApiError(503, "AI_DISABLED", "AI generation is disabled.");
+    if (!config.client(req)) throw new ApiError(403, "AI_DENIED", "AI generation is unavailable.");
+    const period = Math.floor(now() / MINUTE);
+    if (period > minute) {
+      minute = period;
+      requests = 0;
+    }
+    if (requests >= config.requestsPerMinute) throw new ApiError(429, "RATE_LIMITED", "Too many requests.", 60);
+    requests++;
     if (concurrent >= config.concurrent) throw new ApiError(429, "AI_BUSY", "The AI service is busy.", 1);
     const controller = new AbortController();
     const deadline = now() + config.requestTimeout;

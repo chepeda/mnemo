@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createAiProtection } from "./aiProtection.js";
 import { createRateLimiter } from "./httpProtection.js";
 import { readRuntimeConfig } from "./runtimeConfig.js";
+import { generationRoutes } from "./requestValidation.js";
 import { mockServer } from "./testSupport.mjs";
 
 const dummyKey = "dummy-e6-key";
@@ -181,12 +182,86 @@ const noOptIn = start({ OPENAI_API_KEY: dummyKey, BIND_HOST: "127.0.0.1" });
 assert.equal(noOptIn.clients.length, 0);
 checkError(await post(noOptIn, "regenerate", { value: "1" }, { headers: { origin: "http://localhost:8081" } }), 503, "AI_DISABLED");
 assert.equal(noOptIn.calls.length, 0);
-const publicAi = start({ ...prod, ...dev, AI_ENABLED: "true" });
-checkError(await post(publicAi, "regenerate", {}), 400, "INVALID_REQUEST");
-checkError(await post(publicAi, "generate", { mode: "zeroToHundred" }), 413, "PAYLOAD_TOO_LARGE");
+const publicAi = start({ ...prod, ...dev, AI_ACCESS_MODE: "allowlist",
+  AI_ALLOWED_IPS: "198.51.100.2", AI_TRUSTED_PROXY_CIDRS: "192.0.2.1/32" });
+const publicPost = (route, body) => post(publicAi, route, body, { headers: { "x-forwarded-for": "198.51.100.2" } });
+checkError(await publicPost("regenerate", {}), 400, "INVALID_REQUEST");
+checkError(await publicPost("generate", { mode: "zeroToHundred" }), 413, "PAYLOAD_TOO_LARGE");
 assert.equal(publicAi.calls.length, 0);
-assert.equal((await post(publicAi, "regenerate", { value: "1" })).status, 200);
+assert.equal((await publicPost("regenerate", { value: "1" })).status, 200);
 assert.equal(publicAi.calls[0].payload.max_output_tokens, 3072);
+
+// Documentation-only address ranges. No network or provider is involved.
+const access = { ...prod, ...dev, AI_ACCESS_MODE: "allowlist",
+  AI_ALLOWED_IPS: "198.51.100.10,2001:db8:1::a",
+  AI_TRUSTED_PROXY_CIDRS: "192.0.2.0/28,2001:db8:2::/64" };
+for (const override of [
+  { AI_ACCESS_MODE: undefined }, { AI_ACCESS_MODE: "development" }, { AI_ACCESS_MODE: "verify" },
+  { AI_ALLOWED_IPS: "" }, { AI_ALLOWED_IPS: undefined }, { AI_ALLOWED_IPS: "*" },
+  { AI_ALLOWED_IPS: "198.51.100.10/32" }, { AI_ALLOWED_IPS: "198.51.100.10," },
+  { AI_ALLOWED_IPS: "198.51.100.10,::ffff:c633:640a" }, { AI_ALLOWED_IPS: "192.0.2.1" },
+  { AI_ALLOWED_IPS: "2001:db8::1%scope" }, { AI_TRUSTED_PROXY_CIDRS: undefined },
+  { AI_TRUSTED_PROXY_CIDRS: "192.0.2.1/24" }, { AI_TRUSTED_PROXY_CIDRS: "::/0" },
+  { AI_TRUSTED_PROXY_CIDRS: "192.0.2.0/28,192.0.2.2/32" }, { AI_TRUSTED_PROXY_CIDRS: "true" },
+]) assert.throws(() => readRuntimeConfig({ ...access, ...override }, 168));
+assert.throws(() => readRuntimeConfig({ ...dev, RENDER: "true" }, 168));
+const via = value => ({ headers: { "x-forwarded-for": value } });
+const allowed = via("198.51.100.10");
+const v6 = via("2001:0DB8:0001:0:0:0:0:000A, 2001:db8:2::1, 192.0.2.3");
+const healthFor = (server, options) => server.request("GET", "/api/health", options).done;
+const disabledAi = start({ ...access, AI_ENABLED: "false" });
+const probe = start({ ...access, AI_ACCESS_MODE: "verify", AI_ENABLED: "false", OPENAI_API_KEY: undefined });
+for (const server of [disabledAi, probe]) {
+  const response = await healthFor(server, allowed);
+  assert.equal(response.payload.aiEnabled, false);
+  assert.equal(response.headers["cache-control"], "private, no-store");
+  checkError(await post(server, "regenerate", { value: "1" }, allowed), 503, "AI_DISABLED");
+  assert.equal(server.calls.length + server.clients.length, 0);
+}
+assert.equal((await healthFor(probe, allowed)).payload.aiEligible, true);
+assert.equal((await healthFor(probe, via("198.51.100.11"))).payload.aiEligible, false);
+const bodies = {
+  generate: { mode: "zeroToHundred", values: ["1"] },
+  regenerate: { value: "1" },
+  "generate-pair": { openingValue: "1", closingValue: "2" },
+  "generate-pair-partner": { fixedSymbol: "lock", missingValue: "2" },
+};
+assert.deepEqual(Object.keys(bodies).sort(), [...generationRoutes].sort());
+const guarded = start({ ...access, RATE_AI: "30", TRUSTED_PROXIES: "192.0.2.0/24" });
+for (const options of [
+  {}, via("198.51.100.100"), via("198.51.100.10, 198.51.100.11"), via("198.51.100.10,"),
+  via("198.51.100.10, 192.0.2.1"), via("198.51.100.10:443"), via("unknown"), via("\u00a0198.51.100.10"),
+  via("198.51.100.10, bad"), { ...allowed, ip: "192.0.2.88" }, { ...allowed, ip: "invalid" },
+  { rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", "192.0.2.2"] },
+  ...["forwarded", "x-real-ip", "cf-connecting-ip"].map(name => ({
+    headers: { ...allowed.headers, [name]: "198.51.100.10" } })),
+]) {
+  const response = await healthFor(guarded, options);
+  assert.equal(response.payload.aiEnabled, false);
+  assert.deepEqual(Object.keys(response.payload).sort(), ["aiEnabled", "ok", "supportedLists"]);
+  checkError(await post(guarded, "regenerate", bodies.regenerate, options), 403, "AI_DENIED");
+}
+for (const [route, body] of Object.entries(bodies)) {
+  checkError(await post(guarded, route, body, via("198.51.100.11")), 403, "AI_DENIED");
+}
+assert.equal(guarded.calls.length, 0);
+assert.ok(!JSON.stringify(guarded.messages).includes("198.51.100"));
+for (const options of [allowed, v6, via("::ffff:198.51.100.10"), { ...allowed, ip: "::ffff:c000:201" }]) {
+  assert.equal((await healthFor(guarded, options)).payload.aiEnabled, true);
+}
+for (const [route, body] of Object.entries(bodies)) {
+  assert.equal((await post(guarded, route, body, allowed)).status, 200);
+}
+assert.equal(guarded.calls.length, 4);
+const perClient = start({ ...access, RATE_AI: "1" });
+const regenerate = (server, options) => post(server, "regenerate", bodies.regenerate, options);
+assert.equal((await regenerate(perClient, allowed)).status, 200);
+checkError(await regenerate(perClient, via("::ffff:c633:640a, 192.0.2.4")), 429, "RATE_LIMITED");
+assert.equal((await regenerate(perClient, v6)).status, 200);
+const globalLimit = start({ ...access, AI_REQUESTS_PER_MINUTE: "1" });
+assert.equal((await regenerate(globalLimit, v6)).status, 200);
+checkError(await regenerate(globalLimit, allowed), 429, "RATE_LIMITED");
+assert.equal(globalLimit.calls.length, 1);
 
 let clock = 0;
 const limit = createRateLimiter({ windowMs: 2000, clients: 2, health: 3, template: 2, ai: 1 }, () => clock);
@@ -284,7 +359,7 @@ assert.equal((await post(recovery, "regenerate", { value: "2" })).status, 200);
 let time = 0;
 const config = readRuntimeConfig({ ...dev, AI_CALLS_PER_MINUTE: "1", AI_CALLS_PER_DAY: "2" }, 101).ai;
 const protection = createAiProtection(config, { responses: { create: () => output({}) } }, () => time);
-const attempt = () => protection.run(new EventEmitter(), new EventEmitter(), () => protection.create({ input: [] }));
+const attempt = () => protection.run(Object.assign(new EventEmitter(), { socket: { remoteAddress: "192.0.2.1" } }), new EventEmitter(), () => protection.create({ input: [] }));
 const reservations = await Promise.allSettled([attempt(), attempt()]);
 assert.equal(reservations.filter(result => result.status === "fulfilled").length, 1);
 assert.equal(reservations.find(result => result.status === "rejected").reason.code, "AI_QUOTA");

@@ -173,3 +173,23 @@ Add these rules to the frontend Static Site under Redirects/Rewrites as type **R
 | `/training/password` | `/training/password.html` |
 
 The Blueprint records these rules. After an authorized deployment, refresh each route directly and run `node scripts/smoke-deployment.mjs hosted <frontend HTTPS origin> <backend HTTPS origin>`. The smoke command reads the same route inventory as the offline verifier.
+
+## Selective AI access
+
+**Keep the preview disabled.** The current Render ingress addresses and forwarding guarantees have not been independently established. The Blueprint pins `AI_ENABLED=false`, `AI_ACCESS_MODE=deny` and `TRUSTED_PROXIES=false`. No provider key or IP lists are required in that state. Leave `NODE_ENV=production` and the existing HTTPS browser origin in place. The backend treats `RENDER=true` as production too.
+
+### Required evidence
+
+1. Confirm with Render the exact, stable CIDRs of the immediate socket peers and every intermediary that can reach this service. Verify that other tenants, direct connections and alternate ingress paths cannot impersonate those proxies. Obtain a process for range changes. Do not infer trust from private addressing, observed samples, outbound ranges or DNS.
+2. Confirm that the public edge removes inbound identity headers and writes the actual connecting client. Each verified inner proxy must preserve the correct chain. Require exactly one X-Forwarded-For field containing a bare client literal followed by zero or more verified proxies in order. The socket peer must be trusted separately. The resolver accepts at most 16 distinct header entries and 1024 characters, without ports, zones, repeated peers or competing Forwarded, X-Real-IP or CF-Connecting-IP fields. The hop count can vary.
+3. Confirm that proxies and caches honor private, no-store responses. Test all paths and both address families in use. If any assumption cannot be confirmed, keep AI disabled. The checks below alone cannot establish trustworthy ingress.
+
+References for the owner include [Express behind proxies](https://expressjs.com/en/guide/behind-proxies.html), [Express proxy security](https://expressjs.com/en/security/proxies/) and [Render inbound IP rules](https://render.com/docs/inbound-ip-rules). Service-wide IP restrictions would affect the public API and are outside this procedure.
+
+### Non-billable verification
+
+1. Use private backend environment settings only. Keep `AI_ENABLED=false`, remove any provider key and set `AI_ACCESS_MODE=verify`. Set `AI_ALLOWED_IPS` to comma-separated exact authorized public client addresses and `AI_TRUSTED_PROXY_CIDRS` to the verified narrow networks. For individual proxy hosts use /32 or /128. Each list permits 1–256 entries. Supply network bases without host bits. Leave `TRUSTED_PROXIES=false` unless the separate Express policy has been reviewed. Do not put these values in Expo, source control or shared logs.
+2. After an owner-managed restart run `node scripts/smoke-deployment.mjs hosted <frontend-origin> <backend-origin>` with the actual HTTPS origins. The disabled smoke test expects 503 AI_DISABLED and checks the existing routes, template and CORS.
+3. From an allowed network, then a different denied network, then the allowed network again, issue fresh GET requests to `/api/health`. Inspect only the response flags and cache policy. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` alternating true, false, true. This temporary field reveals only the caller's eligibility. Confirm the UI stays disabled. From a denied network check that injected forwarding headers cannot turn eligibility on. Do not share addresses or raw traces. Verify the provider dashboard shows no usage.
+4. Only after these checks and explicit owner approval, set a private backend `OPENAI_API_KEY`, review project budgets and alerts, set `AI_ACCESS_MODE=allowlist` and `AI_ENABLED=true` together and restart. Recheck health from both networks. Only the allowed client should receive `aiEnabled=true`. The verification field disappears. Do not run the disabled smoke check while enabled. Any actual generation can incur cost.
+5. To stop new calls, set `AI_ENABLED=false` and restart all instances. Check health and the disabled smoke procedure again. Revoke the provider key for emergency containment. To return to the Blueprint defaults remove both IP lists and the key and restore `AI_ACCESS_MODE=deny` together. Review Blueprint synchronization before applying it to an owner-managed configuration.

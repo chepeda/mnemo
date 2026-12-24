@@ -51,6 +51,7 @@ type Props = {
 
   regeneratingItemIds: ReadonlySet<string>;
 
+  aiAvailable: boolean;
   loading: boolean;
 
   onChangeMnemonic:
@@ -110,6 +111,7 @@ MnemonicListEditor({
   majorSymbols,
   editingListId,
   regeneratingItemIds,
+  aiAvailable,
   loading,
   onChangeMnemonic,
   onRegenerateMnemonic,
@@ -436,10 +438,10 @@ MnemonicListEditor({
                             nativeActionRow && styles.nativeCompactAiButton,
                             webAlignedMnemonics && styles.webAlignedAiButton,
 
-                            regenerating &&
+                            (!aiAvailable || regenerating) &&
                               styles.disabled,
                           ]}
-                          disabled={isHelpMode || regenerating}
+                          disabled={isHelpMode || !aiAvailable || regenerating}
                           accessibilityRole="button"
                           accessibilityLabel={t("mode1.regenerateMnemonic")}
                           onPress={() => {

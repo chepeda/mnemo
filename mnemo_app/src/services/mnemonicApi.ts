@@ -77,6 +77,7 @@ const errorKeys = {
   AI_BUSY: "mode1.api.rateLimit",
   AI_QUOTA: "mode1.api.quota",
   AI_REQUEST_BUDGET: "mode1.api.requestBudget",
+  AI_DENIED: "mode1.api.disabled",
   AI_DISABLED: "mode1.api.disabled",
   AI_TIMEOUT: "mode1.api.timeout",
   AI_UPSTREAM_BUSY: "mode1.api.unavailable",
@@ -175,6 +176,15 @@ function readItems(data: Record<string, unknown>): ApiListItem[] {
     throw new MnemonicApiError("INVALID_RESPONSE");
   }
   return items;
+}
+
+export async function requestAiAvailability(): Promise<boolean> {
+  try {
+    const data = await requestJson("/api/health", { cache: "no-store", credentials: "omit", redirect: "error" });
+    return data.ok === true && data.aiEnabled === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function requestListTemplate(subtype: ListSubtype): Promise<ApiListItem[]> {

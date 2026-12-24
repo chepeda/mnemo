@@ -14,6 +14,7 @@ import {
 } from "react-native";
 
 type Props = {
+  aiAvailable: boolean;
   loading: boolean;
 
   fillLoadingMode:
@@ -43,6 +44,7 @@ type Props = {
 
 export default function
 ListGenerationControls({
+  aiAvailable,
   loading,
   fillLoadingMode,
   hasAssignedMnemonics,
@@ -63,7 +65,8 @@ ListGenerationControls({
   const styles = useThemedStyles(baseStyles);
   const { width } = useWindowDimensions();
   const compactNative = Platform.OS !== "web" && width < 600;
-  const fillAllDisabled = (loading && fillLoadingMode !== "all") || Boolean(preserveAssigned && hasAssignedMnemonics);
+  const aiBlocked = !aiAvailable && !loading;
+  const fillAllDisabled = aiBlocked || (loading && fillLoadingMode !== "all") || Boolean(preserveAssigned && hasAssignedMnemonics);
   return (
     <View
       style={[styles.generateButtonRow, compactNative && styles.nativeGenerateButtonRow]}
@@ -126,7 +129,7 @@ ListGenerationControls({
           styles.generateButton,
           compactNative && styles.nativeButton,
 
-          (
+          (aiBlocked ||
             (
               loading &&
               fillLoadingMode !==
@@ -142,7 +145,7 @@ ListGenerationControls({
           ) &&
             styles.disabled,
         ]}
-        disabled={isHelpMode || (
+        disabled={isHelpMode || aiBlocked || (
           (
             loading &&
             fillLoadingMode !==

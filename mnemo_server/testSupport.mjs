@@ -56,9 +56,10 @@ export function mockServer({ env, OpenAI, logger, provider } = {}) {
     process: { env: env ?? { AI_ENABLED: "true", OPENAI_API_KEY: "dummy-test-only" }, once() {} }, console: log,
   }, { filename: "mnemo_server/index.js" });
 
-  function request(method, path, { body, raw, headers, ip = "192.0.2.1" } = {}) {
+  function request(method, path, { body, raw, headers, rawHeaders, ip = "192.0.2.1" } = {}) {
     const req = Object.assign(new EventEmitter(), {
       method, path, headers: { ...(method === "POST" ? { "content-type": "application/json" } : {}), ...headers },
+      rawHeaders: rawHeaders ?? Object.entries(headers ?? {}).flat(),
       ip, socket: { remoteAddress: ip }, raw: raw ?? (body === undefined ? "" : JSON.stringify(body)),
     });
     const responseHeaders = {};

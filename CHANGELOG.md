@@ -5,6 +5,11 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12
+
+- Added selective server-side AI authorization, a non-billable eligibility check and process-wide request limits. Render remains disabled pending owner verification.
+- Connected generation controls to uncached client availability while retaining offline editing, training and exports.
+
 ### Phase I Hotfix 11
 
 - Added on-demand Japanese PDF support using the supplied Noto Sans JP variable font and its original license.

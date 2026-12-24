@@ -288,3 +288,7 @@ These values are initial gameplay defaults. The layout uses the existing themes 
 On desktop web, choice answers support arrows, A through D, Enter and standard Tab navigation. Direct recall uses Enter, with Ctrl+Enter or Cmd+Enter for multiline code. Escape opens exit confirmation or dismisses it. The input receives focus for each direct recall question, retry, and Survival recall.
 
 On desktop web, Enter starts Survival, ends memorization early, submits recall and starts the next level on separate presses. Tab reaches Hint, Restart and the return control. Account input groups digits as XXXX-XXXX-XXXX-XXXX and keeps extra input editable. Hint compares the current answer without submitting. It reports a length difference, the count of incorrect characters or an exact match. Editing clears the message. Correct submissions advance immediately. A mismatch opens a confirmation with a count-only Hint. Continue editing or Escape restores the answer and focus. Only Submit anyway ends the run on a mismatch. Results show each level and outcome, elapsed run time, measured memorization and recall totals and averages, and the final comparison. Assisted, unaided and historical bests appear separately.
+
+## AI availability
+
+Mode 1 checks health on focus, foreground return, browser reconnection and manual retry. A pending, failed or denied check disables bulk, remaining and individual generation. Existing cancellation, clearing, manual editing, export and training remain independent. Health results stay in memory and the server rechecks every generation request.

@@ -1,6 +1,7 @@
 import { useThemePalette, useThemedStyles } from "../theme/useThemeStyles";
 import { typography } from "../styles/typography";
 import { useEffect, useRef, useState } from "react";
+import { useAiAvailability } from "../hooks/useAiAvailability";
 import { useMode1DrawerNavigation } from "../context/Mode1DrawerNavigationContext";
 import { useHelp } from "../context/HelpContext";
 import HelpSpot from "../components/help/HelpSpot";
@@ -40,6 +41,7 @@ export default function HomeScreen() {
   const { isHelpMode, selectedHelpId, selectHelp } = useHelp();
   const styles = useThemedStyles(baseStyles);
   const palette = useThemePalette();
+  const ai = useAiAvailability();
   const { width } = useWindowDimensions();
   const compactNative = Platform.OS !== "web" && width < 600;
   const { active, request, setActiveList, finishRequest } = useMode1DrawerNavigation();
@@ -223,7 +225,15 @@ export default function HomeScreen() {
         </View>
 
         {items.length > 0 && (
+          <>
+            {ai.available === false && <View style={styles.listStatus}>
+              <Text style={{ color: palette.text }}>{t("mode1.api.disabled")}</Text>
+              <Pressable accessibilityRole="button" onPress={ai.retry} style={{ padding: 8 }}>
+                <Text style={{ color: palette.text }}>{t("training.retry")}</Text>
+              </Pressable>
+            </View>}
             <ListGenerationControls
+              aiAvailable={ai.available === true}
               loading={
                 loading
               }
@@ -251,6 +261,7 @@ export default function HomeScreen() {
               }
 
             />
+          </>
         )}
 
         {error && (
@@ -272,6 +283,7 @@ export default function HomeScreen() {
             }
           >
             {listState !== "pending" || items.length > 0 ? <MnemonicListEditor
+              aiAvailable={ai.available === true}
               items={
                 items
               }

@@ -60,7 +60,7 @@ const tests = [
     assert((rowSource.match(/item\.id === helpExampleId/g) || []).length >= 3);
   }],
   ['input editing is blocked in help mode', () => assert.match(rowSource, /editable=\{!isHelpMode\}/)],
-  ['regenerating cannot be triggered in help mode', () => assert.match(rowSource, /disabled=\{isHelpMode \|\| regenerating\}/)],
+  ['regenerating cannot be triggered in help mode', () => assert.match(rowSource, /disabled=\{isHelpMode \|\| !aiAvailable \|\| regenerating\}/)],
   ['inheritance cannot be toggled in help mode', () => assert.match(rowSource, /disabled=\{isHelpMode \|\| !settingsLoaded/)],
   ['adding/removing cannot be triggered in help mode', () => {
     assert((rowSource.match(/disabled=\{isHelpMode\}/g) || []).length >= 2);

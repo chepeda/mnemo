@@ -53,6 +53,7 @@ export function installHttpProtection(app, express, cors, config) {
   app.use(identifyRequest);
   app.use((req, res, next) => {
     const group = routeGroup(req.path);
+    if (group === "health") res.setHeader("Cache-Control", "private, no-store");
     if (group === "ai") res.setHeader("Cache-Control", "no-store");
     const origin = req.headers.origin;
     res.vary("Origin");
@@ -74,7 +75,10 @@ export function installHttpProtection(app, express, cors, config) {
     const group = routeGroup(req.path);
     if (!group || !allowedMethod(group, req.method)) return next();
     // Express only considers forwarded addresses when a configured proxy is trusted.
-    take(group, req.ip ?? req.socket.remoteAddress ?? "unknown");
+    const client = group === "ai" && config.ai.enabled
+      ? config.ai.client(req) ?? "denied"
+      : req.ip ?? req.socket.remoteAddress ?? "unknown";
+    take(group, client);
     if (group !== "ai") return next();
     // req.is() also checks for a body, so preserve 400 for an empty JSON body.
     const type = req.headers["content-type"]?.split(";")[0].trim().toLowerCase();

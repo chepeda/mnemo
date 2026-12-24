@@ -18,6 +18,8 @@ services:
         value: 0.0.0.0
       - key: AI_ENABLED
         value: "false"
+      - key: AI_ACCESS_MODE
+        value: deny
       - key: TRUSTED_PROXIES
         value: "false"
       - key: ALLOWED_ORIGINS

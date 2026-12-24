@@ -32,7 +32,7 @@ The backend is separately managed from the Expo frontend. The client HTTP adapte
 
 ## 2. Runtime configuration
 
-Local generation requires explicit server-side `AI_ENABLED=true` and a private backend `OPENAI_API_KEY`. Local dotenv fills settings absent from the process environment. The startup banner and `/api/health` report the configured AI state. Production reads its configuration from the process environment. [Local startup commands](DEVELOPMENT.md#4-run-the-application-locally)
+Local generation requires explicit server-side `AI_ENABLED=true` and a private backend `OPENAI_API_KEY`. Local dotenv fills settings absent from the process environment. The startup banner reports the server switch. The uncached `/api/health` field `aiEnabled` reports current client eligibility with that switch applied. Production reads its configuration from the process environment. [Local startup commands](DEVELOPMENT.md#4-run-the-application-locally)
 
 Start the server from `mnemo_server/`:
 
@@ -53,6 +53,10 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 | `BIND_HOST` | HTTP listen address | Node's default wildcard bind | Render sets `0.0.0.0` | IPv4 or IPv6 address |
 | `OPENAI_API_KEY` | Private provider key | Required with AI enabled | Required only when enabled | Nonblank server-side value |
 | `AI_ENABLED` | Enable the four generation routes | `false` | `false` | `true`, `false` |
+| `AI_ACCESS_MODE` | AI admission policy | `development` | `deny` | `development` outside production only, `deny`, `verify` with AI off, `allowlist` |
+| `AI_ALLOWED_IPS` | Exact clients | unset | unset | Required for verify and allowlist, comma-separated IPv4 or IPv6 |
+| `AI_TRUSTED_PROXY_CIDRS` | Ingress networks | unset | unset | Required for verify and allowlist, disjoint canonical IPv4 or IPv6 networks with nonzero prefix |
+| `AI_REQUESTS_PER_MINUTE` | Process-wide admitted AI requests per minute | 120 | 12 | 1–500 |
 | `ALLOWED_ORIGINS` | Browser origin allowlist | HTTP on `localhost`, `127.0.0.1`, `[::1]`, ports 8081 and 19006 | Empty allowlist when unset | Comma-separated HTTP(S) origins with optional ports. Production public origins require HTTPS. Explicit HTTP loopback is allowed. No paths, userinfo, queries, fragments, duplicates or wildcards. |
 | `TRUSTED_PROXIES` | Express proxy trust | `false` | `false` | `false` or comma-separated IP addresses and CIDRs with nonzero prefixes |
 | `API_BODY_BYTES` | Aggregate uncompressed JSON body size | 262144 | 65536 | 1024–1048576 bytes |
@@ -76,13 +80,13 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 
 ### 2.2 Ingress and usage controls
 
-The browser allowlist matches exact origins and supports OPTIONS preflight for registered route methods and `Content-Type`. CORS credentials are disabled. The development defaults cover the documented local web workflow. For another Expo port or a browser on the LAN, add its exact origin. Expo Go, other native clients and server-to-server callers may omit `Origin`. They remain unauthenticated and subject to rate and AI limits. Configure `TRUSTED_PROXIES` only after verifying the hosting topology and header sanitisation. With the default, forwarded IP headers do not affect rate limits.
+The browser allowlist matches exact origins and supports OPTIONS preflight for registered route methods and `Content-Type`. CORS credentials are disabled. The development defaults cover the documented local web workflow. For another Expo port or a browser on the LAN, add its exact origin. Expo Go, other native clients and server-to-server callers may omit `Origin`. They remain unauthenticated and subject to rate and AI limits. Configure `TRUSTED_PROXIES` only after verifying the hosting topology and header sanitisation. By default health and template limits use the socket peer. Enabled AI limits use the independently validated client identity. Denied clients share a separate bucket.
 
-Rate counters use fixed windows with separate health, template and AI groups. A fresh window expires the previous records. Once a group is full, it rejects new client identifiers until the window changes. Time-based limits provide `Retry-After`. The lighter health and template budgets leave room for ordinary navigation and monitoring. The production AI limits aim to constrain an unauthenticated demo to short interactions. A 24-value request may still need multiple batches and uniqueness attempts. Development supports whole configured lists, including 104 number strings (0–100 plus 00, 000 and 0000) and 168 Bash positions, with more room for accumulated exclusions and multiple batches. The demo may reject a whole list or a large exclusion set with 413. Use smaller requests where the client workflow supports them, or set a reviewed override. Requests are never silently truncated.
+Rate counters use fixed windows with separate health, template and AI groups. A fresh window expires the previous records. Once a group is full, it rejects new client identifiers until the window changes. Time-based limits provide `Retry-After`. The lighter health and template budgets leave room for ordinary navigation and monitoring. The production AI limits aim to limit authorized traffic to short interactions. A 24-value request may still need multiple batches and uniqueness attempts. Development supports whole configured lists, including 104 number strings (0–100 plus 00, 000 and 0000) and 168 Bash positions, with more room for accumulated exclusions and multiple batches. An enabled backend may reject a whole list or a large exclusion set with 413. Use smaller requests where the client workflow supports them, or set a reviewed override. Requests are never silently truncated.
 
 Every upstream attempt reserves a per-request, per-minute and daily call slot before invoking the SDK. Batches, uniqueness retries and failed responses all count. Automatic SDK retries are disabled. A server-wide concurrency limit bounds active generation requests. Request cancellation and whole-request or call deadlines propagate an abort signal. The input-byte limit includes fixed instructions and accumulated exclusions. Output tokens are capped per call. The byte counts are input bounds, and call counters measure attempts. Actual token consumption and provider charges vary. Mocked tests cover these controls. Model performance under the selected output and time limits remains to be verified.
 
-The in-memory limits reset on process restart and apply to one process. Multiple instances do not share counters. Fixed windows allow bursts around window boundaries. They provide no guaranteed monetary spending cap. Before enabling public AI, review provider usage restrictions, monitoring and alerts and decide how to control unauthenticated access. A multi-instance deployment needs a persistent shared quota mechanism for aggregate limits.
+The in-memory limits reset on process restart and apply to one process. Multiple instances do not share counters. Fixed windows allow bursts around window boundaries. They provide no guaranteed monetary spending cap. Before enabling selective AI, review provider usage restrictions, monitoring and alerts. A multi-instance deployment needs a persistent shared quota mechanism for aggregate limits.
 
 ## 3. List definitions and metadata
 
@@ -156,16 +160,18 @@ Successful response (200):
 ```json
 {
   "ok": true,
+  "aiEnabled": false,
   "supportedLists": [
     "zeroToHundred", "thousands", "latinUppercase", "latinLowercase",
-    "greekUppercase", "greekLowercase", "hebrew", "mathematicalSymbols",
+    "greekUppercase", "greekLowercase", "hebrew", "hiragana", "katakana",
+    "specialCharacters", "mathematicalSymbols",
     "physicalSymbols", "chemicalSymbols", "itSymbols", "bashCommands",
     "gitBashCommands", "pythonFunctions", "codingSyntax"
   ]
 }
 ```
 
-This endpoint confirms that the application is responding and exposes the configured subtype identifiers. It does not contact OpenAI or verify credentials, model availability or remaining quota. The frontend does not use it as a prerequisite for every request.
+This endpoint confirms that the application is responding and exposes the configured subtype identifiers. It does not contact OpenAI or verify credentials, model availability or remaining quota. The editor uses `aiEnabled` for generation controls. Responses carry `Cache-Control: private, no-store`. Only disabled verification mode adds `aiEligible` to report the caller’s individual match without enabling generation.
 
 ### 4.2 GET /api/lists/:subtype/template
 
@@ -469,7 +475,7 @@ The prepared Render Web Service runs `npm start` with `NODE_ENV=production`, `BI
 
 The initial demo uses `AI_ENABLED=false`, `TRUSTED_PROXIES=false` and the exact hosted HTTPS frontend origin in `ALLOWED_ORIGINS`. Regular templates and `/api/health` work without a provider key. Verify proxy behavior, HTTPS, preflight, error handling and browser workflows before publication. [Deployment guide](DEPLOYMENT.md)
 
-If live AI is approved, set `AI_ENABLED=true`, supply a private key, confirm the model and limits with controlled tests, and establish a reviewed access and provider-usage policy. Unauthenticated callers can script requests irrespective of CORS. Keep live AI disabled if the deployment cannot enforce that policy.
+Follow the [selective AI procedure](DEPLOYMENT.md#selective-ai-access) before any hosted activation. All four symbol routes authorize before generation. A disabled server returns 503 AI_DISABLED for valid JSON submissions. An enabled server rejects unauthorized clients with 403 AI_DENIED. Middleware may first reject an invalid origin, request body or exceeded rate limit.
 
 ## 10. Maintenance and extension priorities
 

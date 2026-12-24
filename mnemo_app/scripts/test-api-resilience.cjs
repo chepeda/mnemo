@@ -16,7 +16,7 @@ const ok = data => ({ ok: true, status: 200, json: async () => data });
 const rejectJson = async () => { throw new Error(sensitive); };
 
 function load(fetch, setTimer = setTimeout, clearTimer = clearTimeout) {
-  return runInNewContext(client + '\n({ requestListTemplate, requestGeneratedList, requestMnemonicPair, ' +
+  return runInNewContext(client + '\n({ requestAiAvailability, requestListTemplate, requestGeneratedList, requestMnemonicPair, ' +
     'requestMnemonicPairPartner, requestRegeneratedMnemonic, mnemonicApiErrorKey })', {
     URL, AbortController, setTimeout: setTimer, clearTimeout: clearTimer, fetch,
     __DEV__: false, process: { env: { EXPO_PUBLIC_API_URL: 'https://api.example.test/' } },
@@ -34,6 +34,21 @@ async function assertClientError(api, operation, key) {
 }
 
 async function main() {
+  for (const value of [true, false, undefined, "true", 1]) {
+    const api = load(async (url, options) => {
+      assert.equal(url, "https://api.example.test/api/health");
+      assert.equal(options.cache, "no-store");
+      return ok({ ok: true, aiEnabled: value, aiEligible: true });
+    });
+    assert.equal(await api.requestAiAvailability(), value === true);
+  }
+  assert.equal(await load(rejectJson).requestAiAvailability(), false);
+  const controls = readFileSync(path.join(__dirname, "../src/components/mode1/ListGenerationControls.tsx"), "utf8");
+  assert.match(controls, /fillAllDisabled = aiBlocked/);
+  assert.match(controls, /disabled=\{isHelpMode \|\| aiBlocked/);
+  assert.match(controls, /disabled=\{isHelpMode \|\| loading \|\| !hasAssignedMnemonics/);
+  assert.match(readFileSync(path.join(__dirname, "../src/components/mode1/MnemonicListEditor.tsx"), "utf8"),
+    /disabled=\{isHelpMode \|\| !aiAvailable \|\| regenerating/);
   const requests = [];
   const success = load(async (url, options) => {
     requests.push({ url, options });
