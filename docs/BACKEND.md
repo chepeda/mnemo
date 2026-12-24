@@ -55,9 +55,9 @@ Startup errors identify the setting and omit its value. E1 key validation applie
 | `AI_ENABLED` | Enable the four generation routes | `false` | `false` | `true`, `false` |
 | `AI_ACCESS_MODE` | AI admission policy | `development` | `deny` | `development` outside production only, `deny`, `verify` with AI off, `allowlist` |
 | `AI_VERIFY_DIAGNOSTICS` | Fixed reason codes in backend health logs | `false` | `false` | `true` or `false`. Requires explicit `AI_ENABLED=false` and `AI_ACCESS_MODE=verify` for output. |
-| `AI_CLIENT_IP_SOURCE` | AI client resolution | `trusted-proxy` | `trusted-proxy` | `trusted-proxy` or explicit `render-forwarded` for hosted use |
+| `AI_CLIENT_IP_SOURCE` | AI client resolution | `trusted-proxy` | `trusted-proxy` | `trusted-proxy` or `render-cloudflare`. Retired `render-forwarded` cannot enable AI. |
 | `AI_ALLOWED_IPS` | Exact clients | unset | unset | Comma-separated IPv4 or IPv6. Only Render verification permits an explicitly empty list, which matches nobody. |
-| `AI_TRUSTED_PROXY_CIDRS` | Ingress networks | unset | unset | Required for strict verify and allowlist, disjoint canonical networks with nonzero prefix. Omit for render-forwarded |
+| `AI_TRUSTED_PROXY_CIDRS` | Ingress networks | unset | unset | Disjoint canonical peer networks with nonzero prefix. Required for strict mode and all allowlist activation. Cloudflare verification with no networks denies everyone. |
 | `AI_REQUESTS_PER_MINUTE` | Process-wide admitted AI requests per minute | 120 | 12 | 1–500 |
 | `ALLOWED_ORIGINS` | Browser origin allowlist | HTTP on `localhost`, `127.0.0.1`, `[::1]`, ports 8081 and 19006 | Empty allowlist when unset | Comma-separated HTTP(S) origins with optional ports. Production public origins require HTTPS. Explicit HTTP loopback is allowed. No paths, userinfo, queries, fragments, duplicates or wildcards. |
 | `TRUSTED_PROXIES` | Express proxy trust | `false` | `false` | `false` or comma-separated IP addresses and CIDRs with nonzero prefixes |

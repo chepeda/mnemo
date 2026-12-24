@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12e
+
+- Retired billable first-address forwarding after a confirmed bypass. Cloudflare resolution requires a verified socket peer and a single valid CF-Connecting-IP. Hosted AI stays disabled pending isolation evidence.
+
 ### Phase I Hotfix 12d
 
 - Render forwarding now validates the full X-Forwarded-For chain and checks only the first address. Strict proxy verification remains the default. Keep AI disabled pending hosted verification.

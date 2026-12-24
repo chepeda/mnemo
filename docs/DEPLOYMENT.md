@@ -178,7 +178,7 @@ The Blueprint records these rules. After an authorized deployment, refresh each 
 
 **Keep the preview disabled.** The current Render ingress addresses and forwarding guarantees have not been independently established. The Blueprint pins `AI_ENABLED=false`, `AI_ACCESS_MODE=deny` and `TRUSTED_PROXIES=false`. No provider key or IP lists are required in that state. Leave `NODE_ENV=production` and the existing HTTPS browser origin in place. The backend treats `RENDER=true` as production too.
 
-The default `AI_CLIENT_IP_SOURCE=trusted-proxy` requires the evidence and procedure below. For the optional CIDR-free alternative see [simplified Render verification](#simplified-render-verification).
+The default `AI_CLIENT_IP_SOURCE=trusted-proxy` requires the evidence and procedure below. For Cloudflare see [Render Cloudflare verification](#render-cloudflare-verification). The first-address forwarding policy failed hosted testing and is retired.
 
 ### Required evidence for trusted proxies
 
@@ -196,65 +196,55 @@ References for the owner include [Express behind proxies](https://expressjs.com/
 4. Only after these checks and explicit owner approval, set a private backend `OPENAI_API_KEY`, review project budgets and alerts, set `AI_ACCESS_MODE=allowlist` and `AI_ENABLED=true` together and restart. Recheck health from both networks. Only the allowed client should receive `aiEnabled=true`. The verification field disappears. Do not run the disabled smoke check while enabled. Any actual generation can incur cost.
 5. To stop new calls, set `AI_ENABLED=false` and restart all instances. Check health and the disabled smoke procedure again. Revoke the provider key for emergency containment. To return to the Blueprint defaults remove both IP lists and the key and restore `AI_ACCESS_MODE=deny` together. Review Blueprint synchronization before applying it to an owner-managed configuration.
 
-### Simplified Render verification
+### Render Cloudflare verification
 
-The optional `render-forwarded` source assumes Render puts the actual client IP first in one X-Forwarded-For field. The [Render DDoS article](https://render.com/articles/how-render-handles-ddos-attacks) and [older Render statement](https://feedback.render.com/features/p/send-the-correct-x-forwarded-for) provide background. The older statement gives no current security guarantee for this deployment. Confirm that clients cannot control the first entry on any ingress path. A proxy that simply appends to caller-controlled input makes this mode unsafe.
+**Activation is blocked pending proof of ingress isolation.** The owner demonstrated that an unauthorized caller could become eligible through the first X-Forwarded-For address. The retired `render-forwarded` source rejects enabled startup and returns no eligible identity while disabled. Do not reuse the previous configuration.
 
-The resolver validates the entire field before checking only the first address against the allowlist. It accepts 1–16 distinct numeric IPs in at most 1024 characters, rejects duplicate fields, malformed or empty entries and repeated addresses including the socket peer, and normalizes IPv4-mapped IPv6. Later entries cannot authorize a request. Forwarded, X-Real-IP and CF-Connecting-IP are ignored. The socket peer and intermediary networks are not authenticated in this mode. Keep AI disabled if the ingress contract is uncertain.
+[Render's PocketBase guide](https://render.com/articles/host-pocketbase-on-render) describes rejection of client-supplied CF-Connecting-IP on the public Cloudflare path and the private-network exception. [Cloudflare's header reference](https://developers.cloudflare.com/fundamentals/reference/http-headers/) describes the header and address rewriting. Neither establishes the actual path to this process.
 
-**Verification.** Use the backend service environment only. Preserve the existing HTTPS origin and cost controls. Remove OPENAI_API_KEY and AI_TRUSTED_PROXY_CIDRS. Start with these values and restart all instances.
+#### Isolation gate
+
+1. The Blueprint binds the API on all interfaces. It supplies no evidence of private-network isolation. Review permitted traffic with the Render owner and provider for every environment, region, replica, public hostname, private service address, alternate port, worker and internal caller. Include any service sharing the network or routing layer. Verify the policy after changes.
+2. Obtain authoritative, stable CIDRs for the **immediate socket peers** dedicated to the sanitized public path. Confirm that all such traffic crosses Cloudflare, that the header cannot be supplied or rewritten by callers or intermediaries, and that direct and internal traffic is blocked or arrives from disjoint, untrusted peers. Do not substitute Cloudflare edge ranges for Render peers, trust broad private ranges or infer identity from sample addresses.
+3. If internal and public requests can share a trusted peer, the application cannot tell who supplied the header. Require provider-enforced isolation or a dedicated trustworthy ingress before proceeding. Leave AI disabled if any path is unknown. A successful public check alone cannot prove isolation.
+
+#### Disabled backend settings
+
+Keep the existing browser origins. Remove the provider key. Set these values only in the private Render backend environment, substituting exact client addresses privately.
 
 ```dotenv
 NODE_ENV=production
 AI_ENABLED=false
 AI_ACCESS_MODE=verify
-AI_CLIENT_IP_SOURCE=render-forwarded
-AI_VERIFY_DIAGNOSTICS=false
-AI_ALLOWED_IPS=
+AI_CLIENT_IP_SOURCE=render-cloudflare
+AI_ALLOWED_IPS=<comma-separated-exact-client-IPs>
+AI_VERIFY_DIAGNOSTICS=true
 TRUSTED_PROXIES=false
 ```
 
-For temporary troubleshooting, set `AI_VERIFY_DIAGNOSTICS=true` on the backend, explicitly set `AI_ENABLED=false` and `AI_ACCESS_MODE=verify`, then restart. Send one GET to `/api/health` from the intended network. Inspect the corresponding Render application log for `AI verification`. Platform health probes also generate entries. No diagnostic reason is added to the response.
+Initially leave `AI_TRUSTED_PROXY_CIDRS` unset. Everyone must be ineligible with `ingress_unconfigured`. Once the isolation gate is satisfied, set `AI_TRUSTED_PROXY_CIDRS=<verified-exclusive-socket-peer-CIDRs>` and restart all instances with AI still off. Use canonical network bases, /32 or /128 for individual peers. Client and proxy sets must be disjoint. An explicitly empty client list denies everyone in verification.
 
-| Reason | Interpretation |
-|---|---|
-| `missing_xff` | No X-Forwarded-For field reached the process. |
-| `duplicate_xff` | More than one original X-Forwarded-For field reached Node. |
-| `invalid_address` | An address is malformed, empty or exceeds the input limit. |
-| `multi_address_chain` | The chain exceeds 16 entries. Ordinary multi-address fields now produce a match or a specific denial reason. |
-| `not_allowed` | The normalized client address does not match the configured list. Check the actual egress network and IP family privately. |
-| `match` | The client is eligible. Provider calls remain disabled. |
-| `invalid_fields` or `repeated_address` | The raw fields are malformed or an address repeats, including the socket peer. |
-| `untrusted_proxy` or `competing_header` | Strict mode rejected an unverified proxy or another identity header. Check which source is configured. |
+The Cloudflare resolver ignores X-Forwarded-For, Forwarded and X-Real-IP. It requires one original CF-Connecting-IP field containing a bare numeric address. It normalizes equivalent IPv6 and mapped IPv4 and rejects ports, zones, lists, duplicate fields and the additional CF-Connecting-IPv6 field used by some rewriting configurations. Confirm that address rewriting is disabled for this path.
 
-Set `AI_VERIFY_DIAGNOSTICS=false` after troubleshooting and before activation. Keep AI disabled if the result is unexpected. Never share raw headers, addresses, credentials or allowlist values.
+#### Hosted checks before any billing
 
-An explicitly empty string makes everyone ineligible. A missing variable is invalid. If the dashboard omits blank values, supply the intended exact address list before starting verification. Never store real values in the repository or Expo settings.
+1. On the owner's deployment run `node scripts/smoke-deployment.mjs hosted <frontend-origin> <backend-origin>` with the actual HTTPS origins. Expect the disabled AI guard and zero provider usage. Never test with a real provider key.
+2. GET the same `/api/health` URL from an allowed network, a separate denied network, then the allowed network again. Use ordinary caching and repeat for each hostname and IP family in use. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` true, false, true. Confirm manual UI behavior. No public response should contain a reason, address or configuration.
+3. Under owner control from the denied network, verify that client-supplied CF-Connecting-IP is rejected at the public edge, including duplicate and malformed variants. A normal app response for a supplied Cloudflare identity requires investigation even if denied. Repeat with controlled changes to X-Forwarded-For and other forwarding metadata. Require rejection or unchanged denial. Check that ordinary allowed requests retain their true identity.
+4. From an approved internal test service, check every private or direct path both without identity headers and with a synthetic allowlisted Cloudflare identity reserved for this test. Require network isolation or an untrusted socket peer and false eligibility in both cases. Remove test entries afterward. A missing-header denial alone proves nothing about isolation. Stop on any unexpected eligibility, shared peer, cache leakage or uncertainty. Keep AI disabled and report only redacted results.
+5. Inspect only fixed application reason codes. `missing_cf`, `duplicate_cf`, `ambiguous_cf`, `invalid_fields` and `invalid_address` deny malformed or missing identity. `untrusted_proxy` and `ingress_unconfigured` deny unverified paths. `not_allowed` and `match` describe exact client comparison. `retired_source` indicates the legacy setting. Never capture raw headers, addresses, keys or allowlist contents. Turn diagnostics off after testing.
 
-1. With an empty list confirm both flags are false. Then set AI_ALLOWED_IPS privately to the authorized network's exact public egress IPs, comma-separated without CIDRs, and restart. Keep the provider key absent.
-2. On the owner's service only, GET `/api/health` from an authorized network, a separate denied network and the authorized network again. Use the same URL with ordinary caching. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` true, false, true. Repeat for IPv4 and IPv6 where applicable. Check that the editor stays manual and the disabled hosted smoke test passes.
-3. With billing still disabled, have the owner repeat the health check from the denied network using controlled variations of the forwarding metadata. Include a single allowed test address, lists with that address in different positions, duplicate fields and conflicting identity headers. Require denial or ingress rejection for every variation. Repeat on each approved hostname. Record flags and status only. Keep test addresses and raw traffic private.
-4. **Stop if any denied request becomes eligible**, if allowed traffic is ambiguous, if flags appear shared, or if ingress can be bypassed. Keep AI_ENABLED=false and report the failed case privately. Neither local tests nor a few successful hosted samples prove that every ingress path sanitizes headers.
+#### Conditional activation and emergency stop
 
-**Activation after owner approval.** Both network checks and controlled spoofed-header checks on the hosted service are mandatory. Only after confirming the ingress contract and all checks, set the following together in the private Render backend environment. Keep AI_TRUSTED_PROXY_CIDRS unset. Restart, repeat the normal health checks and expect aiEnabled to reflect the caller. The verification flag disappears.
+No activation is approved by this procedure. Only after independent proof, all checks and explicit owner approval, retain the verified source, peer CIDRs and client list, set `AI_VERIFY_DIAGNOSTICS=false`, supply a private backend key and change `AI_ACCESS_MODE=allowlist` and `AI_ENABLED=true` together. Review provider budgets first. Any enabled generation may incur charges.
 
-```dotenv
-NODE_ENV=production
-AI_ENABLED=true
-AI_ACCESS_MODE=allowlist
-AI_CLIENT_IP_SOURCE=render-forwarded
-AI_VERIFY_DIAGNOSTICS=false
-AI_ALLOWED_IPS=<verified-exact-client-addresses>
-TRUSTED_PROXIES=false
-OPENAI_API_KEY=<private-backend-key>
-```
-
-**Emergency disable.** Change only AI_ENABLED to false and restart every instance immediately. Revoke the provider key if necessary. Check that aiEnabled is false from both networks. For the permanent disabled configuration remove OPENAI_API_KEY, AI_ALLOWED_IPS and AI_TRUSTED_PROXY_CIDRS and apply these values together.
+For emergency disable set `AI_ENABLED=false` and restart all instances immediately. Revoke the provider key if necessary. Verify both networks report disabled. For permanent shutdown remove the key and both IP lists and apply the following together.
 
 ```dotenv
 NODE_ENV=production
 AI_ENABLED=false
 AI_ACCESS_MODE=deny
 AI_CLIENT_IP_SOURCE=trusted-proxy
+AI_VERIFY_DIAGNOSTICS=false
 TRUSTED_PROXIES=false
 ```

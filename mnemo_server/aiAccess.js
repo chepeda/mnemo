@@ -30,18 +30,23 @@ export function aiAccess(env, production, enabled) {
   }
   const restricted = mode === "allowlist" || mode === "verify";
   const source = env.AI_CLIENT_IP_SOURCE ?? "trusted-proxy";
-  const renderForwarded = source === "render-forwarded";
-  if ((!renderForwarded && source !== "trusted-proxy") || (renderForwarded && mode === "development")) {
+  const retired = source === "render-forwarded";
+  const cloudflare = source === "render-cloudflare";
+  // A disabled legacy deployment can still serve the public app during migration.
+  if ((retired && enabled) || (source !== "trusted-proxy" &&
+      ((!cloudflare && !retired) || mode === "development"))) {
     invalid("AI_CLIENT_IP_SOURCE");
   }
-  if (renderForwarded && env.AI_TRUSTED_PROXY_CIDRS?.trim()) invalid("AI_TRUSTED_PROXY_CIDRS");
+  if (retired && env.AI_TRUSTED_PROXY_CIDRS?.trim()) invalid("AI_TRUSTED_PROXY_CIDRS");
   const entries = name => {
     if (!restricted) {
       if (env[name]?.trim()) invalid(name);
       return [];
     }
     // Explicit empty verification lists authorize nobody. Activation still requires a list.
-    if (renderForwarded && mode === "verify" && name === "AI_ALLOWED_IPS" && env[name] === "") return [];
+    if ((retired || cloudflare) && mode === "verify" && name === "AI_ALLOWED_IPS" && env[name] === "") return [];
+    // With no confirmed ingress, verification can report the blocker but cannot match.
+    if (cloudflare && mode === "verify" && name === "AI_TRUSTED_PROXY_CIDRS" && !env[name]) return [];
     const values = (env[name] ?? "").split(",").map(value => value.trim());
     if (values.length > 256 || values.includes("")) invalid(name);
     return values;
@@ -49,7 +54,7 @@ export function aiAccess(env, production, enabled) {
   const networks = [];
   const trusted = ip => networks.some(net => net.bits === ip.bits &&
     (ip.value >> net.shift) === net.prefix);
-  for (const range of renderForwarded ? [] : entries("AI_TRUSTED_PROXY_CIDRS")) {
+  for (const range of retired ? [] : entries("AI_TRUSTED_PROXY_CIDRS")) {
     const [host, length, extra] = range.split("/");
     const ip = address(host);
     if (!ip || extra !== undefined || !/^[1-9]\d*$/.test(length) ||
@@ -85,33 +90,43 @@ export function aiAccess(env, production, enabled) {
     const peer = address(req.socket?.remoteAddress);
     if (mode === "development") return peer ? key(peer) : null;
     if (!peer) return decision("invalid_address");
-    if (!renderForwarded && !trusted(peer)) return decision("untrusted_proxy");
+    if (retired) return decision("retired_source");
+    if (cloudflare && networks.length === 0) return decision("ingress_unconfigured");
+    if (!trusted(peer)) return decision("untrusted_proxy");
     if (!Array.isArray(req.rawHeaders) || req.rawHeaders.length % 2 !== 0) return decision("invalid_fields");
-    // Node merges duplicate XFF fields. Require exactly one original field.
+    // Node combines repeated fields in req.headers. Inspect the original field names.
+    const identityHeader = cloudflare ? "cf-connecting-ip" : "x-forwarded-for";
     let forwarded;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
       if (typeof req.rawHeaders[i] !== "string" || typeof req.rawHeaders[i + 1] !== "string") return decision("invalid_fields");
       const name = req.rawHeaders[i].toLowerCase();
-      if (!renderForwarded && ["forwarded", "x-real-ip", "cf-connecting-ip"].includes(name)) {
+      if (cloudflare && name === "cf-connecting-ipv6") return decision("ambiguous_cf");
+      if (!cloudflare && ["forwarded", "x-real-ip", "cf-connecting-ip"].includes(name)) {
         return decision("competing_header");
       }
-      if (name !== "x-forwarded-for") continue;
-      if (forwarded !== undefined) return decision("duplicate_xff");
+      if (name !== identityHeader) continue;
+      if (forwarded !== undefined) return decision(cloudflare ? "duplicate_cf" : "duplicate_xff");
       forwarded = req.rawHeaders[i + 1];
     }
-    if (forwarded === undefined) return decision("missing_xff");
+    if (forwarded === undefined) return decision(cloudflare ? "missing_cf" : "missing_xff");
+    if (cloudflare) {
+      // Only a bare IP from the verified ingress. No list parsing or header fallback.
+      const ip = forwarded.length <= 45 && address(forwarded);
+      if (!ip) return decision("invalid_address");
+      const identity = key(ip);
+      return clients.has(identity) ? decision("match", identity) : decision("not_allowed");
+    }
     if (!forwarded || forwarded.length > 1024 || /[^0-9a-fA-F:., \t]/.test(forwarded)) return decision("invalid_address");
     const chain = forwarded.split(",");
     if (chain.length > 16) return decision("multi_address_chain");
     const seen = new Set([key(peer)]);
-    // Validate all trailing addresses before comparing the first. Only strict mode
-    // authenticates each hop. Render mode relies on ingress sanitizing position zero.
+    // Strict mode authenticates each hop before comparing the first address.
     for (let i = chain.length - 1; i >= 0; i--) {
       const ip = address(chain[i].trim());
       if (!ip) return decision("invalid_address");
       if (seen.has(key(ip))) return decision("repeated_address");
       if (i === 0) return clients.has(key(ip)) ? decision("match", key(ip)) : decision("not_allowed");
-      if (!renderForwarded && !trusted(ip)) return decision("untrusted_proxy");
+      if (!trusted(ip)) return decision("untrusted_proxy");
       seen.add(key(ip));
     }
     return null;

@@ -258,96 +258,82 @@ const regenerate = (server, options) => post(server, "regenerate", bodies.regene
 assert.equal((await regenerate(perClient, allowed)).status, 200);
 checkError(await regenerate(perClient, via("::ffff:c633:640a, 192.0.2.4")), 429, "RATE_LIMITED");
 assert.equal((await regenerate(perClient, v6)).status, 200);
-// The Render alternative is explicit. No network or provider traffic is used.
-const forwarded = { ...access, AI_CLIENT_IP_SOURCE: "render-forwarded",
-  AI_TRUSTED_PROXY_CIDRS: undefined, TRUSTED_PROXIES: "false" };
-const verification = { ...forwarded, AI_ENABLED: "false", AI_ACCESS_MODE: "verify", OPENAI_API_KEY: undefined };
-const emptyProbe = start({ ...verification, AI_ALLOWED_IPS: "" });
-assert.equal((await healthFor(emptyProbe, allowed)).payload.aiEligible, false);
+// Reserved documentation networks only. A trusted peer models an isolated ingress.
+const retired = { ...access, AI_CLIENT_IP_SOURCE: "render-forwarded", AI_TRUSTED_PROXY_CIDRS: undefined };
+assert.throws(() => start(retired), /AI_CLIENT_IP_SOURCE/);
+const legacySource = start({ ...retired, AI_ENABLED: "false", AI_ACCESS_MODE: "verify" });
+assert.equal((await healthFor(legacySource, allowed)).payload.aiEligible, false);
+assert.equal(legacySource.clients.length, 0);
+const cfConfig = { ...access, AI_CLIENT_IP_SOURCE: "render-cloudflare", TRUSTED_PROXIES: "false" };
+const verification = { ...cfConfig, AI_ENABLED: "false", AI_ACCESS_MODE: "verify", OPENAI_API_KEY: undefined };
+const cf = value => ({ headers: { "cf-connecting-ip": value } });
+const good = cf("198.51.100.10");
+const mixed = { headers: { ...good.headers, "x-forwarded-for": "198.51.100.11, 192.0.2.3",
+  forwarded: sensitive, "x-real-ip": "198.51.100.11" } };
+const forged = { headers: { ...allowed.headers, ...cf("198.51.100.11").headers } };
+const direct = { ...good, ip: "192.0.2.88" };
+const privatePeer = { ...good, ip: "10.0.0.7" };
 for (const override of [
-  { AI_CLIENT_IP_SOURCE: undefined }, { AI_CLIENT_IP_SOURCE: "trusted-proxy" },
   { AI_CLIENT_IP_SOURCE: "forwarded" }, { AI_CLIENT_IP_SOURCE: "" },
   { AI_ALLOWED_IPS: "" }, { AI_ALLOWED_IPS: undefined }, { AI_ALLOWED_IPS: "*" },
-  { AI_TRUSTED_PROXY_CIDRS: access.AI_TRUSTED_PROXY_CIDRS },
-]) assert.throws(() => readRuntimeConfig({ ...forwarded, ...override }, 168));
-const renderProbe = start(verification);
-assert.equal(renderProbe.settings.get("trust proxy"), false);
-for (const options of [allowed, via("::ffff:c633:640a"), via("2001:0db8:1:0:0:0:0:A"),
-  { ...allowed, ip: "192.0.2.88" }]) {
-  const result = await healthFor(renderProbe, options);
-  assert.equal(result.headers["cache-control"], "private, no-store");
-  assert.equal(result.payload.aiEnabled, false);
-  assert.equal(result.payload.aiEligible, true);
-  assert.deepEqual(Object.keys(result.payload).sort(), ["aiEligible", "aiEnabled", "ok", "supportedLists"]);
-}
-const fullChain = ["198.51.100.10", ...Array.from({ length: 15 }, (_, i) => "192.0.2." + (i + 2))].join(", ");
-const tooLong = fullChain + ", 192.0.2.17";
-for (const value of [fullChain, "::ffff:c633:640a, 2001:db8:3::b", "2001:0DB8:1::A, 192.0.2.88"]) {
-  const result = await healthFor(renderProbe, via(value));
-  assert.equal(result.payload.aiEligible, true);
-  assert.equal(result.payload.aiEnabled, false);
-}
-// The same untrusted intermediate still fails in strict mode.
-assert.equal((await healthFor(probe, via("198.51.100.10, 192.0.2.88"))).payload.aiEligible, false);
-const invalidForwarding = [
-  {}, { ip: "198.51.100.10" }, via(""), via("unknown"), via("198.51.100.100"),
-  via("198.51.100.10:443"), via("198.51.100.10,"), via("2001:db8:1::a%zone"),
-  via(tooLong), via("198.51.100.10, 192.0.2.3, 999.0.0.1"), via("198.51.100.10, , 192.0.2.3"),
-  via("198.51.100.10, 192.0.2.3:443"), via("192.0.2.3, 198.51.100.10"),
-  via("192.0.2.3, 198.51.100.10, 192.0.2.4"), via("198.51.100.10, 198.51.100.10"),
-  { rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", "198.51.100.10"] },
-  { rawHeaders: ["x-forwarded-for"] }, { rawHeaders: ["x-forwarded-for", null] },
-  ...["forwarded", "x-real-ip", "cf-connecting-ip"].map(name => ({
-    headers: { ...via("198.51.100.11").headers, [name]: "198.51.100.10" } })),
-  { headers: { "cf-connecting-ip": "198.51.100.10" } },
-];
-for (const options of invalidForwarding) {
-  assert.equal((await healthFor(renderProbe, options)).payload.aiEligible, false);
-}
-const extras = { forwarded: sensitive, "x-real-ip": "198.51.100.11", "cf-connecting-ip": "unknown" };
-const withExtras = { headers: { ...via("198.51.100.10, 192.0.2.88").headers, ...extras } };
-assert.equal((await healthFor(renderProbe, withExtras)).payload.aiEligible, true);
+  { AI_TRUSTED_PROXY_CIDRS: undefined }, { AI_TRUSTED_PROXY_CIDRS: "" },
+  { AI_TRUSTED_PROXY_CIDRS: "::/0" }, { AI_VERIFY_DIAGNOSTICS: "yes" },
+]) assert.throws(() => readRuntimeConfig({ ...cfConfig, ...override }, 168));
+const isolated = start({ ...verification, AI_TRUSTED_PROXY_CIDRS: undefined, AI_VERIFY_DIAGNOSTICS: "true" });
+assert.equal((await healthFor(isolated, good)).payload.aiEligible, false);
+assert.equal(isolated.messages.at(-1), "AI verification: ingress_unconfigured");
+assert.equal((await healthFor(start({ ...verification, AI_ALLOWED_IPS: "" }), good)).payload.aiEligible, false);
 const diagnosticProbe = start({ ...verification, AI_VERIFY_DIAGNOSTICS: "true" });
-const diagnosticCases = [
-  [{ headers: extras }, "missing_xff"],
-  [{ rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", sensitive] }, "duplicate_xff"],
-  [via(sensitive), "invalid_address"],
-  [via(tooLong), "multi_address_chain"],
-  [via("198.51.100.10, 192.0.2.3, bad"), "invalid_address"],
-  [via("198.51.100.11, 198.51.100.10"), "not_allowed"],
-  [via("198.51.100.11"), "not_allowed"],
-  [withExtras, "match"],
+assert.equal(diagnosticProbe.settings.get("trust proxy"), false);
+const cases = [
+  [{}, "missing_cf"], [allowed, "missing_cf"], [forged, "not_allowed"],
+  [direct, "untrusted_proxy"], [privatePeer, "untrusted_proxy"],
+  [{ ...good, ip: "::ffff:10.0.0.7" }, "untrusted_proxy"],
+  [{ ...good, ip: "127.0.0.1" }, "untrusted_proxy"],
+  [{ rawHeaders: ["CF-Connecting-IP", "198.51.100.10", "cf-connecting-ip", "198.51.100.10"] }, "duplicate_cf"],
+  [{ rawHeaders: ["CF-Connecting-IP", sensitive, "CF-CONNECTING-IP", "198.51.100.10"] }, "duplicate_cf"],
+  [{ rawHeaders: ["CF-Connecting-IP"] }, "invalid_fields"],
+  [{ rawHeaders: ["CF-Connecting-IP", null] }, "invalid_fields"],
+  [{ headers: { ...good.headers, "cf-connecting-ipv6": "2001:db8:1::a" } }, "ambiguous_cf"],
+  ...["", "unknown", sensitive, "198.51.100.10:443", "198.51.100.10,", "198.51.100.10, 192.0.2.3",
+    " 198.51.100.10", "198.051.100.10", "2001:db8:1::a%zone", "[2001:db8:1::a]"].map(value =>
+      [{ headers: { ...allowed.headers, ...cf(value).headers } }, "invalid_address"]),
+  [cf("198.51.100.100"), "not_allowed"], [cf("2001:db8:1::b"), "not_allowed"],
+  [mixed, "match"], [good, "match"], [cf("::ffff:c633:640a"), "match"],
+  [cf("::ffff:198.51.100.10"), "match"], [cf("2001:0DB8:0001:0:0:0:0:A"), "match"],
+  [{ ...good, ip: "::ffff:192.0.2.1" }, "match"],
 ];
-for (const [options, reason] of diagnosticCases) {
+for (const [options, reason] of cases) {
   const before = diagnosticProbe.messages.length;
   const response = await healthFor(diagnosticProbe, options);
   assert.equal(response.payload.aiEligible, reason === "match");
   assert.equal(response.payload.aiEnabled, false);
+  assert.equal(response.headers["cache-control"], "private, no-store");
   assert.deepEqual(Object.keys(response.payload).sort(), ["aiEligible", "aiEnabled", "ok", "supportedLists"]);
   assert.deepEqual(diagnosticProbe.messages.slice(before), ["AI verification: " + reason]);
 }
-assert.equal(diagnosticProbe.calls.length + diagnosticProbe.clients.length, 0);
-for (const silent of [renderProbe, start({ ...forwarded, AI_VERIFY_DIAGNOSTICS: "true" }),
-  start({ ...forwarded, AI_ENABLED: "false", AI_VERIFY_DIAGNOSTICS: "true" }),
+for (const silent of [start(verification), start({ ...cfConfig, AI_VERIFY_DIAGNOSTICS: "true" }),
+  start({ ...cfConfig, AI_ENABLED: "false", AI_VERIFY_DIAGNOSTICS: "true" }),
   start({ ...verification, AI_ENABLED: undefined, AI_VERIFY_DIAGNOSTICS: "true" })]) {
   const before = silent.messages.length;
-  await healthFor(silent, withExtras);
+  await healthFor(silent, mixed);
   assert.equal(silent.messages.length, before);
 }
-assert.throws(() => readRuntimeConfig({ ...verification, AI_VERIFY_DIAGNOSTICS: "yes" }, 168));
-const renderActive = start({ ...forwarded, RATE_AI: "30" });
+const renderActive = start({ ...cfConfig, RATE_AI: "30" });
 for (const [route, body] of Object.entries(bodies)) {
-  checkError(await post(renderProbe, route, body, withExtras), 503, "AI_DISABLED");
-  checkError(await post(renderActive, route, body, via("198.51.100.11, 198.51.100.10")), 403, "AI_DENIED");
+  checkError(await post(diagnosticProbe, route, body, mixed), 503, "AI_DISABLED");
+  for (const denied of [forged, allowed, direct, privatePeer]) {
+    checkError(await post(renderActive, route, body, denied), 403, "AI_DENIED");
+  }
 }
-assert.equal(renderProbe.clients.length + renderProbe.calls.length + renderActive.calls.length, 0);
+assert.equal(diagnosticProbe.clients.length + diagnosticProbe.calls.length + renderActive.calls.length, 0);
 for (const [route, body] of Object.entries(bodies)) {
-  assert.equal((await post(renderActive, route, body, withExtras)).status, 200);
+  assert.equal((await post(renderActive, route, body, mixed)).status, 200);
 }
-const renderRates = start({ ...forwarded, RATE_AI: "1" });
-assert.equal((await regenerate(renderRates, allowed)).status, 200);
-checkError(await regenerate(renderRates, via("::ffff:198.51.100.10, 192.0.2.88")), 429, "RATE_LIMITED");
-assert.equal((await regenerate(renderRates, via("2001:db8:1::a"))).status, 200);
+const renderRates = start({ ...cfConfig, RATE_AI: "1" });
+assert.equal((await regenerate(renderRates, good)).status, 200);
+checkError(await regenerate(renderRates, cf("::ffff:198.51.100.10")), 429, "RATE_LIMITED");
+assert.equal((await regenerate(renderRates, cf("2001:db8:1::a"))).status, 200);
 assert.equal((await healthFor(start({ ...access, AI_CLIENT_IP_SOURCE: "trusted-proxy" }), v6)).payload.aiEnabled, true);
 
 const globalLimit = start({ ...access, AI_REQUESTS_PER_MINUTE: "1" });
