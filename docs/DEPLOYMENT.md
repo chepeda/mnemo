@@ -178,7 +178,9 @@ The Blueprint records these rules. After an authorized deployment, refresh each 
 
 **Keep the preview disabled.** The current Render ingress addresses and forwarding guarantees have not been independently established. The Blueprint pins `AI_ENABLED=false`, `AI_ACCESS_MODE=deny` and `TRUSTED_PROXIES=false`. No provider key or IP lists are required in that state. Leave `NODE_ENV=production` and the existing HTTPS browser origin in place. The backend treats `RENDER=true` as production too.
 
-### Required evidence
+The default `AI_CLIENT_IP_SOURCE=trusted-proxy` requires the evidence and procedure below. For the optional CIDR-free alternative see [simplified Render verification](#simplified-render-verification).
+
+### Required evidence for trusted proxies
 
 1. Confirm with Render the exact, stable CIDRs of the immediate socket peers and every intermediary that can reach this service. Verify that other tenants, direct connections and alternate ingress paths cannot impersonate those proxies. Obtain a process for range changes. Do not infer trust from private addressing, observed samples, outbound ranges or DNS.
 2. Confirm that the public edge removes inbound identity headers and writes the actual connecting client. Each verified inner proxy must preserve the correct chain. Require exactly one X-Forwarded-For field containing a bare client literal followed by zero or more verified proxies in order. The socket peer must be trusted separately. The resolver accepts at most 16 distinct header entries and 1024 characters, without ports, zones, repeated peers or competing Forwarded, X-Real-IP or CF-Connecting-IP fields. The hop count can vary.
@@ -193,3 +195,47 @@ References for the owner include [Express behind proxies](https://expressjs.com/
 3. From an allowed network, then a different denied network, then the allowed network again, issue fresh GET requests to `/api/health`. Inspect only the response flags and cache policy. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` alternating true, false, true. This temporary field reveals only the caller's eligibility. Confirm the UI stays disabled. From a denied network check that injected forwarding headers cannot turn eligibility on. Do not share addresses or raw traces. Verify the provider dashboard shows no usage.
 4. Only after these checks and explicit owner approval, set a private backend `OPENAI_API_KEY`, review project budgets and alerts, set `AI_ACCESS_MODE=allowlist` and `AI_ENABLED=true` together and restart. Recheck health from both networks. Only the allowed client should receive `aiEnabled=true`. The verification field disappears. Do not run the disabled smoke check while enabled. Any actual generation can incur cost.
 5. To stop new calls, set `AI_ENABLED=false` and restart all instances. Check health and the disabled smoke procedure again. Revoke the provider key for emergency containment. To return to the Blueprint defaults remove both IP lists and the key and restore `AI_ACCESS_MODE=deny` together. Review Blueprint synchronization before applying it to an owner-managed configuration.
+
+### Simplified Render verification
+
+This alternative assumes Render replaces caller-supplied forwarding information with one X-Forwarded-For client IP. Verify this assumption against current provider guidance and your service configuration. The workspace contains no verified guarantee for a particular position in a multi-address chain. This implementation denies every chain, repeated field, malformed literal and competing Forwarded, X-Real-IP or CF-Connecting-IP field. A valid socket address is required but its network is not authenticated. If a normal request has multiple hops or additional identity fields, this mode will deny it. Keep AI disabled and use verified proxy mode if the contract differs.
+
+**Verification.** Use the backend service environment only. Preserve the existing HTTPS origin and cost controls. Remove OPENAI_API_KEY and AI_TRUSTED_PROXY_CIDRS. Start with these values and restart all instances.
+
+```dotenv
+NODE_ENV=production
+AI_ENABLED=false
+AI_ACCESS_MODE=verify
+AI_CLIENT_IP_SOURCE=render-forwarded
+AI_ALLOWED_IPS=
+TRUSTED_PROXIES=false
+```
+
+An explicitly empty string makes everyone ineligible. A missing variable is invalid. If the dashboard omits blank values, supply the intended exact address list before starting verification. Never store real values in the repository or Expo settings.
+
+1. With an empty list confirm both flags are false. Then set AI_ALLOWED_IPS privately to the authorized network's exact public egress IPs, comma-separated without CIDRs, and restart. Keep the provider key absent.
+2. On the owner's service only, GET `/api/health` from an authorized network, a separate denied network and the authorized network again. Use the same URL with ordinary caching. Require `Cache-Control: private, no-store`, `aiEnabled=false` throughout and `aiEligible` true, false, true. Repeat for IPv4 and IPv6 where applicable. Check that the editor stays manual and the disabled hosted smoke test passes.
+3. With billing still disabled, have the owner repeat the health check from the denied network using controlled variations of the forwarding metadata. Include a single allowed test address, lists with that address in different positions, duplicate fields and conflicting identity headers. Require denial or ingress rejection for every variation. Repeat on each approved hostname. Record flags and status only. Keep test addresses and raw traffic private.
+4. **Stop if any denied request becomes eligible**, if allowed traffic is ambiguous, if flags appear shared, or if ingress can be bypassed. Keep AI_ENABLED=false and report the failed case privately. Neither local tests nor a few successful hosted samples prove that every ingress path sanitizes headers.
+
+**Activation after owner approval.** Only after confirming the ingress contract and all checks, set the following together in the private Render backend environment. Keep AI_TRUSTED_PROXY_CIDRS unset. Restart, repeat the normal health checks and expect aiEnabled to reflect the caller. The verification flag disappears.
+
+```dotenv
+NODE_ENV=production
+AI_ENABLED=true
+AI_ACCESS_MODE=allowlist
+AI_CLIENT_IP_SOURCE=render-forwarded
+AI_ALLOWED_IPS=<verified-exact-client-addresses>
+TRUSTED_PROXIES=false
+OPENAI_API_KEY=<private-backend-key>
+```
+
+**Emergency disable.** Change only AI_ENABLED to false and restart every instance immediately. Revoke the provider key if necessary. Check that aiEnabled is false from both networks. For the permanent disabled configuration remove OPENAI_API_KEY, AI_ALLOWED_IPS and AI_TRUSTED_PROXY_CIDRS and apply these values together.
+
+```dotenv
+NODE_ENV=production
+AI_ENABLED=false
+AI_ACCESS_MODE=deny
+AI_CLIENT_IP_SOURCE=trusted-proxy
+TRUSTED_PROXIES=false
+```

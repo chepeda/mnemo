@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12b
+
+- Added optional Render forwarding for AI access with a single unambiguous client address. Verified proxy mode remains the default. Production AI stays disabled.
+
 ### Phase I Hotfix 12
 
 - Added selective server-side AI authorization, a non-billable eligibility check and process-wide request limits. Render remains disabled pending owner verification.

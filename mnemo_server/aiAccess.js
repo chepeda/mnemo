@@ -29,11 +29,19 @@ export function aiAccess(env, production, enabled) {
     invalid("AI_ACCESS_MODE");
   }
   const restricted = mode === "allowlist" || mode === "verify";
+  const source = env.AI_CLIENT_IP_SOURCE ?? "trusted-proxy";
+  const renderForwarded = source === "render-forwarded";
+  if ((!renderForwarded && source !== "trusted-proxy") || (renderForwarded && mode === "development")) {
+    invalid("AI_CLIENT_IP_SOURCE");
+  }
+  if (renderForwarded && env.AI_TRUSTED_PROXY_CIDRS?.trim()) invalid("AI_TRUSTED_PROXY_CIDRS");
   const entries = name => {
     if (!restricted) {
       if (env[name]?.trim()) invalid(name);
       return [];
     }
+    // Explicit empty verification lists authorize nobody. Activation still requires a list.
+    if (renderForwarded && mode === "verify" && name === "AI_ALLOWED_IPS" && env[name] === "") return [];
     const values = (env[name] ?? "").split(",").map(value => value.trim());
     if (values.length > 256 || values.includes("")) invalid(name);
     return values;
@@ -41,7 +49,7 @@ export function aiAccess(env, production, enabled) {
   const networks = [];
   const trusted = ip => networks.some(net => net.bits === ip.bits &&
     (ip.value >> net.shift) === net.prefix);
-  for (const range of entries("AI_TRUSTED_PROXY_CIDRS")) {
+  for (const range of renderForwarded ? [] : entries("AI_TRUSTED_PROXY_CIDRS")) {
     const [host, length, extra] = range.split("/");
     const ip = address(host);
     if (!ip || extra !== undefined || !/^[1-9]\d*$/.test(length) ||
@@ -65,10 +73,12 @@ export function aiAccess(env, production, enabled) {
     if (mode === "deny") return null;
     const peer = address(req.socket?.remoteAddress);
     if (mode === "development") return peer ? key(peer) : null;
-    if (!peer || !trusted(peer) || !Array.isArray(req.rawHeaders)) return null;
+    if (!peer || (!renderForwarded && !trusted(peer)) || !Array.isArray(req.rawHeaders) ||
+        req.rawHeaders.length % 2 !== 0) return null;
     // Node merges duplicate XFF fields. Require exactly one original field.
     let forwarded;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      if (typeof req.rawHeaders[i] !== "string" || typeof req.rawHeaders[i + 1] !== "string") return null;
       const name = req.rawHeaders[i].toLowerCase();
       if (["forwarded", "x-real-ip", "cf-connecting-ip"].includes(name)) return null;
       if (name !== "x-forwarded-for") continue;
@@ -77,7 +87,8 @@ export function aiAccess(env, production, enabled) {
     }
     if (!forwarded || forwarded.length > 1024 || /[^0-9a-fA-F:., \t]/.test(forwarded)) return null;
     const chain = forwarded.split(",");
-    if (chain.length > 16) return null;
+    // Without verified hop identities there is no safe way to disambiguate a chain.
+    if (chain.length > 16 || (renderForwarded && chain.length !== 1)) return null;
     const seen = new Set([key(peer)]);
     // Only a sanitized chain of client, then zero or more verified proxies.
     for (let i = chain.length - 1; i >= 0; i--) {
