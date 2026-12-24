@@ -198,7 +198,9 @@ References for the owner include [Express behind proxies](https://expressjs.com/
 
 ### Simplified Render verification
 
-This alternative assumes Render replaces caller-supplied forwarding information with one X-Forwarded-For client IP. Verify this assumption against current provider guidance and your service configuration. The workspace contains no verified guarantee for a particular position in a multi-address chain. This mode requires a single valid X-Forwarded-For address and denies duplicate X-Forwarded-For fields and comma-separated chains. It ignores Forwarded, X-Real-IP and CF-Connecting-IP even when they disagree. They cannot supply a missing address or override a denial. A valid socket address is required but its network is not authenticated. If a normal request has multiple hops, this mode will deny it. Keep AI disabled and use verified proxy mode if the contract differs.
+The optional `render-forwarded` source assumes Render puts the actual client IP first in one X-Forwarded-For field. The [Render DDoS article](https://render.com/articles/how-render-handles-ddos-attacks) and [older Render statement](https://feedback.render.com/features/p/send-the-correct-x-forwarded-for) provide background. The older statement gives no current security guarantee for this deployment. Confirm that clients cannot control the first entry on any ingress path. A proxy that simply appends to caller-controlled input makes this mode unsafe.
+
+The resolver validates the entire field before checking only the first address against the allowlist. It accepts 1–16 distinct numeric IPs in at most 1024 characters, rejects duplicate fields, malformed or empty entries and repeated addresses including the socket peer, and normalizes IPv4-mapped IPv6. Later entries cannot authorize a request. Forwarded, X-Real-IP and CF-Connecting-IP are ignored. The socket peer and intermediary networks are not authenticated in this mode. Keep AI disabled if the ingress contract is uncertain.
 
 **Verification.** Use the backend service environment only. Preserve the existing HTTPS origin and cost controls. Remove OPENAI_API_KEY and AI_TRUSTED_PROXY_CIDRS. Start with these values and restart all instances.
 
@@ -219,7 +221,7 @@ For temporary troubleshooting, set `AI_VERIFY_DIAGNOSTICS=true` on the backend, 
 | `missing_xff` | No X-Forwarded-For field reached the process. |
 | `duplicate_xff` | More than one original X-Forwarded-For field reached Node. |
 | `invalid_address` | An address is malformed, empty or exceeds the input limit. |
-| `multi_address_chain` | The forwarded list has multiple entries. Do not select one by guesswork. |
+| `multi_address_chain` | The chain exceeds 16 entries. Ordinary multi-address fields now produce a match or a specific denial reason. |
 | `not_allowed` | The normalized client address does not match the configured list. Check the actual egress network and IP family privately. |
 | `match` | The client is eligible. Provider calls remain disabled. |
 | `invalid_fields` or `repeated_address` | The raw fields are malformed or an address repeats, including the socket peer. |
@@ -234,7 +236,7 @@ An explicitly empty string makes everyone ineligible. A missing variable is inva
 3. With billing still disabled, have the owner repeat the health check from the denied network using controlled variations of the forwarding metadata. Include a single allowed test address, lists with that address in different positions, duplicate fields and conflicting identity headers. Require denial or ingress rejection for every variation. Repeat on each approved hostname. Record flags and status only. Keep test addresses and raw traffic private.
 4. **Stop if any denied request becomes eligible**, if allowed traffic is ambiguous, if flags appear shared, or if ingress can be bypassed. Keep AI_ENABLED=false and report the failed case privately. Neither local tests nor a few successful hosted samples prove that every ingress path sanitizes headers.
 
-**Activation after owner approval.** Only after confirming the ingress contract and all checks, set the following together in the private Render backend environment. Keep AI_TRUSTED_PROXY_CIDRS unset. Restart, repeat the normal health checks and expect aiEnabled to reflect the caller. The verification flag disappears.
+**Activation after owner approval.** Both network checks and controlled spoofed-header checks on the hosted service are mandatory. Only after confirming the ingress contract and all checks, set the following together in the private Render backend environment. Keep AI_TRUSTED_PROXY_CIDRS unset. Restart, repeat the normal health checks and expect aiEnabled to reflect the caller. The verification flag disappears.
 
 ```dotenv
 NODE_ENV=production

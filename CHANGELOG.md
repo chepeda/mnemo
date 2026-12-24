@@ -5,6 +5,10 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 12d
+
+- Render forwarding now validates the full X-Forwarded-For chain and checks only the first address. Strict proxy verification remains the default. Keep AI disabled pending hosted verification.
+
 ### Phase I Hotfix 12c
 
 - Render forwarding now ignores secondary identity headers while requiring one valid X-Forwarded-For address. Added optional reason codes to disabled verification logs.

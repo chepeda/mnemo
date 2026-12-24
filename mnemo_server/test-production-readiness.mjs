@@ -280,10 +280,20 @@ for (const options of [allowed, via("::ffff:c633:640a"), via("2001:0db8:1:0:0:0:
   assert.equal(result.payload.aiEligible, true);
   assert.deepEqual(Object.keys(result.payload).sort(), ["aiEligible", "aiEnabled", "ok", "supportedLists"]);
 }
+const fullChain = ["198.51.100.10", ...Array.from({ length: 15 }, (_, i) => "192.0.2." + (i + 2))].join(", ");
+const tooLong = fullChain + ", 192.0.2.17";
+for (const value of [fullChain, "::ffff:c633:640a, 2001:db8:3::b", "2001:0DB8:1::A, 192.0.2.88"]) {
+  const result = await healthFor(renderProbe, via(value));
+  assert.equal(result.payload.aiEligible, true);
+  assert.equal(result.payload.aiEnabled, false);
+}
+// The same untrusted intermediate still fails in strict mode.
+assert.equal((await healthFor(probe, via("198.51.100.10, 192.0.2.88"))).payload.aiEligible, false);
 const invalidForwarding = [
   {}, { ip: "198.51.100.10" }, via(""), via("unknown"), via("198.51.100.100"),
   via("198.51.100.10:443"), via("198.51.100.10,"), via("2001:db8:1::a%zone"),
-  via("198.51.100.10, 192.0.2.3"), via("192.0.2.3, 198.51.100.10"),
+  via(tooLong), via("198.51.100.10, 192.0.2.3, 999.0.0.1"), via("198.51.100.10, , 192.0.2.3"),
+  via("198.51.100.10, 192.0.2.3:443"), via("192.0.2.3, 198.51.100.10"),
   via("192.0.2.3, 198.51.100.10, 192.0.2.4"), via("198.51.100.10, 198.51.100.10"),
   { rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", "198.51.100.10"] },
   { rawHeaders: ["x-forwarded-for"] }, { rawHeaders: ["x-forwarded-for", null] },
@@ -295,14 +305,16 @@ for (const options of invalidForwarding) {
   assert.equal((await healthFor(renderProbe, options)).payload.aiEligible, false);
 }
 const extras = { forwarded: sensitive, "x-real-ip": "198.51.100.11", "cf-connecting-ip": "unknown" };
-const withExtras = { headers: { ...allowed.headers, ...extras } };
+const withExtras = { headers: { ...via("198.51.100.10, 192.0.2.88").headers, ...extras } };
 assert.equal((await healthFor(renderProbe, withExtras)).payload.aiEligible, true);
 const diagnosticProbe = start({ ...verification, AI_VERIFY_DIAGNOSTICS: "true" });
 const diagnosticCases = [
   [{ headers: extras }, "missing_xff"],
   [{ rawHeaders: ["X-Forwarded-For", "198.51.100.10", "x-forwarded-for", sensitive] }, "duplicate_xff"],
   [via(sensitive), "invalid_address"],
-  [via("198.51.100.10, 192.0.2.3"), "multi_address_chain"],
+  [via(tooLong), "multi_address_chain"],
+  [via("198.51.100.10, 192.0.2.3, bad"), "invalid_address"],
+  [via("198.51.100.11, 198.51.100.10"), "not_allowed"],
   [via("198.51.100.11"), "not_allowed"],
   [withExtras, "match"],
 ];
@@ -325,8 +337,8 @@ for (const silent of [renderProbe, start({ ...forwarded, AI_VERIFY_DIAGNOSTICS: 
 assert.throws(() => readRuntimeConfig({ ...verification, AI_VERIFY_DIAGNOSTICS: "yes" }, 168));
 const renderActive = start({ ...forwarded, RATE_AI: "30" });
 for (const [route, body] of Object.entries(bodies)) {
-  checkError(await post(renderProbe, route, body, allowed), 503, "AI_DISABLED");
-  checkError(await post(renderActive, route, body, via("198.51.100.11")), 403, "AI_DENIED");
+  checkError(await post(renderProbe, route, body, withExtras), 503, "AI_DISABLED");
+  checkError(await post(renderActive, route, body, via("198.51.100.11, 198.51.100.10")), 403, "AI_DENIED");
 }
 assert.equal(renderProbe.clients.length + renderProbe.calls.length + renderActive.calls.length, 0);
 for (const [route, body] of Object.entries(bodies)) {
@@ -334,7 +346,7 @@ for (const [route, body] of Object.entries(bodies)) {
 }
 const renderRates = start({ ...forwarded, RATE_AI: "1" });
 assert.equal((await regenerate(renderRates, allowed)).status, 200);
-checkError(await regenerate(renderRates, via("::ffff:198.51.100.10")), 429, "RATE_LIMITED");
+checkError(await regenerate(renderRates, via("::ffff:198.51.100.10, 192.0.2.88")), 429, "RATE_LIMITED");
 assert.equal((await regenerate(renderRates, via("2001:db8:1::a"))).status, 200);
 assert.equal((await healthFor(start({ ...access, AI_CLIENT_IP_SOURCE: "trusted-proxy" }), v6)).payload.aiEnabled, true);
 

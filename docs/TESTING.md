@@ -350,3 +350,5 @@ The production readiness suite uses synthetic documentation addresses and mocked
 Hotfix 12b adds explicit Render source selection, empty verification lists, malformed and duplicate fields, ambiguous chains, IPv4-mapped and equivalent IPv6 matches, per-client budgets and strict-mode compatibility. These are mocked inputs. Follow [simplified Render verification](DEPLOYMENT.md#simplified-render-verification) with AI off before considering activation.
 
 Hotfix 12c checks that conflicting secondary headers cannot grant or prevent access in Render mode. Strict mode still rejects them. The mocked health checks assert exact log messages, disabled provider calls and unchanged response fields. Check the deployment guide for temporary diagnostics.
+
+Hotfix 12d tests 16 and 17 entries, malformed later hops, an allowed address in a non-client position, mixed IP families, strict proxy compatibility, fixed verification reasons, all four AI routes and rate limits across changing intermediaries. Mocked chains cannot verify the hosted first-address assumption.

@@ -102,16 +102,16 @@ export function aiAccess(env, production, enabled) {
     if (forwarded === undefined) return decision("missing_xff");
     if (!forwarded || forwarded.length > 1024 || /[^0-9a-fA-F:., \t]/.test(forwarded)) return decision("invalid_address");
     const chain = forwarded.split(",");
-    // Without verified hop identities there is no safe way to disambiguate a chain.
-    if (chain.length > 16 || (renderForwarded && chain.length !== 1)) return decision("multi_address_chain");
+    if (chain.length > 16) return decision("multi_address_chain");
     const seen = new Set([key(peer)]);
-    // Only a sanitized chain of client, then zero or more verified proxies.
+    // Validate all trailing addresses before comparing the first. Only strict mode
+    // authenticates each hop. Render mode relies on ingress sanitizing position zero.
     for (let i = chain.length - 1; i >= 0; i--) {
       const ip = address(chain[i].trim());
       if (!ip) return decision("invalid_address");
       if (seen.has(key(ip))) return decision("repeated_address");
       if (i === 0) return clients.has(key(ip)) ? decision("match", key(ip)) : decision("not_allowed");
-      if (!trusted(ip)) return decision("untrusted_proxy");
+      if (!renderForwarded && !trusted(ip)) return decision("untrusted_proxy");
       seen.add(key(ip));
     }
     return null;
