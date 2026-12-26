@@ -14,12 +14,12 @@ const files = [
 
 for (const file of files) {
   const text = source(file);
-  assert.match(text, /Platform\.OS\s*!==\s*["']web["']\s*&&\s*width\s*<\s*600/, `${file} must be native-only`);
-  assert.match(text, /compactNative\s*&&/, `${file} must apply compact layout conditionally`);
+  assert.match(text, /isPhoneLayout\(viewport\)/, file);
+  assert.match(text, /compactPhone\s*&&/, `${file} must apply compact layout conditionally`);
 }
 const controls = source('components/mode1/ListGenerationControls.tsx');
 assert.match(controls, /nativeGenerateButtonRow: \{ flexWrap: "wrap"/);
-assert.match(controls, /nativeClearSlot: \{ flex: 0, width: "100%"/);
+assert.match(controls, /nativeClearSlot: \{ flexBasis: "100%"/);
 assert.match(controls, /nativeButton: \{ minHeight: 48/);
 
 const editor = source('components/mode1/MnemonicListEditor.tsx');
@@ -30,8 +30,21 @@ assert.match(editor, /nativeNumber: \{ width: "auto"/);
 assert.match(editor, /styles\.nativeBashCommand/);
 
 const navigation = source('components/navigation/MnemoDrawer.tsx');
-assert.match(navigation, /const pageTitle = compactNative && isMode1/);
-assert.match(navigation, /paddingBottom: insets\.bottom/);
+assert.match(navigation, /const pageTitle = compactPhone && \(isMode1 \|\| isTraining\)/);
+assert.match(navigation, /paddingRight: insets\.right/);
+assert.match(navigation, /compactPhone && <Text style=\{\[styles\.headerBrand, styles\.nativeBrand\]\}>Mnemo/);
+assert.match(navigation, /!compactPhone && <View[\s\S]*styles\.headerBrandRail/);
+const help = source(files[4]);
+assert.match(help, /position: "relative"[\s\S]*paddingRight: insets\.right[\s\S]*paddingBottom: insets\.bottom/);
+assert.match(help, /visualViewport/);
+assert.match(controls, /nativeGenerateSlot: \{ flexBasis: 0, flexGrow: 1/);
+assert.match(controls, /stackButtons && styles\.stackedSlot/);
+const { isPhoneLayout } = require('../src/utils/phoneLayout.ts');
+for (const width of [320,360,375,390,412,430,480,599,600,768,1024,1280,1440]) {
+  assert.equal(isPhoneLayout({width,height:900}),width < 600);
+}
+assert.ok(isPhoneLayout({width:844,height:390}));
+assert.ok(!isPhoneLayout({width:1024,height:768}));
 
 // Also check TSX syntax independently of Expo / React Native packages.
 let ts;
@@ -46,4 +59,4 @@ if (ts) for (const file of files) {
   const errors = (result.diagnostics || []).filter(d => d.category === ts.DiagnosticCategory.Error);
   assert.equal(errors.length, 0, `${file}: ${errors.map(e=>ts.flattenDiagnosticMessageText(e.messageText, ' ')).join('; ')}`);
 }
-console.log('OK: five native-only mobile layouts, Android-safe widths, TSX syntax.');
+console.log('OK: shared phone layouts, Android-safe widths, TSX syntax.');

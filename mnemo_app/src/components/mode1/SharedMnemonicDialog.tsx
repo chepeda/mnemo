@@ -3,7 +3,7 @@ import { typography } from "../../styles/typography";
 import { localizeKnownAutomaticName } from "../../utils/listName";
 import { useI18n } from "../../i18n";
 import {
-    Modal,
+    Modal, ScrollView,
     Pressable,
     StyleSheet,
     Text,
@@ -51,11 +51,7 @@ SharedMnemonicDialog({
         onCancel
       }
     >
-      <View
-        style={
-          styles.overlay
-        }
-      >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.overlay}>
         <View
           style={
             styles.dialog
@@ -128,14 +124,14 @@ SharedMnemonicDialog({
             </Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const baseStyles = StyleSheet.create({
     overlay: {
-      flex: 1,
+      flexGrow: 1,
       backgroundColor:
         "rgba(0, 0, 0, 0.35)",
       alignItems: "center",

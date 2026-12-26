@@ -350,3 +350,14 @@ The production readiness suite uses synthetic documentation addresses and mocked
 Hotfix 12e retires the first-address resolver after the hosted bypass. Tests cover disabled legacy behavior, trusted and untrusted socket peers, missing ingress configuration, private and direct callers, duplicate and malformed Cloudflare identity, IPv4 and IPv6 normalization, spoofed forwarding metadata, all four endpoints and fixed diagnostic outputs. The mocked peer ranges cannot establish actual Render isolation. Follow [Render Cloudflare verification](DEPLOYMENT.md#render-cloudflare-verification) with AI off.
 
 Hotfix 12f tests simulated Render Free web indicators, explicit confirmation, rejected configurations, Cloudflare identity validation, diagnostic privacy, all four endpoints and rate limits across equivalent addresses. Mocked requests demonstrate why the operator must confirm inbound isolation. Follow [Render Free verification](DEPLOYMENT.md#render-free-verification) before enabling billing.
+
+## Phase I Hotfix 13 mobile acceptance
+
+Run the app regression suite and TypeScript check before exporting web, Android and iOS. The mobile layout tests cover breakpoint decisions, component trees with mocked platforms and source assertions. Bundle success cannot verify touch behavior.
+
+Phase I remains open. On the hosted site, Android, iOS and Expo Go, check the following with disposable lists.
+
+- Compare 320 through 480 wide phones, short landscape, 600 and 768 tablets, and 1024 through 1440 desktops. Check English and German, all themes, enlarged text, screen readers and safe areas. Verify the compact mode name, full drawer labels, nested selection and scrolling.
+- Check long science and Japanese titles, kana readings, Hebrew direction, paired items and Major System assignments. Verify web PDF and DOCX actions remain reachable beside wrapped headings.
+- Add, edit and remove several associations with AI unavailable. Verify full-width fields, independent action targets, one Add and persistence after reload. Check long text, IME composition, keyboard dismissal, rotation where supported, help and the last item.
+- Check training setup, preferences, sources, typed and choice answers, feedback, exit confirmation and results in all modes. Inspect dialogs, settings and About pages for clipping and reachable controls.

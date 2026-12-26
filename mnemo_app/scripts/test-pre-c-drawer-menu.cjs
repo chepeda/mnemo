@@ -8,7 +8,8 @@ assert.ok(drawer.includes('<Text style={styles.brand}>{t("navigation.menu")}</Te
 assert.match(translations, /"navigation\.menu": "Menü"/);
 assert.match(translations, /"navigation\.menu": "Menu"/);
 assert.equal((drawer.match(/>Mnemo<\/Text>/g) || []).length, 3, 'Die Marke bleibt in allen drei Header-Varianten Mnemo');
-assert.match(drawer, /brandOutside\s*\?[\s\S]*?styles\.headerBrandOutside[\s\S]*?: compactNative\s*\?[\s\S]*?styles\.nativeBrand[\s\S]*?: \([\s\S]*?styles\.headerBrand/);
+assert.match(drawer, /brandOutside\s*\?[\s\S]*?styles\.headerBrandOutside[\s\S]*?: \([\s\S]*?styles\.headerBrand/);
 assert.match(drawer, /left: -drawerOffset, width/);
 assert.match(drawer, /const brandOutside = isDesktop && width >= 1200;/);
 console.log('Vor-C Drawer-Menü: 7 Prüfungen bestanden.');
+assert.match(drawer, /compactPhone && <Text style=\{\[styles\.headerBrand, styles\.nativeBrand\]\}>Mnemo/);

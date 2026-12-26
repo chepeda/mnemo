@@ -1,8 +1,9 @@
+import { isPhoneLayout } from "../../utils/phoneLayout";
 import { majorPositions, supplementalZeros } from "../../utils/numericPositions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View,
+  useWindowDimensions, ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View,
 } from "react-native";
 
 import ListDownload from "../../components/export/ListDownload";
@@ -45,17 +46,18 @@ function MajorRow({
   t: Translate;
   palette: Theme;
 }) {
+  const phone = isPhoneLayout(useWindowDimensions());
   const edited = draft !== undefined;
   const word = draft ?? entry?.symbol ?? "";
   const usesEnglish = entry?.wordLanguage === "en" ||
     entry?.parts?.some((part) => part.wordLanguage === "en");
   return (
-    <View style={[styles.row, { backgroundColor: palette.card }]}>
+    <View style={[styles.row, phone && styles.phoneRow, { backgroundColor: palette.card }]}>
       <Text style={[styles.digit, { color: palette.text }]}>{value}</Text>
-      <View style={styles.entryColumn}>
+      <View style={[styles.entryColumn, phone && styles.phoneColumn]}>
         <TextInput
           accessibilityLabel={`${value} – ${t("major.listSymbol")}`}
-          style={[styles.input, { backgroundColor: palette.panel,
+          style={[styles.input, phone && styles.phoneColumn, { backgroundColor: palette.panel,
             borderColor: conflict || invalid ? palette.danger : palette.borderStrong,
             color: palette.text }]}
           placeholder={t("major.listWordPlaceholder")}
@@ -429,7 +431,7 @@ export default function MajorListScreen() {
     <FlatList
       style={{ flex: 1, backgroundColor: palette.background }}
       contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
       data={loading || !profile ? [] : values}
       keyExtractor={(item) => String(item)}
       ListHeaderComponent={header}
@@ -489,6 +491,8 @@ const styles = StyleSheet.create({
   buttonText: { ...typography.button },
   notice: { ...typography.caption, marginVertical: 3 },
   row: { flexDirection: "row", alignItems: "flex-start", borderRadius: 10, padding: 10, gap: 10, marginBottom: 8 },
+  phoneRow: { flexDirection: "column", alignItems: "stretch", gap: 6 },
+  phoneColumn: { width: "100%", flexGrow: 0, flexBasis: "auto", minHeight: 44 },
   digit: { ...typography.symbolValue, width: 90 },
   entryColumn: { flex: 1, minWidth: 0, gap: 4 },
   input: { ...typography.input, flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },

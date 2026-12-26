@@ -8,7 +8,7 @@ let passed=0;
 function test(name,fn) { fn(); passed++; console.log('OK: '+name); }
 
 test('Ziel ist die aktuelle Listenüberschrift, nicht das Feld Listentyp', () => {
-  assert.match(source, /<Text style=\{styles\.listName\}>\s*\{getAutomaticListName\(selectedSubtype, language\)\}/);
+  assert.match(source, /<Text style=\{\[styles\.listName, compactPhone && styles\.phoneTitle\]\}>\s*\{getAutomaticListName\(selectedSubtype, language\)\}/);
   assert.match(source, /style=\{styles\.listHeader\}[\s\S]*?onLayout=\{\(event\) => \{[\s\S]*?listTitleOffsetY\.current/);
 });
 test('Verschachtelte Koordinaten werden addiert', () => {

@@ -669,8 +669,9 @@ const drawerJs = ts.transpileModule(drawer + "\nexport { DrawerTreeRow, Navigati
 }).outputText;
 const nav = require("../src/config/trainingNavigation.ts");
 const drawerImports = {
+  "../../utils/phoneLayout": require("../src/utils/phoneLayout.ts"),
   "react/jsx-runtime": { jsx: renderNode, jsxs: renderNode, Fragment: "fragment" },
-  "react-native": { StyleSheet: { create: styles => styles, hairlineWidth: 1 }, View: "view", Text: "text", Pressable: "button" },
+  "react-native": { useWindowDimensions: () => ({width:360,height:800}), StyleSheet: { create: styles => styles, hairlineWidth: 1 }, View: "view", Text: "text", Pressable: "button" },
   "../../theme/useThemeStyles": { useThemedStyles: styles => styles },
   "../../styles/typography": { typography: { labelStrong: {}, bodyStrong: {} } },
   "../../i18n": { useI18n: () => ({ t: key => key }) },

@@ -99,7 +99,11 @@ Selection acceptance is not a guarantee that an asynchronous template request ha
 
 ### Responsive navigation
 
-The drawer uses a desktop breakpoint of 820 layout units. On wider windows it can occupy a 274-unit side panel. On narrower windows it overlays the content and uses the smaller of 274 units or 88% of the window width. Both drawer states initially start closed. An Android hardware back handler closes the mobile drawer when it is open. A separate native compact-layout condition uses `Platform.OS !== 'web'` and width below 600. The web layout is not automatically equivalent to the compact native layout at the same width.
+The drawer uses a desktop breakpoint of 820 layout units. On wider windows it can occupy a 274-unit side panel. On narrower windows it overlays the content and uses the smaller of 274 units or 88% of the window width. Both drawer states initially start closed. An Android hardware back handler closes the mobile drawer when it is open. The shared isPhoneLayout helper selects phone layouts below 600 logical units wide or in short windows up to 480 high and under 960 wide. This overrides the desktop drawer in short landscape windows. The desktop wordmark position still switches at 1200. Phone headers shorten active mode names and keep the wordmark in the row. Full descriptions remain in the drawer.
+
+On phones, Generate and Fill share a row above Clear. They can stack below 310 effective units after font scaling. The source sits above full-width association fields. Each field keeps its own actions below it. Only the last row offers Add where supported. Actions can wrap independently of field width. Paired entries and Major System restrictions still apply. The web export icon leaves room for wrapped headings. Native export availability is unchanged.
+
+Phone help occupies a separate bottom area outside scrolling content. Native keyboard events and browser visual viewport changes adjust this area when editing. Scrollable dialogs and safe-area-aware source selection accommodate short screens.
 
 ## 4. Regular Symbol Lists
 

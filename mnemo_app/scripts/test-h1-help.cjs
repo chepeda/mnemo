@@ -32,11 +32,11 @@ const tests = [
   ['Button shows ? or × when toggled', () => assert.match(button, /isHelpMode \? "×" : "\?"/)],
   ['Button is anchored at screen bottom right incl safe areas', () => {
     assert.match(button, /position: "absolute"/);
-    assert.match(button, /const compactNative = Platform\.OS !== "web" && width < 600/);
-    assert.match(button, /compactNative && styles\.nativeButton/);
+    assert.match(button, /const compactPhone = isPhoneLayout\(viewport\)/);
+    assert.match(button, /compactPhone && styles\.nativeButton/);
     assert.match(button, /nativeButton: \{ width: 44, height: 44, borderRadius: 22 \}/);
-    assert.match(button, /right: insets\.right \+ \(compactNative \? 12 : 18\)/);
-    assert.match(button, /bottom: insets\.bottom \+ \(compactNative \? 12 : 18\)/);
+    assert.match(button, /paddingRight: insets\.right \+ 12/);
+    assert.match(button, /paddingBottom: insets\.bottom \+ 6/);
   }],
   ['Button takes action and text colors from active theme', () => {
     assert.match(button, /useThemePalette\(\)/);

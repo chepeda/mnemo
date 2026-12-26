@@ -11,7 +11,7 @@ function check(label, body) { body(); count++; console.log('OK: ' + label); }
 
 check('Mnemo und Seitentitel bleiben oben, unabhängig ausgerichtet', () => {
   assert.match(drawer, /<View style=\{\[styles\.headerLeft/);
-  assert.match(drawer, /<Text numberOfLines=\{1\} style=\{styles\.pageTitle\}>[\s\S]*?\{pageTitle\}[\s\S]*?<\/Text>/);
+  assert.match(drawer, /<Text numberOfLines=\{compactPhone \? undefined : 1\} style=\{\[styles\.pageTitle, compactPhone && styles\.phoneTitle\]\}>[\s\S]*?\{pageTitle\}[\s\S]*?<\/Text>/);
   assert.match(drawer, /<Text numberOfLines=\{1\} style=\{styles\.headerBrand\}>Mnemo<\/Text>/);
   assert.doesNotMatch(home, /<Text style=\{styles\.title\}>\s*Mnemo\s*<\/Text>/);
 });

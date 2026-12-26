@@ -1,3 +1,4 @@
+import { isPhoneLayout } from "../../utils/phoneLayout";
 import { useThemedStyles, useThemePalette } from "../../theme/useThemeStyles";
 import { typography } from "../../styles/typography";
 import { useI18n } from "../../i18n";
@@ -164,8 +165,8 @@ MnemonicListEditor({
   }
   const { t, language } = useI18n();
   const styles = useThemedStyles(baseStyles);
-  const { width } = useWindowDimensions();
-  const compactNative = Platform.OS !== "web" && width < 600;
+  const viewport = useWindowDimensions();
+  const compactPhone = isPhoneLayout(viewport);
   const palette = useThemePalette();
   const { isHelpMode } = useHelp();
   // Zeilenbezogene Hilfe nur einmal je Aktion zeigen – auch bei langen Listen.
@@ -202,11 +203,11 @@ MnemonicListEditor({
             selectedSubtype ===
               "codingSyntax";
 
-          const nativeNonNumber = compactNative && selectedListType !== "numbers";
-          const inlineAddMnemonic = nativeNonNumber && item.mnemonics.length > 0;
+          const nativeNonNumber = compactPhone && selectedListType !== "numbers";
+          const inlineAddMnemonic = compactPhone && item.mnemonics.length > 0;
           const nativeHeaderInheritance = nativeNonNumber && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
-          const webAlignedMnemonics = Platform.OS === "web" && item.mnemonics.length > 1;
-          const webFooterInheritance = Platform.OS === "web" && selectedListType !== "numbers" && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
+          const webAlignedMnemonics = !compactPhone && Platform.OS === "web" && item.mnemonics.length > 1;
+          const webFooterInheritance = !compactPhone && Platform.OS === "web" && selectedListType !== "numbers" && Boolean(item.sharedOperatorKey) && item.mnemonics.length > 0;
           const addMnemonicControl = (
             <View style={[styles.addHelpAnchor, inlineAddMnemonic && styles.nativeInlineAddAnchor, webFooterInheritance && styles.webFooterAddAnchor]}>
             <Pressable
@@ -289,7 +290,7 @@ MnemonicListEditor({
 
           const kana = selectedSubtype === "hiragana" || selectedSubtype === "katakana";
           const caption = valueDescription ? (
-            <Text style={[styles.transcription, compactNative && styles.nativeTranscription]}>
+            <Text style={[styles.transcription, compactPhone ? styles.nativeTranscription : styles.wideTranscription]}>
               {valueDescription}
             </Text>
           ) : null;
@@ -297,9 +298,9 @@ MnemonicListEditor({
           <View
             style={[
               isCodeSubtype ? styles.bashValueArea : valueDescription ? styles.transcribedValueArea : styles.plainValueArea,
-              compactNative && (selectedListType === "numbers" || isCodeSubtype || valueDescription ? styles.nativeFullValueArea :
+              compactPhone && (selectedListType === "numbers" || isCodeSubtype || valueDescription ? styles.nativeFullValueArea :
                 formatValue(item.value, language).length > 4 ? styles.nativeWidePlainValueArea : styles.nativePlainValueArea),
-              !kana && compactNative && !isCodeSubtype && Boolean(valueDescription) && styles.nativeSymbolFirst,
+              !kana && compactPhone && !isCodeSubtype && Boolean(valueDescription) && styles.nativeSymbolFirst,
               nativeHeaderInheritance && styles.nativeHeaderValue,
             ]}
           >
@@ -316,7 +317,7 @@ MnemonicListEditor({
                 )}
 
                 <Text
-                  style={[styles.bashCommand, compactNative && styles.nativeBashCommand]}
+                  style={[styles.bashCommand, compactPhone && styles.nativeBashCommand]}
                 >
                   {formatValue(
                     item.value, language
@@ -334,7 +335,7 @@ MnemonicListEditor({
 
                     valueDescription &&
                       styles.transcribedCharacter,
-                    compactNative && styles.nativeNumber,
+                    compactPhone && styles.nativeNumber,
                   ]}
                 >
                   {formatValue(
@@ -352,8 +353,8 @@ MnemonicListEditor({
               key={item.id}
               style={[
                 styles.row,
-                compactNative && styles.nativeRow,
-                compactNative && styles.nativeStackedRow,
+                compactPhone && styles.nativeRow,
+                compactPhone && styles.nativeStackedRow,
               ]}
             >
               {nativeHeaderInheritance ? (
@@ -364,8 +365,8 @@ MnemonicListEditor({
               ) : valueControl}
 
               <View
-                style={[styles.mnemonicColumn, compactNative && styles.nativeMnemonicColumn,
-                  compactNative && styles.nativeStackedColumn]}
+                style={[styles.mnemonicColumn, compactPhone && styles.nativeMnemonicColumn,
+                  compactPhone && styles.nativeStackedColumn]}
               >
                 {item.mnemonics.map(
                   (
@@ -391,7 +392,7 @@ MnemonicListEditor({
                         selectedListType
                       );
 
-                    const nativeActionRow = compactNative;
+                    const nativeActionRow = compactPhone;
                     const nativeInlineAdd = inlineAddMnemonic && mnemonicIndex === item.mnemonics.length - 1;
                     const removeMnemonicControl =
                       mnemonicIndex >
@@ -399,8 +400,10 @@ MnemonicListEditor({
                         <View style={styles.actionHelpAnchor}>
                         <Pressable
                           style={
-                            styles.removeMnemonicButton
+                            [styles.removeMnemonicButton, compactPhone && styles.phoneRemove]
                           }
+                          accessibilityRole="button"
+                          accessibilityLabel={t("mode1.removeAssociation")}
                           disabled={isHelpMode}
                           onPress={() =>
                             onRemoveMnemonic(
@@ -425,12 +428,12 @@ MnemonicListEditor({
 
                     const actionControls = (
                       <View
-                        style={[styles.actionColumn, compactNative && styles.nativeActionColumn,
-                          compactNative && item.sharedOperatorKey && styles.nativeInheritanceActions,
+                        style={[styles.actionColumn, compactPhone && styles.nativeActionColumn,
+                          compactPhone && item.sharedOperatorKey && styles.nativeInheritanceActions,
                           nativeActionRow && styles.nativeInheritanceActions,
                           nativeActionRow && styles.nativeFinalRightActions]}
                       >
-                        {compactNative && removeMnemonicControl}
+                        {compactPhone && removeMnemonicControl}
                         <View style={styles.actionHelpAnchor}>
                         <Pressable
                           style={[
@@ -443,7 +446,7 @@ MnemonicListEditor({
                           ]}
                           disabled={isHelpMode || !aiAvailable || regenerating}
                           accessibilityRole="button"
-                          accessibilityLabel={t("mode1.regenerateMnemonic")}
+                          accessibilityLabel={t(nativeActionRow ? "mode1.regenerateAssociation" : "mode1.regenerateMnemonic")}
                           onPress={() => {
                             void onRegenerateMnemonic(
                               item,
@@ -466,7 +469,7 @@ MnemonicListEditor({
                         )}
                         </View>
 
-                        {!compactNative && !webFooterInheritance && mnemonicIndex === 0 && inheritanceControl}
+                        {!compactPhone && !webFooterInheritance && mnemonicIndex === 0 && inheritanceControl}
                       </View>
                     );
 
@@ -481,11 +484,11 @@ MnemonicListEditor({
                       >
                         <View
                           style={[styles.mnemonicRow,
-                            compactNative && item.sharedOperatorKey && styles.nativeInheritanceRow,
+                            compactPhone && item.sharedOperatorKey && styles.nativeInheritanceRow,
                             nativeActionRow && styles.nativeInheritanceRow,
                             webAlignedMnemonics && styles.webAlignedMnemonicRow]}
                         >
-                          {compactNative && !nativeHeaderInheritance && mnemonicIndex === 0 && inheritanceControl && (
+                          {compactPhone && !nativeHeaderInheritance && mnemonicIndex === 0 && inheritanceControl && (
                             <View style={styles.nativeInheritanceTop}>{inheritanceControl}</View>
                           )}
                           {webAlignedMnemonics && removeMnemonicControl && (
@@ -496,7 +499,7 @@ MnemonicListEditor({
                               {removeMnemonicControl}
                             </View>
                           )}
-                          <View style={[styles.fieldHelpAnchor, compactNative && item.sharedOperatorKey && styles.nativeInheritanceField,
+                          <View style={[styles.fieldHelpAnchor, compactPhone && item.sharedOperatorKey && styles.nativeInheritanceField,
                             nativeActionRow && styles.nativeInheritanceField]}>
                           <TextInput
                             editable={!isHelpMode}
@@ -504,6 +507,7 @@ MnemonicListEditor({
                               styles.input,
                               // Breite uebernimmt der Anker; die Eingabe behaelt ihre normale Hoehe.
                               styles.inputInsideHelpAnchor,
+                              compactPhone && styles.phoneInput,
 
                               isInheritedSharedMnemonic(
                                 item,
@@ -541,7 +545,7 @@ MnemonicListEditor({
                             </View>
                           ) : actionControls}
 
-                          {!compactNative && !webAlignedMnemonics && removeMnemonicControl}
+                          {!compactPhone && !webAlignedMnemonics && removeMnemonicControl}
                         </View>
 
                         {mnemonicConflict && (
@@ -589,31 +593,36 @@ const baseStyles = StyleSheet.create({
       opacity: 0.5,
     },
 
-    nativeRow: { padding: 12, gap: 8, marginBottom: 10 },
+    phoneInput: { minHeight: 44, minWidth: 0, flexBasis: "auto" },
+    phoneRemove: { width: 44, height: 44 },
+    nativeRow: { padding: 10, gap: 6, marginBottom: 10 },
     nativeStackedRow: { flexDirection: "column", alignItems: "stretch" },
     nativeFullValueArea: { width: "100%", minWidth: 0, flexShrink: 1 },
     nativePlainValueArea: { width: 56, flexShrink: 0 },
     nativeWidePlainValueArea: { width: 76, flexShrink: 0 },
     nativeNumber: { width: "auto" },
-    nativeTranscription: { flex: 0, flexShrink: 1 },
-    // Native only: symbol before its explanation (e.g. "+ Addition", "He Helium").
+    // Yoga resolves positive flex to a zero basis even with flexBasis: auto.
+    // Measure phone captions from their text before shrinking to the available width.
+    wideTranscription: { flex: 1 },
+    nativeTranscription: { flexBasis: "auto", flexGrow: 0, flexShrink: 1, minWidth: 0 },
+    // Phone layout: symbol before its explanation (e.g. "+ Addition", "He Helium").
     // row-reverse with flex-end anchors the symbol + caption on the left.
     nativeSymbolFirst: { flexDirection: "row-reverse", justifyContent: "flex-end" },
     nativeBashCommand: { fontSize: 16, lineHeight: 24, flexShrink: 1 },
     nativeMnemonicColumn: { minWidth: 0 },
-    nativeStackedColumn: { flex: 0, width: "100%" },
+    nativeStackedColumn: { flexGrow: 0, flexBasis: "auto", width: "100%" },
     nativeActionColumn: { flexShrink: 0 },
     nativeInheritanceRow: { flexDirection: "column", alignItems: "stretch" },
-    nativeInheritanceField: { flex: 0, width: "100%" },
+    nativeInheritanceField: { flexGrow: 0, flexBasis: "auto", width: "100%" },
     nativeInheritanceActions: { flexDirection: "row", alignSelf: "flex-end", alignItems: "center" },
     nativeInheritanceTop: { alignSelf: "flex-end", maxWidth: "100%" },
-    nativeItemHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-    nativeHeaderValue: { width: "auto", flex: 1, minWidth: 0, flexShrink: 1 },
-    nativeHeaderInheritance: { maxWidth: "55%", flexShrink: 0 },
-    nativeFinalActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
-    nativeInlineAddAnchor: { alignSelf: "center", flexShrink: 1, minWidth: 0 },
-    nativeInlineAddButton: { alignSelf: "stretch", paddingHorizontal: 8 },
-    nativeCompactAiButton: { minWidth: 64, paddingHorizontal: 8 },
+    nativeItemHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    nativeHeaderValue: { width: "auto", maxWidth: "100%", minWidth: 0, flexShrink: 1 },
+    nativeHeaderInheritance: { marginLeft: "auto", maxWidth: "100%", flexShrink: 0 },
+    nativeFinalActions: { flexDirection: "row", flexWrap: "wrap", width: "100%", alignItems: "center", justifyContent: "space-between", gap: 6 },
+    nativeInlineAddAnchor: { alignSelf: "center", maxWidth: "100%", flexShrink: 1, minWidth: 0 },
+    nativeInlineAddButton: { alignSelf: "stretch", minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
+    nativeCompactAiButton: { minHeight: 44, minWidth: 48, justifyContent: "center", paddingHorizontal: 8 },
     // System font provides the reload glyph without requiring another icon package.
     nativeReloadIcon: { fontSize: 24, lineHeight: 24, fontWeight: "600" },
     nativeFinalRightActions: { marginLeft: "auto", alignSelf: "center" },
@@ -641,7 +650,6 @@ const baseStyles = StyleSheet.create({
     transcription: {
 
       ...typography.caption,
-      flex: 1,
 
       opacity: 0.65,
     },

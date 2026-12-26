@@ -212,7 +212,7 @@ export default function MajorAssignmentScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: palette.background }}
       contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
     >
       <View style={styles.page}>
         <Text style={[styles.title, { color: palette.text }]}>{t("mode1.majorAssignment")}</Text>

@@ -322,7 +322,7 @@ async function main() {
 
   const regular = read("app/index.tsx");
   const major = read("app/major/list.tsx");
-  assert.match(regular, /style=\{styles\.listHeader\}[\s\S]*<Text style=\{styles\.listName\}>[\s\S]*<ListDownload[\s\S]*<SymbolCategorySelector/);
+  assert.match(regular, /style=\{styles\.listHeader\}[\s\S]*<Text style=\{\[styles\.listName, compactPhone && styles\.phoneTitle\]\}>[\s\S]*<ListDownload[\s\S]*<SymbolCategorySelector/);
   assert.match(regular, /listHeader: \{[^}]*flexDirection: "row",\s*alignItems: "center",\s*justifyContent: "space-between"/);
   assert.match(regular, /listTitleArea: \{ flex: 1, minWidth: 0/);
   assert.match(major, /<View style=\{styles\.titleRow\}>\s*<Text[^\n]*majorList[^\n]*<\/Text>\s*<ListDownload/);

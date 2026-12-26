@@ -1,3 +1,4 @@
+import { isPhoneLayout } from "../../utils/phoneLayout";
 import { useThemedStyles } from "../../theme/useThemeStyles";
 import { typography } from "../../styles/typography";
 import { useI18n } from "../../i18n";
@@ -6,7 +7,6 @@ import HelpSpot from "../help/HelpSpot";
 import {
   ActivityIndicator,
   Pressable,
-  Platform,
   useWindowDimensions,
   StyleSheet,
   Text,
@@ -63,19 +63,20 @@ ListGenerationControls({
   const { t } = useI18n();
   const { isHelpMode } = useHelp();
   const styles = useThemedStyles(baseStyles);
-  const { width } = useWindowDimensions();
-  const compactNative = Platform.OS !== "web" && width < 600;
+  const viewport = useWindowDimensions();
+  const compactPhone = isPhoneLayout(viewport);
+  const stackButtons = compactPhone && viewport.width / Math.max(1, viewport.fontScale) < 310;
   const aiBlocked = !aiAvailable && !loading;
   const fillAllDisabled = aiBlocked || (loading && fillLoadingMode !== "all") || Boolean(preserveAssigned && hasAssignedMnemonics);
   return (
     <View
-      style={[styles.generateButtonRow, compactNative && styles.nativeGenerateButtonRow]}
+      style={[styles.generateButtonRow, compactPhone && styles.nativeGenerateButtonRow]}
     >
-      <View style={[styles.generateSlot, compactNative && styles.nativeGenerateSlot]}>
+      <View style={[styles.generateSlot, compactPhone && styles.nativeGenerateSlot, stackButtons && styles.stackedSlot]}>
       <Pressable
         style={[
           styles.generateButton,
-          compactNative && styles.nativeButton,
+          compactPhone && styles.nativeButton,
 
           fillAllDisabled && styles.disabled,
         ]}
@@ -123,11 +124,11 @@ ListGenerationControls({
       <HelpSpot id="mode1.generate" />
       </View>
 
-      <View style={[styles.generateSlot, compactNative && styles.nativeGenerateSlot]}>
+      <View style={[styles.generateSlot, compactPhone && styles.nativeGenerateSlot, stackButtons && styles.stackedSlot]}>
       <Pressable
         style={[
           styles.generateButton,
-          compactNative && styles.nativeButton,
+          compactPhone && styles.nativeButton,
 
           (aiBlocked ||
             (
@@ -200,13 +201,13 @@ ListGenerationControls({
       <HelpSpot id="mode1.remaining" />
       </View>
 
-      <View style={[styles.clearSlot, compactNative && styles.nativeClearSlot]}>
+      <View style={[styles.clearSlot, compactPhone && styles.nativeClearSlot]}>
       <Pressable
         style={[
           styles.generateButton,
-          compactNative && styles.nativeButton,
+          compactPhone && styles.nativeButton,
           styles.clearButton,
-          compactNative && styles.nativeClearButton,
+          compactPhone && styles.nativeClearButton,
 
           (loading || !hasAssignedMnemonics) &&
             styles.disabled,
@@ -233,10 +234,11 @@ ListGenerationControls({
 
 const baseStyles = StyleSheet.create({
     generateSlot: { flex: 1, minHeight: 54, position: "relative" },
-    nativeGenerateSlot: { flex: 0, width: "48%", minHeight: 48 },
-    nativeClearSlot: { flex: 0, width: "100%", minHeight: 44 },
-    nativeGenerateButtonRow: { flexWrap: "wrap", gap: 8 },
-    nativeButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 9 },
+    nativeGenerateSlot: { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 48 },
+    stackedSlot: { flexBasis: "100%" },
+    nativeClearSlot: { flexBasis: "100%", flexGrow: 0, flexShrink: 0, minHeight: 44 },
+    nativeGenerateButtonRow: { flexWrap: "wrap", alignItems: "stretch", gap: 8 },
+    nativeButton: { minHeight: 48, flexBasis: "auto", flexGrow: 1, justifyContent: "center", paddingHorizontal: 6, paddingVertical: 8 },
     nativeClearButton: { minHeight: 44 },
     clearSlot: { flex: 0.25, minHeight: 54, position: "relative" },
     generateButtonRow: {
@@ -261,6 +263,7 @@ const baseStyles = StyleSheet.create({
     },
 
     loadingRow: {
+      maxWidth: "100%", flexWrap: "wrap", justifyContent: "center",
       flexDirection: "row",
       gap: 10,
       alignItems: "center",

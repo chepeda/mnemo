@@ -5,6 +5,12 @@ refer to development milestones, not to public app-store releases.
 
 ## Unreleased
 
+### Phase I Hotfix 13
+
+- Unified phone layouts across browsers and native clients. The compact header keeps the Mnemo wordmark visible and the drawer retains full descriptions.
+- Gave each phone association its own full-width input and grouped the add and regenerate actions below it. List actions, headings and supported exports adapt to narrow widths.
+- Reserved phone space for help and adjusted keyboard handling, scrollable dialogs, Major System fields and training controls. Phase I remains open for device acceptance.
+
 ### Phase I Hotfix 12f
 
 - Added optional Cloudflare address resolution for confirmed Render Free web compute without proxy CIDRs. Production defaults to disabled. Disable AI before upgrading compute.

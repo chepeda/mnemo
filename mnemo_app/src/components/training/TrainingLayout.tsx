@@ -17,7 +17,7 @@ export function TrainingLayout({ title, children, onBack, onSettings, onExit, se
   return (
     <View style={[styles.shell, { backgroundColor: palette.background }]}>
     <ScrollView accessibilityElementsHidden={Boolean(overlay)} importantForAccessibility={overlay ? "no-hide-descendants" : "auto"}
-      contentContainerStyle={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 12) }]} keyboardShouldPersistTaps="handled">
+      contentContainerStyle={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 12) }]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <View style={styles.page}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={[typography.display, styles.heading, { color: palette.text }]}>{title}</Text>

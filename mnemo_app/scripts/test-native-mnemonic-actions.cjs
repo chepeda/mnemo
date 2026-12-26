@@ -8,6 +8,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 });
 assert.deepEqual(compiled.diagnostics.filter(d => d.category === ts.DiagnosticCategory.Error), []);
+let language = 'de';
 let platform = 'android', width = 390, help = false;
 let palette = { id: 'warmBeige', text: '#241915', danger: '#A93422' };
 const calls = [];
@@ -15,21 +16,22 @@ const makeNode = (type, props) => ({ type, props });
 const rn = { Platform: { get OS() { return platform; } }, useWindowDimensions: () => ({ width }),
   StyleSheet: { create: styles => styles }, View: 'View', Text: 'Text', TextInput: 'TextInput', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator' };
 const mocks = {
+  '../../utils/phoneLayout': require('../src/utils/phoneLayout.ts'),
   'react/jsx-runtime': { jsx: makeNode, jsxs: makeNode, Fragment: 'Fragment' },
   'react-native': rn,
   '../../theme/useThemeStyles': { useThemedStyles: x => x, useThemePalette: () => palette },
   '../../styles/typography': { typography: {} },
-  '../../i18n': { useI18n: () => ({ t: key => key, language: 'de' }) },
+  '../../i18n': { useI18n: () => ({ t: key => key, language }) },
   '../../context/HelpContext': { useHelp: () => ({ isHelpMode: help }) },
   '../help/HelpSpot': { __esModule: true, default: 'HelpSpot' },
-  '../../i18n/scienceMetadata': { getLocalizedItemDescription: item => item.meaning },
+  '../../i18n/scienceMetadata': require('../src/i18n/scienceMetadata.ts'),
   '../../utils/inheritanceMode': { canChangeIndividualInheritance: mode => mode === 'custom', isSharedInheritanceEnabled: (item, mode) => Boolean(item.sharedOperatorKey) && (mode === 'allOn' || (mode !== 'allOff' && item.sharedInheritanceEnabled !== false)) },
   '../../utils/mnemonicValidation': { getMnemonicConflict: () => undefined },
 };
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', compiled.outputText)(id => { assert.ok(id in mocks, id); return mocks[id]; }, mod, mod.exports);
 const Editor = mod.exports.default;
-const base = { items: [{ id: 'x', value: '+', meaning: 'Addition', sharedOperatorKey: 'addition', mnemonics: ['a','b','c'] }],
+const base = { aiAvailable:true, items: [{ id: 'x', value: '+', meaning: 'Addition', sharedOperatorKey: 'addition', mnemonics: ['a','b','c'] }],
   selectedListType: 'science', selectedSubtype: 'mathematicalSymbols', inheritanceMode: 'custom', settingsLoaded: true,
   savedLists: [], majorSymbols: new Set(), regeneratingItemIds: new Set(), editingListId: null, loading: false,
   onAddMnemonic: (...args) => calls.push(['add', ...args]), onRemoveMnemonic: (...args) => calls.push(['remove', ...args]),
@@ -46,7 +48,7 @@ assert.deepEqual(rowActions(tree), [I,'field',N,'field',X,N,'field',A,X,N]);
 assert.equal(buttons(tree, A).length, 1);
 assert.equal(buttons(tree, X).length, 2);
 assert.equal(buttons(tree, N).length, 3);
-assert.ok(buttons(tree, N).every(n => n.props.accessibilityLabel === W));
+assert.ok(buttons(tree, N).every(n => n.props.accessibilityLabel === 'mode1.regenerateAssociation'));
 for (const colors of [
   {id:'warmBeige', text:'#241915', danger:'#A93422'},
   {id:'classic', text:'#242424', danger:'#B91C1C'},
@@ -73,11 +75,12 @@ const busy = Editor({...base, regeneratingItemIds:new Set(['x:1'])});
 const spinner = all(busy,n => n.type === 'Pressable' && children(n).some(c => c.type === 'ActivityIndicator'));
 assert.equal(spinner.length,1);
 assert.equal(spinner[0].props.disabled,true);
-assert.equal(spinner[0].props.accessibilityLabel,W);
+assert.equal(spinner[0].props.accessibilityLabel,'mode1.regenerateAssociation');
 
 const headers = n => all(n, x => {
   const style = flatStyle(x);
-  return style.flexDirection === 'row' && style.justifyContent === 'space-between' && style.gap === 8 && style.flexWrap === undefined;
+  return style.flexDirection === 'row' && style.justifyContent === 'space-between' && style.gap === 8 &&
+    style.flexWrap === 'wrap' && flatStyle(children(x)[0]).flexDirection === 'row-reverse';
 });
 const actionRows = n => all(n, x => {
   const style = flatStyle(x);
@@ -87,11 +90,11 @@ const top = headers(tree);
 assert.equal(top.length, 1); assert.deepEqual(rowActions(top[0]), [I]);
 assert.equal(text(children(top[0])[0]), 'Addition+'); // native row-reverse displays + first
 assert.equal(flatStyle(children(top[0])[0]).flexDirection, 'row-reverse');
-assert.equal(flatStyle(children(top[0])[0]).flex, 1);
+assert.equal(flatStyle(children(top[0])[1]).marginLeft, 'auto');
 const final = actionRows(tree);
 assert.deepEqual(final.map(rowActions), [[N],[X,N],[A,X,N]]);
 assert.equal(flatStyle(children(final[2])[1]).marginLeft, 'auto');
-assert.ok(final.every(n => flatStyle(n).flexWrap === undefined));
+assert.ok(final.every(n => flatStyle(n).flexWrap === 'wrap'));
 assert.ok(all(tree, n => flatStyle(n).flexDirection === 'column' && flatStyle(n).alignItems === 'stretch').length >= 3);
 buttons(tree, X)[1].props.onPress(); buttons(tree, A)[0].props.onPress(); buttons(tree, N)[2].props.onPress(); buttons(tree, I)[0].props.onPress();
 assert.deepEqual(calls, [['remove','x',2], ['add','x'], ['new','x',2], ['inherit','x']]);
@@ -119,9 +122,10 @@ for (const [selectedSubtype, value, formatted] of [
   ['zeroToHundred','0000','0000'], ['zeroToHundred','1','1'], ['zeroToHundred','100','100'], ['thousands','1000','1.000'], ['thousands','20000','20.000'],
 ]) {
   const numberProps = {...base, selectedListType:'numbers', selectedSubtype, items:[{id:'x', value, mnemonics:['a']}]};
-  for (const w of [320,360,390]) {
+  for (const os of ['web','android','ios']) for (const w of [320,360,375,390,412,430,480]) {
+    platform = os;
     width = w; tree = Editor(numberProps);
-    assert.deepEqual(rowActions(tree), ['field',N,A]);
+    assert.deepEqual(rowActions(tree), ['field',A,N]);
     const card = children(tree)[0];
     assert.equal(flatStyle(card).flexDirection,'column');
     assert.equal(flatStyle(card).alignItems,'stretch');
@@ -135,9 +139,9 @@ for (const [selectedSubtype, value, formatted] of [
     const [fieldAnchor, actions] = children(fieldRow);
     assert.equal(flatStyle(fieldAnchor).width,'100%');
     assert.deepEqual(rowActions(fieldAnchor),['field']);
-    assert.deepEqual(rowActions(actions),[N]);
-    assert.equal(flatStyle(children(actions)[0]).marginLeft,'auto');
-    assert.equal(buttons(tree,N)[0].props.accessibilityLabel,W);
+    assert.deepEqual(rowActions(actions),[A,N]);
+    assert.equal(flatStyle(children(actions)[1]).marginLeft,'auto');
+    assert.equal(buttons(tree,N)[0].props.accessibilityLabel,'mode1.regenerateAssociation');
     assert.equal(buttons(tree,A).length,1);
     assert.equal(buttons(tree,X).length,0);
     assert.equal(buttons(tree,I).length,0);
@@ -145,15 +149,19 @@ for (const [selectedSubtype, value, formatted] of [
   calls.length = 0;
   buttons(tree,N)[0].props.onPress();
   assert.deepEqual(calls,[['new','x',0]]);
+  const offline = Editor({...numberProps,aiAvailable:false});
+  assert.ok(buttons(offline,N)[0].props.disabled);
+  assert.ok(!buttons(offline,A)[0].props.disabled);
+  assert.ok(all(offline,n=>n.type==='TextInput')[0].props.editable);
   const extra = Editor({...numberProps, items:[{id:'x',value,mnemonics:['a','b']}]});
   buttons(extra,A)[0].props.onPress();
   buttons(extra,X)[0].props.onPress();
   assert.deepEqual(calls.slice(-2), [['add','x'], ['remove','x',1]]);
   const busyNumber = Editor({...numberProps, regeneratingItemIds:new Set(['x:0'])});
-  const busyButton = all(busyNumber,n => n.type === 'Pressable')[0];
+  const busyButton = all(busyNumber,n => n.props.accessibilityLabel === 'mode1.regenerateAssociation')[0];
   assert.equal(busyButton.props.disabled,true);
   assert.equal(children(busyButton)[0].type,'ActivityIndicator');
-  for (const [os,w] of [['web',390],['web',1200],['android',600]]) {
+  for (const [os,w] of [['web',600],['web',1200],['android',600]]) {
     platform = os; width = w; tree = Editor(numberProps);
     assert.deepEqual(rowActions(tree),['field',W,A]);
     assert.equal(flatStyle(children(tree)[0]).flexDirection,'row');
@@ -161,7 +169,7 @@ for (const [selectedSubtype, value, formatted] of [
   }
   platform = 'android'; width = 390;
 }
-for (const [os, w] of [['web',390], ['web',1200], ['android',600]]) {
+for (const [os, w] of [['web',600], ['web',1200], ['android',600]]) {
   platform = os; width = w; tree = Editor(base);
   assert.deepEqual(rowActions(tree), os === 'web'
     ? ['field',W,X,'field',W,X,'field',W,A,S]
@@ -244,4 +252,39 @@ for (const [os, w] of [['web',390], ['web',1200], ['android',600]]) {
 platform = 'android'; width = 390; help = true; tree = Editor(base);
 assert.ok(all(tree, n => n.type === 'Pressable').every(n => n.props.disabled));
 assert.equal(all(tree, n => n.type === 'HelpSpot' && n.props.id === 'mode1.removeMnemonic').length, 1);
+// Yoga uses a zero basis for positive flex even when flexBasis is auto.
+// Check the composed styles on both levels, including the no-inheritance path.
+const operators = [
+  ['≤', 'Kleiner oder gleich'], ['≥', 'Größer oder gleich'], ['≠', 'Ungleich'],
+  ['=', 'Gleich'], ['+', 'Addition'], ['−', 'Subtraktion'], ['×', 'Multiplikation'],
+  ['÷', 'Division'], ['√', 'Wurzel'],
+];
+help = false;
+for (platform of ['android', 'ios', 'web']) for (language of ['de', 'en']) {
+  for (width of [320, 360, 375, 390, 412, 430, 480]) {
+    for (const [value, meaning] of operators) {
+      const shared = value !== '√';
+      const item = { ...base.items[0], value, meaning, sharedOperatorKey: shared ? value : undefined };
+      const rendered = Editor({ ...base, items: [item] });
+      const description = mocks['../../i18n/scienceMetadata'].getLocalizedItemDescription(item, base.selectedSubtype, language);
+      assert.ok(description);
+      if (value === '≤') assert.equal(description, language === 'de' ? meaning : 'Less than or equal to');
+      const [area] = all(rendered, n => flatStyle(n).flexDirection === 'row-reverse');
+      const [caption] = all(area, n => n.type === 'Text' && text(n) === description);
+      assert.ok(caption);
+      for (const node of [area, caption]) {
+        const style = flatStyle(node);
+        assert.equal(style.flex, undefined);
+        assert.equal(style.flexShrink, 1);
+        assert.equal(style.height, undefined);
+        assert.equal(style.minWidth, 0);
+      }
+      assert.equal(flatStyle(caption).flexBasis, 'auto');
+      assert.equal(headers(rendered).length, Number(shared));
+      assert.equal(flatStyle(area).width, shared ? 'auto' : '100%');
+      assert.deepEqual(actionRows(rendered).map(rowActions), [[N],[X,N],[A,X,N]]);
+    }
+  }
+}
+
 console.log('OK: native button order, shared inheritance, extra symbols, callbacks, help, numbers, web inheritance footer and unchanged wide native layout.');

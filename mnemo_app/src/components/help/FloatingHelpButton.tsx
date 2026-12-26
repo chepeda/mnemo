@@ -1,4 +1,6 @@
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useEffect, useState } from "react";
+import { isPhoneLayout } from "../../utils/phoneLayout";
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useHelp } from "../../context/HelpContext";
@@ -15,15 +17,62 @@ export default function FloatingHelpButton() {
   const palette = useThemePalette();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const compactNative = Platform.OS !== "web" && width < 600;
+  const viewport = useWindowDimensions();
+  const compactPhone = isPhoneLayout(viewport);
+  const [keyboard, setKeyboard] = useState<number | null>(null);
+  useEffect(() => {
+    if (!compactPhone) return;
+    if (Platform.OS !== "web") {
+      const shown = Keyboard.addListener("keyboardDidShow", () => setKeyboard(0));
+      const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboard(null));
+      return () => { shown.remove(); hidden.remove(); };
+    }
+    const visual = window.visualViewport;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const input = document.activeElement;
+        if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
+          setKeyboard(null);
+          return;
+        }
+        // Some mobile browsers pan the visual viewport without resizing the page.
+        const inset = visual && visual.scale === 1 ? Math.max(0, window.innerHeight - visual.height) : 0;
+        setKeyboard(inset || null);
+        const box = input.getBoundingClientRect();
+        const top = visual?.offsetTop ?? 0;
+        if (box.bottom > top + (visual?.height ?? window.innerHeight) - 8 || box.top < top + 60) {
+          input.scrollIntoView({ block: "center", inline: "nearest" });
+        }
+      });
+    };
+    update();
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    visual?.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      visual?.removeEventListener("resize", update);
+    };
+  }, [compactPhone]);
+
+  if (compactPhone && keyboard !== null && !isHelpMode) {
+    return <View pointerEvents="none" style={{ height: keyboard }} />;
+  }
+
 
   return (
     <View
       pointerEvents="box-none"
       style={[
         styles.floatingRoot,
-        { right: insets.right + (compactNative ? 12 : 18), bottom: insets.bottom + (compactNative ? 12 : 18) },
+        compactPhone ? {
+          position: "relative", backgroundColor: palette.background,
+          paddingRight: insets.right + 12, paddingTop: 4, paddingBottom: insets.bottom + 6,
+        } : { right: insets.right + 18, bottom: insets.bottom + 18 },
       ]}
     >
       {isHelpMode && !selectedHelpId && (
@@ -31,6 +80,7 @@ export default function FloatingHelpButton() {
           accessibilityRole="text"
           style={[
             styles.notice,
+            compactPhone && { position: "absolute", bottom: insets.bottom + 46, right: insets.right + 12 },
             { backgroundColor: palette.panel, borderColor: palette.borderStrong },
           ]}
         >
@@ -47,7 +97,7 @@ export default function FloatingHelpButton() {
         onPress={toggleHelp}
         style={({ pressed }) => [
           styles.button,
-          compactNative && styles.nativeButton,
+          compactPhone && styles.nativeButton,
           {
             backgroundColor: palette.action,
             borderColor: isHelpMode ? palette.accent : palette.borderStrong,

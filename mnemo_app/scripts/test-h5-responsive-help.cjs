@@ -157,11 +157,11 @@ check('help action does not touch list storage, settings or AI', () => {
 });
 check('help button remains viewport-fixed and theme-aware', () => {
   assert.match(source.button,/position: "absolute"/);
-  assert.match(source.button, /const compactNative = Platform\.OS !== "web" && width < 600/);
-  assert.match(source.button, /compactNative && styles\.nativeButton/);
+  assert.match(source.button, /const compactPhone = isPhoneLayout\(viewport\)/);
+  assert.match(source.button, /compactPhone && styles\.nativeButton/);
   assert.match(source.button, /nativeButton: \{ width: 44, height: 44, borderRadius: 22 \}/);
-  assert.match(source.button, /bottom: insets\.bottom \+ \(compactNative \? 12 : 18\)/);
-  assert.match(source.button, /right: insets\.right \+ \(compactNative \? 12 : 18\)/);
+  assert.match(source.button, /paddingBottom: insets\.bottom \+ 6/);
+  assert.match(source.button, /paddingRight: insets\.right \+ 12/);
   assert.match(source.button,/backgroundColor: palette\.action/);
 });
 check('only one help card is tracked by central context', () => {

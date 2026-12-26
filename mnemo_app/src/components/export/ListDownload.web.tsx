@@ -39,7 +39,7 @@ const responsiveStyles = `
   .mnemo-export-option:focus:not(:focus-visible) { outline: none; }
   .mnemo-export-trigger:focus-visible,
   .mnemo-export-option:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-  @media (width < 600px) {
+  @media (width < 600px), (width < 960px) and (height <= 480px) {
     .mnemo-export-trigger { padding-inline: 10px; }
     .mnemo-export-label { display: none; }
     .mnemo-export-icon { display: flex; }

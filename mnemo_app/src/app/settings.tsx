@@ -400,6 +400,7 @@ const baseStyles = StyleSheet.create({
   // Der Punkt sitzt direkt an der Abschnittsueberschrift und scrollt mit.
   // Die Phase-Badges rechts bleiben an ihrer bisherigen Position.
   helpHeadingAnchor: {
+    maxWidth: "100%", flexShrink: 1,
     position: "relative",
     alignSelf: "flex-start",
     paddingRight: 23,

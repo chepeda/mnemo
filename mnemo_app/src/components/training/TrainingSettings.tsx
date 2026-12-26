@@ -144,7 +144,7 @@ export function SurvivalSettings({ variant, initial, majorAvailable, majorMessag
         { value: "increase", label: t("training.increase") }]} onChange={setDirection} />
     <View style={trainingStyles.row}>
       {numericFields.map(([field, label]) => (
-        <View key={field} style={{ flexGrow: 1, flexBasis: 175, gap: 4 }}>
+        <View key={field} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: "100%", flexBasis: 175, gap: 4 }}>
           <Text style={[typography.labelStrong, { color: palette.text }]}>{t(label)}</Text>
           <TextInput accessibilityLabel={t(label)} keyboardType="number-pad" inputMode="numeric" value={fields[field]}
             onChangeText={value => setFields(current => ({ ...current, [field]: value }))}

@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 
@@ -25,9 +26,11 @@ export default function TrainingSourceSelect({ label, countLabel, doneLabel, val
   const [draft, setDraft] = useState<string[]>([]);
   const open = anchor !== null;
   const close = () => setAnchor(null);
-  const width = Math.min(420, window.width - 16);
-  const below = anchor ? window.height - anchor.y - anchor.height - 12 : 0;
-  const above = anchor ? anchor.y - 12 : 0;
+  const insets = useSafeAreaInsets();
+  const width = Math.min(420, window.width - insets.left - insets.right - 16);
+  const short = window.height - insets.top - insets.bottom < 440;
+  const below = anchor ? window.height - insets.bottom - anchor.y - anchor.height - 12 : 0;
+  const above = anchor ? anchor.y - insets.top - 12 : 0;
   const opensAbove = below < 300 && above > below;
   const count = (selection: readonly string[]) => choices.filter(choice => selection.includes(choice.value)).length;
 
@@ -66,8 +69,8 @@ export default function TrainingSourceSelect({ label, countLabel, doneLabel, val
         <View ref={panel} accessibilityViewIsModal accessibilityLabel={label}
           style={{
             position: "absolute", width, maxHeight: Math.min(420, Math.max(100, opensAbove ? above : below)),
-            left: Math.max(8, Math.min(anchor.x, window.width - width - 8)),
-            ...(opensAbove ? { bottom: window.height - anchor.y + 4 } : { top: anchor.y + anchor.height + 4 }),
+            left: Math.max(insets.left + 8, Math.min(anchor.x, window.width - width - insets.right - 8)),
+            ...(short ? { top: insets.top + 8, maxHeight: window.height - insets.top - insets.bottom - 16 } : opensAbove ? { bottom: window.height - anchor.y + 4 } : { top: anchor.y + anchor.height + 4 }),
             padding: 8, gap: 6, backgroundColor: palette.card, borderColor: palette.borderStrong,
             borderWidth: 1, borderRadius: 12,
           }}>

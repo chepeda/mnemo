@@ -3,7 +3,7 @@ import { typography } from "../../styles/typography";
 import { getLocalizedListName } from "../../utils/listName";
 import { useI18n } from "../../i18n";
 import {
-  Modal,
+  Modal, ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -74,7 +74,7 @@ Mode1Dialogs({
         animationType="fade"
         onRequestClose={onClearNo}
       >
-        <View style={styles.dialogOverlay}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogOverlay}>
           <View style={styles.dialogBox}>
             <Text style={styles.dialogTitle}>
               {t("mode1.clearConfirmTitle")}
@@ -101,7 +101,7 @@ Mode1Dialogs({
               </Pressable>
             </View>
           </View>
-        </View>
+        </ScrollView>
       </Modal>
 
       <Modal
@@ -114,11 +114,7 @@ Mode1Dialogs({
           onReassignCancel
         }
       >
-        <View
-          style={
-            styles.dialogOverlay
-          }
-        >
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogOverlay}>
           <View
             style={
               styles.dialogBox
@@ -201,7 +197,7 @@ Mode1Dialogs({
               </Pressable>
             </View>
           </View>
-        </View>
+        </ScrollView>
       </Modal>
 
       <Modal
@@ -214,11 +210,7 @@ Mode1Dialogs({
           onDeleteNo
         }
       >
-        <View
-          style={
-            styles.dialogOverlay
-          }
-        >
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogOverlay}>
           <View
             style={
               styles.dialogBox
@@ -282,7 +274,7 @@ Mode1Dialogs({
               </Pressable>
             </View>
           </View>
-        </View>
+        </ScrollView>
       </Modal>
     </>
   );
@@ -290,7 +282,7 @@ Mode1Dialogs({
 
 const baseStyles = StyleSheet.create({
     dialogOverlay: {
-      flex: 1,
+      flexGrow: 1,
       backgroundColor:
         "rgba(0, 0, 0, 0.4)",
       alignItems: "center",

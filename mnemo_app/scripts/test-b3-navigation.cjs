@@ -59,7 +59,7 @@ check('Alle Menueintraege verwenden Sprachschluessel', () => {
   }
 });
 check('Der Seitentitel aendert sich mit Sprache und Route', () => {
-  assert.match(source, /const pageTitle\s*=\s*compactNative && isMode1\s*\?\s*t\("navigation\.mode1"\)\.split\(" · "\)\[0\]\s*:\s*isSettings\s*\?\s*t\("navigation\.settings"\)/);
+  assert.match(source, /const pageTitle\s*=\s*compactPhone && \(isMode1 \|\| isTraining\)\s*\?\s*t\(isTraining \? "navigation\.mode3" : "navigation\.mode1"\)\.split\(" · "\)\[0\]\s*:\s*isSettings\s*\?\s*t\("navigation\.settings"\)/);
   assert.match(source, /:\s*t\("navigation.mode1"\);/);
   for (const key of ["aboutMethod", "aboutResearch", "aboutProject"]) {
     assert.ok(source.includes(`t("navigation.${key}")`));

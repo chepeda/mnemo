@@ -1,3 +1,4 @@
+import { isPhoneLayout } from "../utils/phoneLayout";
 import { useThemePalette, useThemedStyles } from "../theme/useThemeStyles";
 import { typography } from "../styles/typography";
 import { useEffect, useRef, useState } from "react";
@@ -42,8 +43,8 @@ export default function HomeScreen() {
   const styles = useThemedStyles(baseStyles);
   const palette = useThemePalette();
   const ai = useAiAvailability();
-  const { width } = useWindowDimensions();
-  const compactNative = Platform.OS !== "web" && width < 600;
+  const viewport = useWindowDimensions();
+  const compactPhone = isPhoneLayout(viewport);
   const { active, request, setActiveList, finishRequest } = useMode1DrawerNavigation();
   const [navigationInProgress, setNavigationInProgress] = useState(false);
   const [symbolTypesExpanded, setSymbolTypesExpanded] = useState(false);
@@ -173,12 +174,13 @@ export default function HomeScreen() {
     <View style={styles.safeArea}>
       <ScrollView
         ref={scrollViewRef}
+        automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
         onScroll={() => { if (selectedHelpId) selectHelp(null); }}
         scrollEventThrottle={32}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={[styles.container, compactNative && styles.nativeContainer]}>
+        <View style={[styles.container, compactPhone && styles.nativeContainer]}>
         
         <View
           onLayout={(event) => {
@@ -197,7 +199,7 @@ export default function HomeScreen() {
               }}
             >
               <View style={styles.listTitleArea}>
-                <Text style={styles.listName}>
+                <Text style={[styles.listName, compactPhone && styles.phoneTitle]}>
                   {getAutomaticListName(selectedSubtype, language)}
                 </Text>
                 <HelpSpot id="mode1.title" />
@@ -430,7 +432,7 @@ const baseStyles = StyleSheet.create({
       flexGrow: 1,
     },
 
-    nativeContainer: { padding: 16 },
+    nativeContainer: { padding: 12 },
     container: {
       width: "100%",
       maxWidth: 900,
@@ -453,6 +455,7 @@ const baseStyles = StyleSheet.create({
 
     listTitleArea: { flex: 1, minWidth: 0, position: "relative" },
 
+    phoneTitle: { marginBottom: 0, flexShrink: 1 },
     listName: {
 
       ...typography.listTitle,

@@ -23,13 +23,13 @@ test('Mnemo ist nicht mehr als eigener Titel im Editor', () => {
 });
 test('Modus bleibt links und Mnemo steht separat rechts in derselben oberen Leiste', () => {
   assert.match(drawer, /<View style=\{\[styles\.headerLeft/);
-  assert.match(drawer, /<Text numberOfLines=\{1\} style=\{styles\.pageTitle\}>\s*\{pageTitle\}/);
+  assert.match(drawer, /<Text numberOfLines=\{compactPhone \? undefined : 1\} style=\{\[styles\.pageTitle, compactPhone && styles\.phoneTitle\]\}>\s*\{pageTitle\}/);
   assert.match(drawer, /<Text numberOfLines=\{1\} style=\{styles\.headerBrand\}>Mnemo<\/Text>/);
   assert.match(drawer, /headerBrandRail:\s*\{[^}]*position:\s*"absolute"/);
 });
 test('Drawer und Einstellungen behalten bestehende Navigationsstruktur', () => {
-  assert.match(drawer, /<View style=\{\[styles\.content, compactNative && \{ paddingBottom: insets\.bottom \}\]\}>\{children\}<\/View>/);
-  assert.match(drawer, /const pageTitle\s*=\s*compactNative && isMode1\s*\?[\s\S]*?:\s*isSettings\s*\?/);
+  assert.match(drawer, /<View style=\{\[styles\.content, compactPhone && \{ paddingLeft: insets\.left, paddingRight: insets\.right \}\]\}>\{children\}<\/View>/);
+  assert.match(drawer, /const pageTitle\s*=\s*compactPhone && \(isMode1 \|\| isTraining\)\s*\?[\s\S]*?:\s*isSettings\s*\?/);
   assert.match(drawer, /<View style=\{styles\.drawerTopRow\}>/);
 });
 test('Scrollziel bleibt die konkrete Listenüberschrift', () => {

@@ -1,3 +1,4 @@
+import { isPhoneLayout } from "../../utils/phoneLayout";
 import { useThemedStyles } from "../../theme/useThemeStyles";
 import { typography } from "../../styles/typography";
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
@@ -81,6 +82,7 @@ function DrawerTreeRow({ title, depth, selected, inActivePath = false, expanded,
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const phone = isPhoneLayout(useWindowDimensions());
   const styles = useThemedStyles(baseStyles);
   return (
     <Pressable
@@ -91,6 +93,7 @@ function DrawerTreeRow({ title, depth, selected, inActivePath = false, expanded,
       style={({ pressed }) => [
         styles.treeItem,
         { paddingLeft: 9 + depth * 13 },
+        phone && { minHeight: 44, paddingLeft: 8 + depth * 10 },
         selected && styles.treeItemSelected,
         pressed && styles.navigationItemPressed,
       ]}
@@ -107,7 +110,7 @@ function DrawerTreeRow({ title, depth, selected, inActivePath = false, expanded,
         )}
       </View>
       <Text
-        numberOfLines={1}
+        numberOfLines={phone ? undefined : 1}
         style={[styles.treeText, depth === 0 && styles.treeRootText, depth === 1 && styles.treeBranchText, selected && styles.treeSelectedText, inActivePath && styles.treeActiveText]}
       >
         {title}
@@ -210,10 +213,11 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
   const styles = useThemedStyles(baseStyles);
   const { selectedHelpId, selectHelp } = useHelp();
   const { active, requestList } = useMode1DrawerNavigation();
-  const { width } = useWindowDimensions();
+  const viewport = useWindowDimensions();
+  const compactPhone = isPhoneLayout(viewport);
+  const { width } = viewport;
   const insets = useSafeAreaInsets();
-  const isDesktop = width >= DESKTOP_BREAKPOINT;
-  const compactNative = Platform.OS !== "web" && width < 600;
+  const isDesktop = width >= DESKTOP_BREAKPOINT && !compactPhone;
   const [desktopExpanded, setDesktopExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const trainingExitGuard = useRef<((navigate?: () => void) => void) | null>(null);
@@ -289,8 +293,8 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
   const isTraining = pathname === "/training" || pathname.startsWith("/training/");
   const isSettings = pathname === "/settings";
   const isAbout = pathname.startsWith("/about/");
-  const pageTitle = compactNative && isMode1
-    ? t("navigation.mode1").split(" · ")[0]
+  const pageTitle = compactPhone && (isMode1 || isTraining)
+    ? t(isTraining ? "navigation.mode3" : "navigation.mode1").split(" · ")[0]
     : isSettings
     ? t("navigation.settings")
     : isTraining ? t("navigation.mode3")
@@ -360,7 +364,7 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
   };
 
   const drawerContents = (
-    <View style={[styles.drawerInner, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14 }]}>
+    <View style={[styles.drawerInner, compactPhone && { paddingLeft: insets.left + 12 }, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 14 }]}>
       <View style={styles.drawerTopRow}>
         <View style={styles.drawerHelpAnchor}>
           <Text style={styles.brand}>{t("navigation.menu")}</Text>
@@ -483,8 +487,8 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
       )}
 
       <View style={styles.main}>
-        <View style={[styles.header, { paddingTop: insets.top + 9 }]}>
-          <View style={[styles.headerLeft, narrowHeader && { maxWidth: Math.max(160, mainWidth - 140) }, compactNative && styles.nativeHeaderLeft]}>
+        <View style={[styles.header, { paddingTop: insets.top + 9 }, compactPhone && { paddingLeft: insets.left, paddingRight: insets.right }]}>
+          <View style={[styles.headerLeft, !compactPhone && narrowHeader && { maxWidth: Math.max(160, mainWidth - 140) }, compactPhone && styles.nativeHeaderLeft]}>
             {(!isDesktop || !desktopExpanded) && (
               <View style={styles.drawerHelpAnchor}>
               <Pressable
@@ -499,35 +503,34 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
               <HelpSpot id="navigation.drawer" />
               </View>
             )}
-            <Text numberOfLines={1} style={styles.pageTitle}>
+            <Text numberOfLines={compactPhone ? undefined : 1} style={[styles.pageTitle, compactPhone && styles.phoneTitle]}>
               {pageTitle}
             </Text>
+            {compactPhone && <Text style={[styles.headerBrand, styles.nativeBrand]}>Mnemo</Text>}
           </View>
           {/* Virtuelle Kopfzeile in VOLLER Fensterbreite, auch bei offenem Drawer.
               Sie wird um die Drawer-Breite zurueckversetzt, sodass "Mnemo"
               an derselben Bildschirm-X-Position wie bei geschlossenem Drawer steht. */}
-          <View
+          {!compactPhone && <View
             pointerEvents="none"
             style={[
               styles.headerBrandRail,
               { top: insets.top + 9, left: -drawerOffset, width },
             ]}
           >
-            <View style={[styles.headerBrandContent, compactNative && styles.nativeBrandContent]}>
+            <View style={styles.headerBrandContent}>
               {brandOutside ? (
                 <View style={styles.headerBrandOutside}>
                   <Text numberOfLines={1} style={styles.headerBrand}>Mnemo</Text>
                 </View>
-              ) : compactNative ? (
-                <Text numberOfLines={1} style={[styles.headerBrand, styles.nativeBrand]}>Mnemo</Text>
               ) : (
                 <Text numberOfLines={1} style={styles.headerBrand}>Mnemo</Text>
               )}
             </View>
-          </View>
+          </View>}
         </View>
         <TrainingExitGuardContext.Provider value={trainingExitGuard}>
-          <View style={[styles.content, compactNative && { paddingBottom: insets.bottom }]}>{children}</View>
+          <View style={[styles.content, compactPhone && { paddingLeft: insets.left, paddingRight: insets.right }]}>{children}</View>
         </TrainingExitGuardContext.Provider>
       </View>
 
@@ -550,7 +553,7 @@ export default function MnemoDrawer({ children }: PropsWithChildren) {
 
 const baseStyles = StyleSheet.create({
   shell: {
-    flex: 1,
+    flex: 1, minHeight: 0,
     flexDirection: "row",
     backgroundColor: "#f4f4f4",
   },
@@ -736,9 +739,9 @@ const baseStyles = StyleSheet.create({
     borderBottomColor: "#e3e3e3",
     backgroundColor: "#f4f4f4",
   },
-  nativeHeaderLeft: { paddingHorizontal: 10 },
-  nativeBrandContent: { paddingRight: 14 },
-  nativeBrand: { fontSize: 23, lineHeight: 32 },
+  nativeHeaderLeft: { paddingLeft: 10, paddingRight: 14, minHeight: 44 },
+  phoneTitle: { flex: 1, minWidth: 0 },
+  nativeBrand: { fontSize: 23, lineHeight: 32, maxWidth: "48%", flexShrink: 1 },
   // Links wieder die alte, randnahe Navigation (wie vor der Zentrierung).
   headerLeft: {
     minHeight: 38,
@@ -792,7 +795,7 @@ const baseStyles = StyleSheet.create({
     flexShrink: 0,
   },
   content: {
-    flex: 1,
+    flex: 1, minHeight: 0,
   },
   mobileOverlay: {
     position: "absolute",
